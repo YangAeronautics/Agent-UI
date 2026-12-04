@@ -20,6 +20,11 @@
   },
   "registries": {
     "@react-bits": "https://reactbits.dev/r/{name}.json",
-    "@boardui": "https://boardui.com/r/{name}.json"
+    "@boardui": {
+      "url": "https://boardui.collectui.pro/r/{name}.json",
+      "headers": {
+        "Authorization": "Bearer ${BOARDUI_API_KEY}"
+      }
+    }
   }
 }
