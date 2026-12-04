@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import Link from "next/link"
 import {
   BlocksIcon,
   CheckIcon,
@@ -8,6 +9,7 @@ import {
   ComponentIcon,
   CopyIcon,
   EyeIcon,
+  FlaskConicalIcon,
   LayersIcon,
   MonitorIcon,
   MoonIcon,
@@ -525,6 +527,12 @@ export function GalleryShell({
                 <Badge variant="secondary" className="tabular-nums">
                   {totalRegistryCount} 项已编译
                 </Badge>
+                <Button variant="outline" size="xs" asChild className="rounded-lg">
+                  <Link href="/research">
+                    <FlaskConicalIcon />
+                    科研 Demo
+                  </Link>
+                </Button>
               </div>
 
               <Separator

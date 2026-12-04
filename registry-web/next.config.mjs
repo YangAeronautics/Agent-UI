@@ -20,6 +20,8 @@ const basePath = process.env.NEXT_PUBLIC_BASE_PATH?.trim() || ""
 const nextConfig = {
   reactStrictMode: true,
   devIndicators: false,
+  // 本地用 127.0.0.1 打开 dev server 时，允许 HMR，否则页面渲染了但点不动
+  allowedDevOrigins: ["127.0.0.1"],
   output: "export",
   // Pages 是纯静态托管，Next 图片优化服务不可用
   images: { unoptimized: true },
