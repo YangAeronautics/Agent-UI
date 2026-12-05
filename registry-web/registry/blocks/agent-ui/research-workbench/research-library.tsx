@@ -96,8 +96,12 @@ function stageTone(stage: ResearchPaperStage): string {
   }
 }
 
+/** 画幅循环顺序；显式兜底让下游严格类型检查也能收窄到四档。 */
+const PREVIEW_ASPECTS = ["tall", "wide", "medium", "square"] as const
+
 function previewHeightClass(aspect: ResearchMaterialAspect | undefined, index: number): string {
-  const resolved = aspect ?? (["tall", "wide", "medium", "square"] as const)[index % 4]
+  const resolved: ResearchMaterialAspect =
+    aspect ?? PREVIEW_ASPECTS[index % PREVIEW_ASPECTS.length] ?? "medium"
   switch (resolved) {
     case "tall":
       return "h-44"
