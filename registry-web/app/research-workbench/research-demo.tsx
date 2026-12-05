@@ -12,11 +12,43 @@ import { useMotionConfig } from "@/registry/hooks/use-motion-config"
 import { cn } from "@/registry/lib/utils"
 
 import {
+  DEMO_AGENTS,
   DEMO_DETAIL_TABS,
+  DEMO_GRAPH_NODES,
   DEMO_LINK_PAPER,
+  DEMO_RUNNING_AGENT_IDS,
+  DEMO_TOPICS,
 } from "@/registry/blocks/agent-ui/research-workbench/research-data"
 import { ResearchWorkbench } from "@/registry/blocks/agent-ui/research-workbench/research-workbench"
-import type { ResearchDetailTab } from "@/registry/blocks/agent-ui/research-workbench/research-types"
+import type {
+  ResearchDetailGuide,
+  ResearchDetailTab,
+  ResearchGraphNode,
+  ResearchScreen,
+  ResearchTopic,
+} from "@/registry/blocks/agent-ui/research-workbench/research-types"
+
+/** 演示：插件经贡献点注册的「开始」入口（文献子插件的三枚胶囊）。 */
+const DEMO_PLUGIN_GUIDES: ResearchDetailGuide[] = [
+  { id: "lit:survey", kind: "survey", label: "文献调研", description: "打开最近的调研报告", iconName: "survey", order: 20 },
+  { id: "lit:paper", kind: "paper", label: "论文精读", description: "原页定位与出处高亮", iconName: "paper", order: 25 },
+  { id: "lit:search", kind: "paper-search", label: "检索与导入文献", description: "DOI、arXiv 或本地 PDF", iconName: "search", order: 30 },
+]
+
+function resolveDemoGuide(guide: ResearchDetailGuide): ResearchDetailTab | undefined {
+  if (guide.kind === "survey") return DEMO_DETAIL_TABS.find((tab) => tab.kind === "survey")
+  if (guide.kind === "paper") return DEMO_DETAIL_TABS.find((tab) => tab.kind === "paper")
+  return { id: `plugin-${guide.id}`, kind: guide.kind, title: guide.label, address: `werden:${guide.kind}/` }
+}
+
+function renderDemoPluginBody(tab: ResearchDetailTab): React.ReactNode | undefined {
+  if (tab.kind !== "paper-search") return undefined
+  return (
+    <div className="flex flex-col gap-2 p-4 text-sm text-muted-foreground">
+      <p>这是插件页签的演示占位。真实页面由文献子插件挂载。</p>
+    </div>
+  )
+}
 
 const DEMO_MESSAGES: AgentThreadMessage[] = [
   {
@@ -76,6 +108,7 @@ const DEMO_MESSAGES: AgentThreadMessage[] = [
           title: "乘波体前缘文献调研",
           summary: "三篇文献，半径定义还没对齐。",
           tabId: "tab-survey",
+          address: "werden:survey/tab-survey",
         },
       },
     ],
@@ -92,10 +125,19 @@ export function ResearchWorkbenchDemo({ className }: { className?: string }) {
   const [draft, setDraft] = React.useState("")
   const [status, setStatus] = React.useState<"idle" | "streaming">("idle")
   const [messages, setMessages] = React.useState(DEMO_MESSAGES)
+  const [screen, setScreen] = React.useState<ResearchScreen>("home")
+  const [activeAgentId, setActiveAgentId] = React.useState(
+    DEMO_AGENTS[0]?.id ?? "werden-supervisor"
+  )
+  const [topics, setTopics] = React.useState<ResearchTopic[]>(DEMO_TOPICS)
+  const [graphNodes, setGraphNodes] = React.useState<ResearchGraphNode[]>(DEMO_GRAPH_NODES)
+  const [activeTopicId, setActiveTopicId] = React.useState<string | undefined>(undefined)
   const [tabs, setTabs] = React.useState<ResearchDetailTab[]>([])
   const [activeTabId, setActiveTabId] = React.useState<string | undefined>(undefined)
   const [detailOpen, setDetailOpen] = React.useState(false)
   const timers = React.useRef<number[]>([])
+  const activeAgent =
+    DEMO_AGENTS.find((item) => item.id === activeAgentId) ?? DEMO_AGENTS[0]
 
   React.useEffect(() => {
     const pending = timers.current
@@ -138,13 +180,18 @@ export function ResearchWorkbenchDemo({ className }: { className?: string }) {
     const trimmed = text.trim()
     if (trimmed.length === 0 || status === "streaming") return
     const replyId = `reply-${messages.length}`
+    const speaker = activeAgent?.name ?? "小准"
+    if (screen === "home") {
+      setActiveTopicId((current) => current ?? topics[0]?.id)
+      setScreen("stream")
+    }
     setMessages((current) => [
       ...current,
       { id: `user-${current.length}`, role: "user", parts: [{ type: "text", text: trimmed }] },
       {
         id: replyId,
         role: "assistant",
-        authorLabel: "小准 · 演示",
+        authorLabel: `${speaker} · 演示`,
         streaming: true,
         parts: [
           {
@@ -158,13 +205,53 @@ export function ResearchWorkbenchDemo({ className }: { className?: string }) {
     ])
     setDraft("")
     setStatus("streaming")
-    const finish = () => settle(replyId, `演示回复：${trimmed.slice(0, 42)}。对话尚未接通 DSH 会话。`)
+    const finish = () =>
+      settle(replyId, `${speaker}演示回复：${trimmed.slice(0, 42)}。对话尚未接通 DSH 会话。`)
     if (!shouldAnimate) {
       finish()
       return
     }
     const timer = window.setTimeout(finish, 700)
     timers.current.push(timer)
+  }
+
+  function handleNewSession(agentId: string) {
+    const picked = DEMO_AGENTS.find((item) => item.id === agentId) ?? activeAgent
+    setActiveTopicId((current) => current ?? topics[0]?.id)
+    setMessages([
+      {
+        id: `marker-new-${Date.now()}`,
+        role: "marker",
+        markerLabel: `新会话 · ${picked?.name ?? "小准"}（演示）`,
+        parts: [],
+      },
+    ])
+    setScreen("stream")
+  }
+
+  function handleCreateTopic() {
+    const nextIndex = topics.length + 1
+    const id = `topic-new-${nextIndex}`
+    const title = `新科研课题 ${nextIndex}`
+    setTopics((current) => [
+      ...current,
+      { id, title, summary: "从零开始的空白课题（演示）。", nodes: [] },
+    ])
+    setGraphNodes((current) => [
+      ...current,
+      {
+        id,
+        topicId: id,
+        title,
+        kind: "topic",
+        state: "idle",
+        sessionCount: 0,
+        x: 120 + (nextIndex - 1) * 260,
+        y: 220,
+      },
+    ])
+    setActiveTopicId(id)
+    setScreen("canvas")
   }
 
   function onToolDecision(messageId: string, toolCallId: string, decision: ToolCallDecision) {
@@ -191,12 +278,20 @@ export function ResearchWorkbenchDemo({ className }: { className?: string }) {
     <ResearchWorkbench
       {...(className !== undefined ? { className } : {})}
       demo
+      screen={screen}
+      onScreenChange={setScreen}
+      activeAgentId={activeAgentId}
+      onActiveAgentChange={(agent) => setActiveAgentId(agent.id)}
+      topics={topics}
+      graphNodes={graphNodes}
+      {...(activeTopicId !== undefined ? { activeTopicId } : {})}
+      onTopicChange={setActiveTopicId}
       composer={
         <ComposerPanel
           value={draft}
           onValueChange={setDraft}
           status={status}
-          placeholder="问问小准。这是演示，不会发给模型。"
+          placeholder={`问问${activeAgent?.name ?? "小准"}。这是演示，不会发给模型。`}
           onSubmit={(payload) => send(payload.text)}
           onStop={() => setStatus("idle")}
         />
@@ -220,7 +315,15 @@ export function ResearchWorkbenchDemo({ className }: { className?: string }) {
       {...(activeTabId !== undefined ? { activeDetailTabId: activeTabId } : {})}
       onActiveDetailTabChange={setActiveTabId}
       onQuickPrompt={setDraft}
+      onMiniSubmit={send}
       onExit={() => undefined}
+      runningAgentIds={DEMO_RUNNING_AGENT_IDS}
+      detailGuides={DEMO_PLUGIN_GUIDES}
+      resolveGuide={resolveDemoGuide}
+      renderDetailBody={renderDemoPluginBody}
+      threadActivityKey={messages.length}
+      onNewSession={handleNewSession}
+      onCreateTopic={handleCreateTopic}
     />
   )
 }

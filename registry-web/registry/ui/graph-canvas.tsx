@@ -1,7 +1,19 @@
 "use client"
 
 import * as React from "react"
-import { MaximizeIcon, MinusIcon, PlusIcon } from "lucide-react"
+import {
+  FileSearchIcon,
+  FlaskConicalIcon,
+  FolderKanbanIcon,
+  LightbulbIcon,
+  MaximizeIcon,
+  MinusIcon,
+  PenLineIcon,
+  PlusIcon,
+  PresentationIcon,
+  ScrollTextIcon,
+  type LucideIcon,
+} from "lucide-react"
 
 import { cn } from "@/registry/lib/utils"
 import { Button } from "@/registry/ui/button"
@@ -58,8 +70,12 @@ interface GraphCanvasProps {
   edges: GraphCanvasEdge[]
   scope: "global" | "topic"
   selectedId?: string
+  /** 单击：选中。 */
   onSelect?: (id: string) => void
+  /** 单击与回车：打开详情。 */
   onOpen?: (id: string) => void
+  /** 双击：下钻（例如总览里的课题节点进入单课题画布）。缺省时双击等同打开。 */
+  onDrill?: (id: string) => void
   /** Rendered under the empty-state copy, e.g. a call-to-action button. */
   emptyAction?: React.ReactNode
   className?: string
@@ -83,8 +99,8 @@ interface EdgeGeometry {
   label: Point
 }
 
-const NODE_WIDTH = 176
-const NODE_HEIGHT = 84
+const NODE_WIDTH = 224
+const NODE_HEIGHT = 88
 const MIN_SCALE = 0.25
 const MAX_SCALE = 2.5
 const ZOOM_STEP = 1.25
@@ -112,6 +128,53 @@ function nodeKindLabel(kind: GraphCanvasNodeKind): string {
       return "专利"
     case "deck":
       return "演示"
+    default: {
+      const unreachable: never = kind
+      return unreachable
+    }
+  }
+}
+
+function nodeKindIcon(kind: GraphCanvasNodeKind): LucideIcon {
+  switch (kind) {
+    case "topic":
+      return FolderKanbanIcon
+    case "survey":
+      return FileSearchIcon
+    case "idea":
+      return LightbulbIcon
+    case "experiment":
+      return FlaskConicalIcon
+    case "manuscript":
+      return PenLineIcon
+    case "patent":
+      return ScrollTextIcon
+    case "deck":
+      return PresentationIcon
+    default: {
+      const unreachable: never = kind
+      return unreachable
+    }
+  }
+}
+
+/** 节点左侧语义色条。只用图表令牌，三套皮肤自动跟随。 */
+function nodeKindBar(kind: GraphCanvasNodeKind): string {
+  switch (kind) {
+    case "topic":
+      return "bg-primary"
+    case "survey":
+      return "bg-chart-1"
+    case "idea":
+      return "bg-chart-2"
+    case "experiment":
+      return "bg-chart-3"
+    case "manuscript":
+      return "bg-chart-4"
+    case "patent":
+      return "bg-chart-5"
+    case "deck":
+      return "bg-muted-foreground"
     default: {
       const unreachable: never = kind
       return unreachable
@@ -270,6 +333,7 @@ function GraphCanvas({
   selectedId,
   onSelect,
   onOpen,
+  onDrill,
   emptyAction,
   className,
 }: GraphCanvasProps) {
@@ -456,6 +520,12 @@ function GraphCanvas({
         className
       )}
     >
+      {/* 极淡点阵底纹：取边框令牌，三套皮肤与明暗自动跟随。 */}
+      <div
+        aria-hidden
+        data-slot="graph-canvas-grid"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(var(--border)_1px,transparent_1px)] bg-size-[20px_20px] opacity-70"
+      />
       <div
         ref={setViewport}
         data-slot="graph-canvas-viewport"
@@ -517,6 +587,7 @@ function GraphCanvas({
           </svg>
           {nodes.map((node) => {
             const selected = node.id === selectedId
+            const KindIcon = nodeKindIcon(node.kind)
             return (
               <button
                 key={node.id}
@@ -533,11 +604,14 @@ function GraphCanvas({
                   height: NODE_HEIGHT,
                 }}
                 className={cn(
-                  "absolute flex cursor-pointer flex-col justify-between gap-1 rounded-lg border bg-card p-3 text-left text-card-foreground shadow-xs transition-colors outline-none hover:bg-accent focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50",
+                  "absolute flex cursor-pointer flex-col justify-between gap-1 overflow-hidden rounded-lg border bg-card py-3 pr-3 pl-4 text-left text-card-foreground shadow-xs transition-colors outline-none hover:bg-accent focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50",
                   selected && "border-ring ring-[3px] ring-ring/30"
                 )}
-                onClick={() => onSelect?.(node.id)}
-                onDoubleClick={() => onOpen?.(node.id)}
+                onClick={() => {
+                  onSelect?.(node.id)
+                  onOpen?.(node.id)
+                }}
+                onDoubleClick={() => (onDrill ?? onOpen)?.(node.id)}
                 onKeyDown={(event) => {
                   if (event.key !== "Enter") return
                   event.preventDefault()
@@ -545,10 +619,16 @@ function GraphCanvas({
                   onOpen?.(node.id)
                 }}
               >
+                <span
+                  aria-hidden="true"
+                  data-slot="graph-canvas-node-bar"
+                  className={cn("absolute inset-y-0 left-0 w-1", nodeKindBar(node.kind))}
+                />
                 <span className="line-clamp-2 text-sm leading-snug font-medium">
                   {node.title}
                 </span>
                 <span className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+                  <KindIcon aria-hidden="true" className="size-3.5 shrink-0" />
                   <span className="shrink-0">{nodeKindLabel(node.kind)}</span>
                   <span aria-hidden="true">·</span>
                   <span

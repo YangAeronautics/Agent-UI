@@ -23,6 +23,41 @@ function greetingFor(hour: number | null): string {
   return "晚上好"
 }
 
+/** 灵感卡封面：令牌色的几何示意，按序号换构图，不是真实图片。 */
+function InspirationCover({ index }: { index: number }) {
+  const variant = index % 3
+  return (
+    <span
+      aria-hidden
+      data-slot="research-home-cover"
+      className="relative block h-28 w-full overflow-hidden rounded-lg bg-linear-to-br from-primary/15 via-muted to-chart-2/15"
+    >
+      <svg viewBox="0 0 160 70" preserveAspectRatio="none" className="absolute inset-0 size-full">
+        {variant === 0 ? (
+          <>
+            <path d="M10 52 C40 20 70 60 100 30 S150 18 156 26" fill="none" className="stroke-primary" strokeWidth="2" />
+            <path d="M10 60 C46 44 84 54 120 40 S150 36 156 38" fill="none" className="stroke-chart-2" strokeWidth="1.5" strokeDasharray="4 3" />
+          </>
+        ) : variant === 1 ? (
+          <>
+            {[18, 46, 74, 102, 130].map((x, i) => (
+              <rect key={x} x={x} y={58 - (i + 2) * 7} width="14" height={(i + 2) * 7} rx="2" className={i % 2 === 0 ? "fill-primary/60" : "fill-chart-3/60"} />
+            ))}
+          </>
+        ) : (
+          <>
+            <circle cx="40" cy="35" r="16" className="fill-primary/20 stroke-primary" strokeWidth="1.5" />
+            <circle cx="92" cy="28" r="10" className="fill-chart-2/20 stroke-chart-2" strokeWidth="1.5" />
+            <circle cx="126" cy="46" r="13" className="fill-chart-4/20 stroke-chart-4" strokeWidth="1.5" />
+            <line x1="56" y1="33" x2="82" y2="29" className="stroke-border" strokeWidth="1.5" />
+            <line x1="101" y1="33" x2="114" y2="40" className="stroke-border" strokeWidth="1.5" />
+          </>
+        )}
+      </svg>
+    </span>
+  )
+}
+
 function ResearchHome({
   userName,
   agentName,
@@ -45,7 +80,7 @@ function ResearchHome({
       data-slot="research-home"
       aria-label="科研工作台首页"
       className={cn(
-        "@container/home relative flex min-h-0 w-full min-w-0 flex-1 flex-col overflow-y-auto bg-background text-foreground",
+        "@container/home relative flex h-full min-h-0 w-full min-w-0 flex-1 flex-col overflow-y-auto bg-background text-foreground",
         className
       )}
     >
@@ -137,7 +172,7 @@ function ResearchHome({
         <div
           aria-hidden
           data-slot="research-home-glass"
-          className="pointer-events-none absolute inset-x-0 top-0 z-10 h-20 bg-linear-to-b from-background via-background/70 to-transparent backdrop-blur-md"
+          className="pointer-events-none absolute inset-x-0 top-0 z-10 h-28 bg-linear-to-b from-background via-background/60 to-transparent backdrop-blur-sm [mask-image:linear-gradient(to_bottom,black,transparent)]"
         />
         <div className="mx-auto flex w-full max-w-5xl flex-col gap-4 px-4 pt-28 pb-12">
           <h2 className="text-sm font-medium text-muted-foreground">
@@ -157,7 +192,7 @@ function ResearchHome({
             </Empty>
           ) : (
             <ul className="grid grid-cols-1 gap-4 @xl/home:grid-cols-2 @4xl/home:grid-cols-3">
-              {inspirations.map((item) => {
+              {inspirations.map((item, index) => {
                 const topic = topics.find(
                   (candidate) => candidate.id === item.topicId
                 )
@@ -167,8 +202,9 @@ function ResearchHome({
                       type="button"
                       data-slot="research-home-inspiration"
                       onClick={() => onTopicChange(item.topicId)}
-                      className="flex h-full w-full min-w-0 cursor-pointer flex-col gap-2 rounded-xl border bg-card p-4 text-left text-card-foreground outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring/50 motion-reduce:transition-none"
+                      className="flex h-full w-full min-w-0 cursor-pointer flex-col gap-2 rounded-2xl border bg-card p-3 text-left text-card-foreground outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring/50 motion-reduce:transition-none"
                     >
+                      <InspirationCover index={index} />
                       <span className="truncate text-sm font-medium">
                         {item.title}
                       </span>

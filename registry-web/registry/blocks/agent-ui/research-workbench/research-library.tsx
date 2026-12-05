@@ -1,17 +1,40 @@
 "use client"
 
+import * as React from "react"
+import {
+  CopyPlusIcon,
+  PanelRightOpenIcon,
+  PinIcon,
+  SearchIcon,
+  UploadIcon,
+} from "lucide-react"
+
 import { cn } from "@/registry/lib/utils"
+import { Button } from "@/registry/ui/button"
 import {
   Empty,
   EmptyDescription,
   EmptyHeader,
   EmptyTitle,
 } from "@/registry/ui/empty"
+import { Masonry } from "@/registry/ui/masonry"
 import type {
   ResearchLibraryProps,
   ResearchMaterial,
+  ResearchMaterialAspect,
+  ResearchPaper,
+  ResearchPaperStage,
   ResearchRetrieval,
 } from "./research-types"
+
+type MaterialFilter = "all" | ResearchMaterial["kind"]
+
+const FILTERS: { key: MaterialFilter; label: string }[] = [
+  { key: "all", label: "全部" },
+  { key: "figure", label: "图" },
+  { key: "table", label: "表" },
+  { key: "method", label: "方法" },
+]
 
 function materialKindLabel(kind: ResearchMaterial["kind"]): string {
   switch (kind) {
@@ -43,82 +66,526 @@ function retrievalModeLabel(mode: ResearchRetrieval["mode"]): string {
   }
 }
 
+function stageLabel(stage: ResearchPaperStage): string {
+  switch (stage) {
+    case "ready":
+      return "已就绪"
+    case "needs-fulltext":
+      return "待补全文"
+    case "needs-parse":
+      return "待转换"
+    default: {
+      const unreachable: never = stage
+      return unreachable
+    }
+  }
+}
+
+function stageTone(stage: ResearchPaperStage): string {
+  switch (stage) {
+    case "ready":
+      return "bg-success/15 text-foreground"
+    case "needs-fulltext":
+      return "bg-warning/15 text-foreground"
+    case "needs-parse":
+      return "bg-info/15 text-foreground"
+    default: {
+      const unreachable: never = stage
+      return unreachable
+    }
+  }
+}
+
+function previewHeightClass(aspect: ResearchMaterialAspect | undefined, index: number): string {
+  const resolved = aspect ?? (["tall", "wide", "medium", "square"] as const)[index % 4]
+  switch (resolved) {
+    case "tall":
+      return "h-44"
+    case "square":
+      return "h-36"
+    case "medium":
+      return "h-28"
+    case "wide":
+      return "h-24"
+    default: {
+      const unreachable: never = resolved
+      return unreachable
+    }
+  }
+}
+
+/** 科研素材瀑布流画幅：有真实图片时直接渲染，否则用令牌色绘制多形态科研图谱示意。 */
+function MaterialPreview({
+  material,
+  index,
+}: {
+  material: ResearchMaterial
+  index: number
+}) {
+  if (material.imageSrc) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={material.imageSrc}
+        alt={material.title}
+        className="block w-full object-cover"
+      />
+    )
+  }
+
+  if (material.kind === "figure" && index % 2 === 0) {
+    // 气动热流云图 / 等值线示意
+    return (
+      <svg
+        viewBox="0 0 160 120"
+        aria-hidden
+        className="size-full"
+        preserveAspectRatio="xMidYMid slice"
+      >
+        <defs>
+          <radialGradient id={`heat-${material.id}`} cx="28%" cy="52%" r="72%">
+            <stop offset="0%" stopColor="var(--chart-1)" stopOpacity="0.65" />
+            <stop offset="45%" stopColor="var(--chart-2)" stopOpacity="0.32" />
+            <stop offset="100%" stopColor="var(--muted)" stopOpacity="0.08" />
+          </radialGradient>
+        </defs>
+        <rect width="160" height="120" fill={`url(#heat-${material.id})`} />
+        <path
+          d="M 16 62 Q 62 20 148 16"
+          fill="none"
+          className="stroke-chart-1"
+          strokeWidth="2"
+        />
+        <path
+          d="M 22 66 Q 68 38 148 36"
+          fill="none"
+          className="stroke-chart-2"
+          strokeWidth="1.5"
+          strokeDasharray="4 3"
+        />
+        <path
+          d="M 16 62 Q 62 102 148 106"
+          fill="none"
+          className="stroke-chart-3"
+          strokeWidth="1.5"
+        />
+        <circle cx="32" cy="62" r="5" className="fill-chart-1" />
+      </svg>
+    )
+  }
+
+  if (material.kind === "figure") {
+    return (
+      <svg
+        viewBox="0 0 160 96"
+        aria-hidden
+        className="size-full text-primary"
+        preserveAspectRatio="none"
+      >
+        <line x1="14" y1="82" x2="150" y2="82" className="stroke-border" strokeWidth="1" />
+        <line x1="14" y1="12" x2="14" y2="82" className="stroke-border" strokeWidth="1" />
+        <polyline
+          points="18,72 44,58 70,62 96,34 122,40 146,18"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.2"
+          strokeLinejoin="round"
+        />
+        <polyline
+          points="18,76 44,70 70,64 96,56 122,48 146,40"
+          fill="none"
+          className="stroke-chart-2"
+          strokeWidth="1.6"
+          strokeDasharray="4 3"
+        />
+      </svg>
+    )
+  }
+
+  if (material.kind === "table") {
+    return (
+      <svg
+        viewBox="0 0 160 96"
+        aria-hidden
+        className="size-full"
+        preserveAspectRatio="none"
+      >
+        <line x1="10" y1="14" x2="150" y2="14" className="stroke-foreground/70" strokeWidth="1.5" />
+        <line x1="10" y1="30" x2="150" y2="30" className="stroke-border" strokeWidth="1" />
+        <line x1="10" y1="84" x2="150" y2="84" className="stroke-foreground/70" strokeWidth="1.5" />
+        {[42, 56, 70].map((y) => (
+          <g key={y}>
+            <rect x="14" y={y - 3} width="28" height="5" rx="1.5" className="fill-muted-foreground/40" />
+            <rect x="58" y={y - 3} width="36" height="5" rx="1.5" className="fill-chart-2/40" />
+            <rect x="110" y={y - 3} width="28" height="5" rx="1.5" className="fill-muted-foreground/30" />
+          </g>
+        ))}
+        <rect x="14" y="19" width="28" height="6" rx="1.5" className="fill-muted-foreground/60" />
+        <rect x="58" y="19" width="36" height="6" rx="1.5" className="fill-muted-foreground/60" />
+        <rect x="110" y="19" width="28" height="6" rx="1.5" className="fill-muted-foreground/60" />
+      </svg>
+    )
+  }
+
+  return (
+    <svg
+      viewBox="0 0 160 112"
+      aria-hidden
+      className="size-full"
+      preserveAspectRatio="xMidYMid meet"
+    >
+      {[22, 56, 90].map((y, step) => (
+        <g key={y}>
+          {step < 2 ? (
+            <line x1="26" y1={y + 8} x2="26" y2={y + 26} className="stroke-border" strokeWidth="1.5" />
+          ) : null}
+          <circle cx="26" cy={y} r="7" className="fill-primary/15 stroke-primary" strokeWidth="1.4" />
+          <circle cx="26" cy={y} r="2.5" className="fill-primary" />
+          <rect
+            x="44"
+            y={y - 5}
+            width={step === 1 ? 82 : 98}
+            height="10"
+            rx="4"
+            className="fill-muted-foreground/25"
+          />
+        </g>
+      ))}
+    </svg>
+  )
+}
+
 export function ResearchLibrary({
   materials,
+  papers = [],
   retrieval,
+  detailOpen = false,
+  onOpenDetail,
   onOpenMaterial,
+  onOpenPaper,
+  onImitate,
+  onPin,
+  onImport,
   className,
 }: ResearchLibraryProps) {
+  const [view, setView] = React.useState<"materials" | "papers">("materials")
+  const [query, setQuery] = React.useState("")
+  const [filter, setFilter] = React.useState<MaterialFilter>("all")
+
+  const needle = query.trim().toLowerCase()
+  const shownMaterials = materials.filter(
+    (material) =>
+      (filter === "all" || material.kind === filter) &&
+      (needle === "" ||
+        material.title.toLowerCase().includes(needle) ||
+        material.caption.toLowerCase().includes(needle))
+  )
+  const shownPapers = papers.filter(
+    (paper) =>
+      needle === "" ||
+      paper.title.toLowerCase().includes(needle) ||
+      paper.authors.toLowerCase().includes(needle)
+  )
+
   return (
     <div
       data-slot="research-library"
+      data-view={view}
       className={cn(
         "@container/library flex h-full min-h-0 min-w-0 flex-1 flex-col bg-background text-foreground",
         className
       )}
     >
-      <div className="flex min-w-0 items-center justify-between gap-2 border-b px-4 py-2">
-        <h2 className="truncate text-sm font-medium">素材走廊</h2>
-        <span className="shrink-0 text-xs text-muted-foreground">
-          {retrievalModeLabel(retrieval.mode)}
-        </span>
+      <div className="flex min-w-0 flex-col gap-3 border-b border-border/60 px-5 pt-4 pb-3">
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+          <div
+            role="radiogroup"
+            aria-label="素材瀑布流或论文库"
+            data-slot="research-library-switch"
+            className="inline-flex items-center rounded-full bg-muted p-0.5"
+          >
+            {(
+              [
+                { key: "materials", label: "素材瀑布流" },
+                { key: "papers", label: "论文库" },
+              ] as const
+            ).map((option) => (
+              <button
+                key={option.key}
+                type="button"
+                role="radio"
+                aria-checked={view === option.key}
+                onClick={() => setView(option.key)}
+                className={cn(
+                  "inline-flex h-7 cursor-pointer items-center rounded-full px-3.5 text-xs font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 motion-reduce:transition-none",
+                  view === option.key
+                    ? "bg-background text-foreground shadow-xs"
+                    : "text-muted-foreground hover:text-foreground"
+                )}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex items-center gap-2">
+            <span className="shrink-0 text-xs text-muted-foreground">
+              {retrievalModeLabel(retrieval.mode)}
+            </span>
+            {!detailOpen && onOpenDetail ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                aria-label="展开右侧详情栏"
+                title="展开右侧详情栏"
+                data-slot="research-library-open-detail"
+                onClick={onOpenDetail}
+              >
+                <PanelRightOpenIcon aria-hidden />
+              </Button>
+            ) : null}
+          </div>
+        </div>
+
+        <label
+          data-slot="research-library-search"
+          className="flex h-9 min-w-0 items-center gap-2 rounded-full border bg-card px-3.5 text-sm focus-within:ring-2 focus-within:ring-ring/40"
+        >
+          <SearchIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+          <span className="sr-only">搜索</span>
+          <input
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder={
+              view === "materials"
+                ? "用一句话找图、表或方法，例如：钝化半径和热流的关系"
+                : "按标题或作者找论文"
+            }
+            className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground"
+          />
+        </label>
+
+        {view === "materials" ? (
+          <div
+            role="radiogroup"
+            aria-label="素材类型"
+            className="flex min-w-0 flex-wrap gap-1.5"
+          >
+            {FILTERS.map((option) => (
+              <button
+                key={option.key}
+                type="button"
+                role="radio"
+                aria-checked={filter === option.key}
+                onClick={() => setFilter(option.key)}
+                className={cn(
+                  "inline-flex h-7 cursor-pointer items-center rounded-full border px-3 text-xs outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 motion-reduce:transition-none",
+                  filter === option.key
+                    ? "border-primary/40 bg-primary/15 font-medium text-foreground"
+                    : "text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+                )}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+        ) : null}
+
+        {retrieval.degraded ? (
+          <div
+            role="status"
+            data-slot="research-library-degraded"
+            className="rounded-lg border border-warning/40 bg-warning/15 px-3 py-2 text-xs/relaxed text-foreground"
+          >
+            {retrieval.reason ?? "检索已降级，当前结果可能不完整"}
+          </div>
+        ) : null}
       </div>
 
-      {retrieval.degraded ? (
-        <div
-          role="status"
-          data-slot="research-library-degraded"
-          className="border-b bg-muted px-4 py-2 text-xs/relaxed text-muted-foreground"
-        >
-          {retrieval.reason ?? "检索已降级，当前结果可能不完整"}
-        </div>
-      ) : null}
-
-      <div className="min-h-0 flex-1 overflow-y-auto p-4">
-        {materials.length === 0 ? (
-          <Empty>
-            <EmptyHeader>
-              <EmptyTitle>还没有素材</EmptyTitle>
-              <EmptyDescription>
-                收藏的图、表和方法摘要会出现在这里。
-              </EmptyDescription>
-            </EmptyHeader>
-          </Empty>
+      <div className="min-h-0 flex-1 overflow-y-auto p-5">
+        {view === "materials" ? (
+          shownMaterials.length === 0 ? (
+            <Empty>
+              <EmptyHeader>
+                <EmptyTitle>
+                  {materials.length === 0 ? "还没有素材" : "没有匹配的素材"}
+                </EmptyTitle>
+                <EmptyDescription>
+                  {materials.length === 0
+                    ? "收藏的图、表和方法摘要会以瀑布流呈现在这里。"
+                    : "换个说法，或者切回「全部」。"}
+                </EmptyDescription>
+              </EmptyHeader>
+            </Empty>
+          ) : (
+            <div data-slot="research-library-wall">
+              <Masonry
+                fresh
+                columns={{ xs: 1, sm: 2, md: 3, xl: 4 }}
+                gutter={12}
+                items={shownMaterials.map((material, index) => ({
+                  key: material.id,
+                  data: { material, index },
+                }))}
+                itemRender={({ data }) => {
+                  if (!data) return null
+                  const { material, index } = data
+                  return (
+                    <div className="group/material relative">
+                      <button
+                        type="button"
+                        data-slot="research-library-card"
+                        data-kind={material.kind}
+                        onClick={() => onOpenMaterial(material.id)}
+                        className="flex w-full min-w-0 cursor-pointer flex-col overflow-hidden rounded-2xl border bg-card text-left text-card-foreground shadow-xs outline-none transition-colors hover:border-ring/50 hover:bg-accent/30 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50 motion-reduce:transition-none"
+                      >
+                        <span
+                          data-slot="research-library-preview"
+                          className={cn(
+                            "flex w-full items-center justify-center overflow-hidden bg-muted/50",
+                            material.imageSrc ? "" : previewHeightClass(material.aspect, index),
+                            material.imageSrc ? "" : "p-2.5"
+                          )}
+                        >
+                          <MaterialPreview material={material} index={index} />
+                        </span>
+                        <span className="flex min-w-0 flex-col gap-1.5 p-3">
+                          <span className="flex min-w-0 items-center gap-2">
+                            <span
+                              data-slot="research-library-kind"
+                              className="inline-flex shrink-0 items-center rounded-sm bg-secondary px-1.5 py-0.5 text-xs font-medium text-secondary-foreground"
+                            >
+                              {materialKindLabel(material.kind)}
+                            </span>
+                            <span
+                              title={material.title}
+                              className="min-w-0 flex-1 truncate text-sm font-medium"
+                            >
+                              {material.title}
+                            </span>
+                          </span>
+                          <span className="line-clamp-3 text-xs/relaxed break-words text-muted-foreground">
+                            {material.caption}
+                          </span>
+                          {material.paperTitle ? (
+                            <span
+                              title={material.paperTitle}
+                              className="line-clamp-1 text-xs text-muted-foreground/85"
+                            >
+                              {material.paperTitle}
+                              {material.page !== undefined
+                                ? ` · P.${material.page}`
+                                : ""}
+                            </span>
+                          ) : null}
+                        </span>
+                      </button>
+                      {onImitate || onPin ? (
+                        <span className="absolute top-2 right-2 flex gap-1 opacity-0 transition-opacity group-focus-within/material:opacity-100 group-hover/material:opacity-100 motion-reduce:transition-none">
+                          {onImitate ? (
+                            <Button
+                              type="button"
+                              variant="secondary"
+                              size="xs"
+                              onClick={() => onImitate(material.id)}
+                            >
+                              <CopyPlusIcon aria-hidden />
+                              参考模仿
+                            </Button>
+                          ) : null}
+                          {onPin ? (
+                            <Button
+                              type="button"
+                              variant="secondary"
+                              size="xs"
+                              onClick={() => onPin(material.id)}
+                            >
+                              <PinIcon aria-hidden />
+                              挂入课题
+                            </Button>
+                          ) : null}
+                        </span>
+                      ) : null}
+                    </div>
+                  )
+                }}
+              />
+            </div>
+          )
         ) : (
-          <ul
-            data-slot="research-library-wall"
-            className="columns-1 gap-3 @md/library:columns-2 @3xl/library:columns-3"
-          >
-            {materials.map((material) => (
-              <li key={material.id} className="mb-3 break-inside-avoid">
-                <button
-                  type="button"
-                  data-slot="research-library-card"
-                  data-kind={material.kind}
-                  onClick={() => onOpenMaterial(material.id)}
-                  className="flex w-full min-w-0 flex-col gap-2 rounded-lg border bg-card p-3 text-left text-card-foreground shadow-xs transition-colors outline-none hover:bg-accent hover:text-accent-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50 motion-reduce:transition-none"
-                >
-                  <span className="flex min-w-0 items-center gap-2">
-                    <span
-                      data-slot="research-library-kind"
-                      className="inline-flex shrink-0 items-center rounded-sm bg-secondary px-1.5 py-0.5 text-xs font-medium text-secondary-foreground"
-                    >
-                      {materialKindLabel(material.kind)}
-                    </span>
-                    <span
-                      title={material.title}
-                      className="min-w-0 flex-1 truncate text-sm font-medium"
-                    >
-                      {material.title}
-                    </span>
-                  </span>
-                  <span className="line-clamp-4 text-xs/relaxed break-words text-muted-foreground">
-                    {material.caption}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
+          <div data-slot="research-library-papers" className="flex min-w-0 flex-col gap-3">
+            {onImport ? (
+              <div className="flex justify-end">
+                <Button type="button" variant="outline" size="sm" onClick={onImport}>
+                  <UploadIcon aria-hidden />
+                  导入文献
+                </Button>
+              </div>
+            ) : null}
+            {shownPapers.length === 0 ? (
+              <Empty>
+                <EmptyHeader>
+                  <EmptyTitle>
+                    {papers.length === 0 ? "论文库是空的" : "没有匹配的论文"}
+                  </EmptyTitle>
+                  <EmptyDescription>
+                    {papers.length === 0
+                      ? "用 DOI、arXiv 号或本地 PDF 导入第一篇。"
+                      : "换个关键词再试。"}
+                  </EmptyDescription>
+                </EmptyHeader>
+              </Empty>
+            ) : (
+              <div className="overflow-x-auto rounded-xl border">
+                <table className="w-full min-w-[32rem] text-left text-sm">
+                  <thead className="bg-muted/50 text-xs text-muted-foreground">
+                    <tr>
+                      <th scope="col" className="px-3 py-2 font-medium">题名</th>
+                      <th scope="col" className="px-3 py-2 font-medium">作者</th>
+                      <th scope="col" className="px-3 py-2 font-medium">出处</th>
+                      <th scope="col" className="px-3 py-2 font-medium">状态</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {shownPapers.map((paper: ResearchPaper) => (
+                      <tr key={paper.id} className="border-t">
+                        <td className="max-w-64 px-3 py-2">
+                          <button
+                            type="button"
+                            data-slot="research-library-paper"
+                            title={paper.title}
+                            onClick={() => onOpenPaper?.(paper.id)}
+                            className="block w-full cursor-pointer truncate text-left font-medium outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/50"
+                          >
+                            {paper.title}
+                          </button>
+                        </td>
+                        <td className="max-w-40 truncate px-3 py-2 text-muted-foreground">
+                          {paper.authors}
+                        </td>
+                        <td className="px-3 py-2 text-muted-foreground">
+                          <span className="truncate">{paper.venue}</span>
+                          <span className="ml-1 tabular-nums">{paper.year}</span>
+                        </td>
+                        <td className="px-3 py-2">
+                          <span
+                            className={cn(
+                              "inline-flex rounded-full px-2 py-0.5 text-xs whitespace-nowrap",
+                              stageTone(paper.stage)
+                            )}
+                          >
+                            {stageLabel(paper.stage)}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
         )}
       </div>
     </div>

@@ -1,7 +1,26 @@
 "use client"
 
 import * as React from "react"
-import { Maximize2Icon, Minimize2Icon, XIcon } from "lucide-react"
+import {
+  BookOpenTextIcon,
+  CheckIcon,
+  CompassIcon,
+  CopyIcon,
+  FileIcon,
+  FileSearchIcon,
+  FileTextIcon,
+  FolderIcon,
+  FolderTreeIcon,
+  ImageIcon,
+  LightbulbIcon,
+  Maximize2Icon,
+  Minimize2Icon,
+  PanelRightCloseIcon,
+  PlusIcon,
+  SearchIcon,
+  XIcon,
+  type LucideIcon,
+} from "lucide-react"
 import { cn } from "@/registry/lib/utils"
 import { Button } from "@/registry/ui/button"
 import {
@@ -10,11 +29,33 @@ import {
   EmptyHeader,
   EmptyTitle,
 } from "@/registry/ui/empty"
-import type { ResearchDetailProps, ResearchDetailTab } from "./research-types"
+import type {
+  ResearchDetailGuide,
+  ResearchDetailProps,
+  ResearchDetailTab,
+  ResearchSourceAnchor,
+  ResearchTopic,
+  ResearchWorkspaceEntry,
+} from "./research-types"
 
 const MIN_WIDTH = 320
 const MAX_WIDTH = 640
 const KEY_STEP = 24
+
+/** 引导胶囊可用的图标。插件只能从这里挑，避免任意组件进入块。 */
+const GUIDE_ICONS: Record<string, LucideIcon> = {
+  files: FolderTreeIcon,
+  survey: FileSearchIcon,
+  paper: BookOpenTextIcon,
+  search: SearchIcon,
+  material: ImageIcon,
+  idea: LightbulbIcon,
+  file: FileTextIcon,
+}
+
+function guideIcon(name: string | undefined): LucideIcon {
+  return (name !== undefined ? GUIDE_ICONS[name] : undefined) ?? CompassIcon
+}
 
 function clampWidth(width: number) {
   if (!Number.isFinite(width)) return MIN_WIDTH
@@ -23,6 +64,10 @@ function clampWidth(width: number) {
 
 function tabKindLabel(kind: ResearchDetailTab["kind"]): string {
   switch (kind) {
+    case "guide":
+      return "开始"
+    case "files":
+      return "工作区文件"
     case "survey":
       return "调研"
     case "paper":
@@ -31,8 +76,21 @@ function tabKindLabel(kind: ResearchDetailTab["kind"]): string {
       return "素材"
     case "idea":
       return "想法"
+    default:
+      return "详情"
+  }
+}
+
+function precisionLabel(precision: ResearchSourceAnchor["precision"]): string {
+  switch (precision) {
+    case "block":
+      return "块级"
+    case "page":
+      return "页级"
+    case "text-only":
+      return "仅文本"
     default: {
-      const unreachable: never = kind
+      const unreachable: never = precision
       return unreachable
     }
   }
@@ -44,17 +102,346 @@ interface DragState {
   startWidth: number
 }
 
+function GuidePage({
+  guides,
+  onPick,
+}: {
+  guides: ResearchDetailGuide[]
+  onPick: (guide: ResearchDetailGuide) => void
+}) {
+  return (
+    <div
+      data-slot="research-detail-guide"
+      className="mx-auto flex w-full max-w-sm min-w-0 flex-col items-center gap-6 px-4 py-10"
+    >
+      <span
+        aria-hidden
+        className="flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground"
+      >
+        <CompassIcon className="size-6" />
+      </span>
+      <div className="flex flex-col items-center gap-1 text-center">
+        <h2 className="text-base font-semibold">从这里开始</h2>
+        <p className="text-sm text-muted-foreground">
+          选一项，在这个页签里打开。
+        </p>
+      </div>
+      <ul className="flex w-full min-w-0 flex-col gap-2">
+        {guides.map((guide) => {
+          const Icon = guideIcon(guide.iconName)
+          return (
+            <li key={guide.id} className="list-none">
+              <button
+                type="button"
+                data-slot="research-detail-guide-item"
+                data-guide-id={guide.id}
+                onClick={() => onPick(guide)}
+                className="flex w-full min-w-0 cursor-pointer items-center gap-3 rounded-xl border bg-card/60 px-3 py-2.5 text-left outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring/50 motion-reduce:transition-none"
+              >
+                <span
+                  aria-hidden
+                  className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground"
+                >
+                  <Icon className="size-4" />
+                </span>
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="truncate text-sm font-medium">
+                    {guide.label}
+                  </span>
+                  {guide.description ? (
+                    <span className="truncate text-xs text-muted-foreground">
+                      {guide.description}
+                    </span>
+                  ) : null}
+                </span>
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+    </div>
+  )
+}
+
+function WorkspaceFiles({
+  entries,
+  degraded,
+  topics,
+}: {
+  entries: ResearchWorkspaceEntry[]
+  degraded: string | undefined
+  topics: ResearchTopic[]
+}) {
+  const [grouping, setGrouping] = React.useState<"root" | "topic">("root")
+  const [selectedPath, setSelectedPath] = React.useState<string | undefined>(
+    undefined
+  )
+  const files = entries.filter((entry) => entry.kind === "file")
+  const selected = files.find((entry) => entry.path === selectedPath)
+
+  const groups: { key: string; label: string; items: ResearchWorkspaceEntry[] }[] =
+    grouping === "root"
+      ? [{ key: "root", label: "<UserScienceRoot>", items: entries }]
+      : [
+          ...topics.map((topic) => ({
+            key: topic.id,
+            label: topic.title,
+            items: files.filter((entry) => entry.topicId === topic.id),
+          })),
+          {
+            key: "shared",
+            label: "未归属课题",
+            items: files.filter((entry) => entry.topicId === undefined),
+          },
+        ].filter((group) => group.items.length > 0)
+
+  return (
+    <div data-slot="research-detail-files" className="flex min-w-0 flex-col gap-3 p-4">
+      {degraded ? (
+        <p
+          role="status"
+          data-slot="research-detail-files-degraded"
+          className="rounded-md border border-warning/40 bg-warning/15 px-3 py-2 text-xs/relaxed text-foreground"
+        >
+          {degraded}
+        </p>
+      ) : null}
+      <div
+        role="radiogroup"
+        aria-label="文件分组方式"
+        className="inline-flex w-fit items-center rounded-full bg-muted p-0.5"
+      >
+        {(
+          [
+            { key: "root", label: "按目录" },
+            { key: "topic", label: "按课题" },
+          ] as const
+        ).map((option) => (
+          <button
+            key={option.key}
+            type="button"
+            role="radio"
+            aria-checked={grouping === option.key}
+            onClick={() => setGrouping(option.key)}
+            className={cn(
+              "inline-flex h-7 cursor-pointer items-center rounded-full px-3 text-xs outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 motion-reduce:transition-none",
+              grouping === option.key
+                ? "bg-background text-foreground shadow-xs"
+                : "text-muted-foreground hover:text-foreground"
+            )}
+          >
+            {option.label}
+          </button>
+        ))}
+      </div>
+      {entries.length === 0 ? (
+        <Empty>
+          <EmptyHeader>
+            <EmptyTitle>还没有文件</EmptyTitle>
+            <EmptyDescription>课题产物写进工作区后会出现在这里。</EmptyDescription>
+          </EmptyHeader>
+        </Empty>
+      ) : (
+        groups.map((group) => (
+          <section key={group.key} className="flex min-w-0 flex-col gap-1">
+            <h3 className="truncate text-xs font-medium text-muted-foreground">
+              {group.label}
+            </h3>
+            <ul className="flex min-w-0 flex-col">
+              {group.items.map((entry) => {
+                const depth =
+                  grouping === "root" ? entry.path.split("/").length - 1 : 0
+                const Icon = entry.kind === "folder" ? FolderIcon : FileIcon
+                const name =
+                  grouping === "root" ? entry.path.split("/").pop() : entry.path
+                return (
+                  <li key={entry.path} className="list-none">
+                    <button
+                      type="button"
+                      disabled={entry.kind === "folder"}
+                      title={entry.path}
+                      aria-pressed={entry.path === selectedPath}
+                      onClick={() => setSelectedPath(entry.path)}
+                      style={{ paddingLeft: `${0.5 + depth * 0.75}rem` }}
+                      className={cn(
+                        "flex w-full min-w-0 items-center gap-2 rounded-md py-1 pr-2 text-left text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 disabled:cursor-default motion-reduce:transition-none",
+                        entry.kind === "file" && "cursor-pointer hover:bg-accent",
+                        entry.path === selectedPath &&
+                          "bg-accent text-accent-foreground"
+                      )}
+                    >
+                      <Icon
+                        aria-hidden
+                        className="size-3.5 shrink-0 text-muted-foreground"
+                      />
+                      <span className="min-w-0 truncate">{name}</span>
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+          </section>
+        ))
+      )}
+      {selected ? (
+        <pre
+          data-slot="research-detail-files-preview"
+          className="max-h-64 overflow-auto rounded-lg border bg-muted/50 p-3 font-mono text-xs/relaxed break-words whitespace-pre-wrap"
+        >
+          {selected.preview ?? "这个文件没有可预览的文本。"}
+        </pre>
+      ) : null}
+    </div>
+  )
+}
+
+function ReadingBody({
+  tab,
+  onOpenAddress,
+}: {
+  tab: ResearchDetailTab
+  onOpenAddress: ((address: string) => void) | undefined
+}) {
+  const [copied, setCopied] = React.useState(false)
+  const citation = tab.citation
+
+  const copy = () => {
+    if (citation === undefined) return
+    const clipboard =
+      typeof navigator !== "undefined" ? navigator.clipboard : undefined
+    if (clipboard === undefined) return
+    void clipboard.writeText(citation).then(
+      () => setCopied(true),
+      () => setCopied(false)
+    )
+  }
+
+  return (
+    <article
+      data-slot="research-detail-article"
+      className="mx-auto flex w-full max-w-3xl min-w-0 flex-col gap-4 p-4"
+    >
+      <header className="flex min-w-0 flex-col gap-1.5">
+        <span className="text-xs font-medium text-muted-foreground">
+          {tabKindLabel(tab.kind)}
+        </span>
+        <h2 className="text-lg/snug font-semibold tracking-tight break-words">
+          {tab.title}
+        </h2>
+        <div className="flex min-w-0 items-center gap-2">
+          {tab.sourceLabel ? (
+            <p
+              data-slot="research-detail-source"
+              title={tab.sourceLabel}
+              className="min-w-0 flex-1 truncate text-xs text-muted-foreground"
+            >
+              {tab.sourceLabel}
+            </p>
+          ) : (
+            <span className="flex-1" />
+          )}
+          {citation !== undefined ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="xs"
+              data-slot="research-detail-copy"
+              onClick={copy}
+            >
+              {copied ? <CheckIcon aria-hidden /> : <CopyIcon aria-hidden />}
+              {copied ? "已复制" : "复制引用"}
+            </Button>
+          ) : null}
+        </div>
+      </header>
+      {tab.outline && tab.outline.length > 0 ? (
+        <nav aria-label="大纲" data-slot="research-detail-outline">
+          <ul className="flex min-w-0 flex-wrap gap-1.5">
+            {tab.outline.map((item) => (
+              <li
+                key={item}
+                className="list-none rounded-full bg-muted px-2.5 py-0.5 text-xs text-muted-foreground"
+              >
+                {item}
+              </li>
+            ))}
+          </ul>
+        </nav>
+      ) : null}
+      <div className="flex flex-col gap-3 text-sm/relaxed break-words">
+        {(tab.paragraphs ?? []).map((paragraph, index) => (
+          <p key={`${tab.id}-${index}`}>{paragraph}</p>
+        ))}
+      </div>
+      {tab.anchors && tab.anchors.length > 0 ? (
+        <section
+          data-slot="research-detail-anchors"
+          className="flex min-w-0 flex-col gap-2"
+        >
+          <h3 className="text-xs font-medium text-muted-foreground">出处</h3>
+          <ul className="flex min-w-0 flex-col gap-1.5">
+            {tab.anchors.map((anchor) => (
+              <li key={anchor.id} className="list-none">
+                <button
+                  type="button"
+                  data-slot="research-detail-anchor"
+                  data-precision={anchor.precision}
+                  onClick={() => onOpenAddress?.(`werden:anchor/${anchor.id}`)}
+                  className="flex w-full min-w-0 cursor-pointer flex-col gap-1 rounded-lg border bg-card px-3 py-2 text-left outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring/50 motion-reduce:transition-none"
+                >
+                  <span className="flex min-w-0 items-center gap-2 text-sm">
+                    <span className="min-w-0 flex-1 truncate">{anchor.label}</span>
+                    {anchor.page !== undefined ? (
+                      <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+                        第 {anchor.page} 页
+                      </span>
+                    ) : null}
+                    <span
+                      className={cn(
+                        "shrink-0 rounded-sm px-1.5 py-0.5 text-xs",
+                        anchor.precision === "text-only"
+                          ? "bg-warning/15 text-foreground"
+                          : "bg-secondary text-secondary-foreground"
+                      )}
+                    >
+                      {precisionLabel(anchor.precision)}
+                    </span>
+                  </span>
+                  {anchor.quote ? (
+                    <span className="line-clamp-2 text-xs text-muted-foreground italic">
+                      “{anchor.quote}”
+                    </span>
+                  ) : null}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+    </article>
+  )
+}
+
 export function ResearchDetail({
   open,
   mode,
   width,
   tabs,
   activeTabId,
+  guides,
   onActiveTabChange,
   onCloseTab,
   onClose,
   onModeChange,
   onWidthChange,
+  onOpenGuide,
+  onPickGuide,
+  onOpenAddress,
+  renderBody,
+  workspaceEntries = [],
+  workspaceDegraded,
+  topics = [],
+  bottomInset = 0,
   className,
 }: ResearchDetailProps) {
   const tabListRef = React.useRef<HTMLDivElement>(null)
@@ -128,17 +515,70 @@ export function ResearchDetail({
     buttons?.[nextIndex]?.focus()
   }
 
+  const renderActive = (tab: ResearchDetailTab | undefined): React.ReactNode => {
+    // 没有页签时也显示「开始」，取代原先干巴巴的空态。
+    if (tab === undefined || tab.kind === "guide") {
+      if (guides.length === 0) {
+        return (
+          <Empty>
+            <EmptyHeader>
+              <EmptyTitle>还没有可打开的内容</EmptyTitle>
+              <EmptyDescription>
+                在对话里点产物卡片或文献链接，内容会在这里打开。
+              </EmptyDescription>
+            </EmptyHeader>
+          </Empty>
+        )
+      }
+      return (
+        <GuidePage
+          guides={guides}
+          onPick={(guide) => onPickGuide(guide, tab?.id)}
+        />
+      )
+    }
+    if (tab.kind === "files") {
+      return (
+        <WorkspaceFiles
+          entries={workspaceEntries}
+          degraded={workspaceDegraded}
+          topics={topics}
+        />
+      )
+    }
+    if (
+      tab.kind === "survey" ||
+      tab.kind === "paper" ||
+      tab.kind === "material" ||
+      tab.kind === "idea"
+    ) {
+      return <ReadingBody tab={tab} onOpenAddress={onOpenAddress} />
+    }
+    const external = renderBody?.(tab)
+    if (external !== undefined) return external
+    return (
+      <Empty>
+        <EmptyHeader>
+          <EmptyTitle>这个页签没有渲染器</EmptyTitle>
+          <EmptyDescription>
+            提供它的插件可能已经停用。关掉这个页签即可。
+          </EmptyDescription>
+        </EmptyHeader>
+      </Empty>
+    )
+  }
+
   return (
     <section
       data-slot="research-detail"
       data-mode={mode}
       aria-label="详情栏"
-      style={isFull ? { paddingBottom: "42%" } : { width: sideWidth }}
+      style={isFull ? { paddingBottom: bottomInset } : { width: sideWidth }}
       className={cn(
         "flex min-h-0 min-w-0 flex-col bg-background text-foreground",
         isFull
           ? "absolute inset-0 z-10"
-          : "relative max-w-full shrink-0 border-l",
+          : "relative max-w-full shrink-0 border-l border-border/60",
         className
       )}
     >
@@ -163,12 +603,13 @@ export function ResearchDetail({
 
       <header
         data-slot="research-detail-header"
-        className="flex min-w-0 items-center gap-1 border-b px-2 py-1.5"
+        className="flex h-12 min-w-0 shrink-0 items-center gap-1 border-b border-border/60 px-2.5"
       >
         <div
           ref={tabListRef}
           role="tablist"
           aria-label="详情页签"
+          data-hide-scrollbar=""
           className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto"
         >
           {tabs.map((tab, index) => {
@@ -177,6 +618,7 @@ export function ResearchDetail({
               <div
                 key={tab.id}
                 data-slot="research-detail-tab"
+                data-kind={tab.kind}
                 data-state={selected ? "active" : "inactive"}
                 className={cn(
                   "flex h-8 max-w-48 min-w-0 shrink-0 items-center rounded-md text-sm transition-colors motion-reduce:transition-none",
@@ -195,9 +637,12 @@ export function ResearchDetail({
                   title={tab.title}
                   onClick={() => onActiveTabChange(tab.id)}
                   onKeyDown={(event) => handleTabKeyDown(event, index)}
-                  className="h-full min-w-0 flex-1 truncate rounded-md pr-1 pl-2.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                  className="flex h-full min-w-0 flex-1 items-center gap-1.5 truncate rounded-md pr-1 pl-2.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
                 >
-                  {tab.title}
+                  {tab.kind === "guide" ? (
+                    <CompassIcon aria-hidden className="size-3.5 shrink-0" />
+                  ) : null}
+                  <span className="min-w-0 truncate">{tab.title}</span>
                 </button>
                 <button
                   type="button"
@@ -210,6 +655,17 @@ export function ResearchDetail({
               </div>
             )
           })}
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label="新页签"
+            title="新页签"
+            data-slot="research-detail-add"
+            onClick={onOpenGuide}
+          >
+            <PlusIcon />
+          </Button>
         </div>
         <Button
           variant="ghost"
@@ -223,11 +679,12 @@ export function ResearchDetail({
         <Button
           variant="ghost"
           size="icon-sm"
-          aria-label="关闭详情栏"
-          title="关闭详情栏"
+          aria-label="收起详情栏"
+          title="收起详情栏"
+          data-slot="research-detail-collapse"
           onClick={onClose}
         >
-          <XIcon />
+          <PanelRightCloseIcon />
         </Button>
       </header>
 
@@ -236,44 +693,12 @@ export function ResearchDetail({
         role={activeTab ? "tabpanel" : undefined}
         aria-labelledby={activeTab ? `${baseId}-tab-${activeTab.id}` : undefined}
         data-slot="research-detail-body"
+        data-kind={activeTab?.kind ?? "guide"}
         className="flex min-h-0 flex-1 flex-col overflow-y-auto"
       >
-        {activeTab ? (
-          <article
-            key={activeTab.id}
-            className="mx-auto flex w-full max-w-3xl min-w-0 flex-col gap-4 p-4"
-          >
-            <header className="flex min-w-0 flex-col gap-1.5">
-              <span className="text-xs font-medium text-muted-foreground">
-                {tabKindLabel(activeTab.kind)}
-              </span>
-              <h2 className="text-lg/snug font-semibold tracking-tight break-words">
-                {activeTab.title}
-              </h2>
-              <p
-                data-slot="research-detail-source"
-                title={activeTab.sourceLabel}
-                className="truncate text-xs text-muted-foreground"
-              >
-                {activeTab.sourceLabel}
-              </p>
-            </header>
-            <div className="flex flex-col gap-3 text-sm/relaxed break-words">
-              {activeTab.paragraphs.map((paragraph, index) => (
-                <p key={`${activeTab.id}-${index}`}>{paragraph}</p>
-              ))}
-            </div>
-          </article>
-        ) : (
-          <Empty>
-            <EmptyHeader>
-              <EmptyTitle>还没有打开的页签</EmptyTitle>
-              <EmptyDescription>
-                在对话里点产物卡片或文献链接，内容会在这里打开。
-              </EmptyDescription>
-            </EmptyHeader>
-          </Empty>
-        )}
+        <React.Fragment key={activeTab?.id ?? "guide"}>
+          {renderActive(activeTab)}
+        </React.Fragment>
       </div>
     </section>
   )

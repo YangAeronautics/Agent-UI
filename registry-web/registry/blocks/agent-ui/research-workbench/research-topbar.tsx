@@ -1,126 +1,114 @@
 "use client"
 
 import {
-  MaximizeIcon,
   MenuIcon,
-  MinimizeIcon,
+  PanelLeftCloseIcon,
+  PanelLeftOpenIcon,
   PanelRightOpenIcon,
-  type LucideIcon,
 } from "lucide-react"
 
 import { cn } from "@/registry/lib/utils"
-import { AgentSwitcher } from "@/registry/ui/agent-switcher"
-import {
-  SegmentedControl,
-  SegmentedControlItem,
-} from "@/registry/ui/segmented-control"
+import { Button } from "@/registry/ui/button"
 
 import type { ResearchTopbarProps } from "./research-types"
 
-interface DetailAction {
-  label: string
-  icon: LucideIcon
-  run: () => void
-}
-
+/**
+ * 极简一体化外框顶部条：与左栏同底色（`--sidebar`），零分隔线，和左栏拼成 Kimi 式 L 形外框。
+ * 左侧只放左栏折叠/展开键（或窄屏菜单键），右侧仅保留演示提示与基础外框操作。
+ */
 function ResearchTopbar({
-  agents,
-  activeAgentId,
-  onActiveAgentChange,
-  screen,
-  showViewPill,
+  demo,
+  sidebarCollapsed,
   detailOpen,
-  detailMode,
-  onScreenChange,
+  showDetailToggle,
+  onToggleSidebar,
   onDetailOpenChange,
-  onDetailModeChange,
+  onExit,
   onOpenNavigation,
   className,
 }: ResearchTopbarProps) {
-  const detailAction: DetailAction = !detailOpen
-    ? {
-        label: "打开详情",
-        icon: PanelRightOpenIcon,
-        run: () => onDetailOpenChange(true),
-      }
-    : detailMode === "side"
-      ? {
-          label: "详情全宽",
-          icon: MaximizeIcon,
-          run: () => onDetailModeChange("full"),
-        }
-      : {
-          label: "详情并排",
-          icon: MinimizeIcon,
-          run: () => onDetailModeChange("side"),
-        }
-  const DetailIcon = detailAction.icon
+  const SidebarIcon = sidebarCollapsed ? PanelLeftOpenIcon : PanelLeftCloseIcon
+  const sidebarLabel = sidebarCollapsed ? "展开左栏" : "收起左栏"
 
   return (
     <header
       data-slot="research-topbar"
       className={cn(
-        "@container/topbar grid h-12 w-full min-w-0 shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 bg-sidebar px-3 text-sidebar-foreground",
+        "@container/topbar flex h-10 w-full min-w-0 shrink-0 items-center justify-between gap-2 bg-sidebar px-2.5 text-sidebar-foreground",
         className
       )}
     >
-      <div className="flex min-w-0 items-center gap-1">
+      <div className="flex shrink-0 items-center gap-1">
         {onOpenNavigation ? (
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="icon-sm"
             aria-label="打开导航"
             title="打开导航"
             data-slot="research-topbar-navigation"
             onClick={onOpenNavigation}
-            className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md text-sidebar-foreground outline-none transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring/50 motion-reduce:transition-none"
           >
-            <MenuIcon aria-hidden className="size-4" />
-          </button>
-        ) : null}
-        <AgentSwitcher
-          agents={agents}
-          activeAgentId={activeAgentId}
-          onActiveAgentChange={onActiveAgentChange}
-        />
-      </div>
-
-      <div className="flex justify-center">
-        {showViewPill ? (
-          <SegmentedControl
-            aria-label="切换对话流与研究画布"
-            selectedKeys={[screen === "canvas" ? "canvas" : "stream"]}
-            onSelectionChange={(keys) => {
-              if (keys.has("canvas")) onScreenChange("canvas")
-              else if (keys.has("stream")) onScreenChange("stream")
-            }}
-            className="w-auto"
+            <MenuIcon aria-hidden />
+          </Button>
+        ) : onToggleSidebar ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label={sidebarLabel}
+            title={sidebarLabel}
+            data-slot="research-topbar-sidebar-toggle"
+            onClick={onToggleSidebar}
           >
-            <SegmentedControlItem id="stream">
-              对话
-            </SegmentedControlItem>
-            <SegmentedControlItem id="canvas">
-              画布
-            </SegmentedControlItem>
-          </SegmentedControl>
+            <SidebarIcon aria-hidden />
+          </Button>
         ) : null}
       </div>
 
-      <div className="flex min-w-0 items-center justify-end">
-        <button
-          type="button"
-          aria-label={detailAction.label}
-          title={detailAction.label}
-          data-slot="research-topbar-detail"
-          data-detail-open={detailOpen ? "" : undefined}
-          data-detail-mode={detailMode}
-          onClick={detailAction.run}
-          className="inline-flex h-8 min-w-0 cursor-pointer items-center gap-1.5 rounded-md px-2 text-sm text-sidebar-foreground outline-none transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring/50 motion-reduce:transition-none"
-        >
-          <DetailIcon aria-hidden className="size-4 shrink-0" />
-          <span className="hidden truncate @lg/topbar:inline">
-            {detailAction.label}
-          </span>
-        </button>
+      <div className="flex min-w-0 items-center gap-1.5">
+        {demo ? (
+          <>
+            <span
+              role="status"
+              data-slot="research-topbar-demo"
+              title="演示数据 · 对话尚未接通 DSH 会话"
+              className="hidden max-w-64 truncate rounded-full bg-sidebar-accent/70 px-2.5 py-0.5 text-xs text-muted-foreground @xl/topbar:inline"
+            >
+              演示数据 · 对话尚未接通 DSH 会话
+            </span>
+            <span
+              role="status"
+              aria-label="演示数据 · 对话尚未接通 DSH 会话"
+              className="rounded-full bg-sidebar-accent/70 px-2 py-0.5 text-xs text-muted-foreground @xl/topbar:hidden"
+            >
+              演示
+            </span>
+            <Button
+              type="button"
+              variant="ghost"
+              size="xs"
+              data-slot="research-topbar-exit"
+              onClick={onExit}
+            >
+              返回 DSH 会话
+            </Button>
+          </>
+        ) : null}
+        {showDetailToggle && !detailOpen ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label="展开右侧详情栏"
+            title="展开右侧详情栏"
+            aria-pressed={false}
+            data-slot="research-topbar-detail"
+            onClick={() => onDetailOpenChange(true)}
+          >
+            <PanelRightOpenIcon aria-hidden />
+          </Button>
+        ) : null}
       </div>
     </header>
   )

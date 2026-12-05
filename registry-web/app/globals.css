@@ -541,3 +541,32 @@
 [data-slot="math-tex"] .katex {
   color: inherit;
 }
+
+/* 科研工作台域内克制细滚动条：跟随明暗与三套皮肤，不侵入宿主外层。 */
+[data-werden-ui] *:not([data-hide-scrollbar]) {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklab, var(--border) 85%, transparent) transparent;
+}
+[data-werden-ui] *:not([data-hide-scrollbar])::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+[data-werden-ui] *:not([data-hide-scrollbar])::-webkit-scrollbar-track {
+  background: transparent;
+}
+[data-werden-ui] *:not([data-hide-scrollbar])::-webkit-scrollbar-thumb {
+  border-radius: 9999px;
+  background-color: color-mix(in oklab, var(--border) 85%, transparent);
+}
+[data-werden-ui] *:not([data-hide-scrollbar])::-webkit-scrollbar-thumb:hover {
+  background-color: color-mix(in oklab, var(--muted-foreground) 45%, transparent);
+}
+[data-werden-ui] *:not([data-hide-scrollbar])::-webkit-scrollbar-corner {
+  background: transparent;
+}
+[data-werden-ui] [data-hide-scrollbar] {
+  scrollbar-width: none;
+}
+[data-werden-ui] [data-hide-scrollbar]::-webkit-scrollbar {
+  display: none;
+}

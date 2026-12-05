@@ -16,6 +16,7 @@ function ResearchCanvasView({
   activeTopicId,
   onScopeChange,
   onOpenNode,
+  onEnterTopic,
   onStartConversation,
   className,
 }: ResearchCanvasViewProps) {
@@ -31,11 +32,19 @@ function ResearchCanvasView({
     [graphNodes, scope, activeTopicId]
   )
 
+  // 总览只画课题之间的启发与引用；单课题画布只画课题内的边。
   const visibleEdges = React.useMemo(() => {
-    if (scope === "global") return []
     const ids = new Set(nodes.map((node) => node.id))
-    return edges.filter((edge) => ids.has(edge.source) && ids.has(edge.target))
+    return edges.filter(
+      (edge) =>
+        ids.has(edge.source) &&
+        ids.has(edge.target) &&
+        (scope === "topic" || edge.kind === "inspires" || edge.kind === "cites")
+    )
   }, [edges, nodes, scope])
+
+  const topicIdOf = (nodeId: string) =>
+    graphNodes.find((node) => node.id === nodeId)?.topicId
 
   const activeTopic = topics.find((topic) => topic.id === activeTopicId)
 
@@ -50,7 +59,12 @@ function ResearchCanvasView({
         edges={visibleEdges}
         scope={scope}
         onSelect={setSelectedId}
-        onOpen={onOpenNode}
+        onOpen={(nodeId) => {
+          // 总览里单击课题节点直接下钻，单课题画布里单击打开详情。
+          const topicId = scope === "global" ? topicIdOf(nodeId) : undefined
+          if (topicId !== undefined && onEnterTopic) onEnterTopic(topicId)
+          else onOpenNode(nodeId)
+        }}
         emptyAction={
           <Button type="button" onClick={onStartConversation}>
             开始第一轮对话
@@ -63,31 +77,35 @@ function ResearchCanvasView({
         className="absolute top-3 left-3 flex max-w-[calc(100%-1.5rem)] items-center gap-2"
       >
         <div
-          role="group"
+          role="radiogroup"
           aria-label="画布范围"
-          className="flex items-center gap-1 rounded-lg border bg-background/80 p-1 backdrop-blur"
+          className="inline-flex items-center rounded-full border bg-background/85 p-0.5 shadow-xs backdrop-blur-md"
         >
-          <Button
-            type="button"
-            size="sm"
-            variant={scope === "global" ? "secondary" : "ghost"}
-            aria-pressed={scope === "global"}
-            onClick={() => onScopeChange("global")}
-          >
-            多课题总览
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant={scope === "topic" ? "secondary" : "ghost"}
-            aria-pressed={scope === "topic"}
-            onClick={() => onScopeChange("topic")}
-          >
-            单课题画布
-          </Button>
+          {(
+            [
+              { key: "global", label: "多课题总览" },
+              { key: "topic", label: "单课题画布" },
+            ] as const
+          ).map((option) => (
+            <button
+              key={option.key}
+              type="button"
+              role="radio"
+              aria-checked={scope === option.key}
+              onClick={() => onScopeChange(option.key)}
+              className={cn(
+                "inline-flex h-7 cursor-pointer items-center rounded-full px-3 text-xs font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 motion-reduce:transition-none",
+                scope === option.key
+                  ? "bg-secondary text-secondary-foreground"
+                  : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              {option.label}
+            </button>
+          ))}
         </div>
         {scope === "topic" && activeTopic ? (
-          <span className="truncate rounded-lg border bg-background/80 px-2.5 py-1.5 text-sm text-muted-foreground backdrop-blur">
+          <span className="truncate rounded-full border bg-background/85 px-3 py-1 text-xs text-muted-foreground backdrop-blur-md">
             {activeTopic.title}
           </span>
         ) : null}

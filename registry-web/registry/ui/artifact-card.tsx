@@ -9,6 +9,8 @@ export interface ArtifactCardArtifact {
   title: string
   summary: string
   tabId: string
+  /** 资源地址，如 `werden:survey/<id>`。 */
+  address?: string
 }
 
 export interface ArtifactCardProps

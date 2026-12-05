@@ -124,6 +124,8 @@ export interface AgentArtifactRef {
   title: string
   summary: string
   tabId: string
+  /** 资源地址，如 `werden:survey/<id>`。宿主据此在详情栏打开。 */
+  address?: string
 }
 
 export interface AgentArtifactPart {
@@ -529,7 +531,7 @@ export function AgentChatThread({
       className={cn("flex h-full min-h-0 w-full flex-col", className)}
     >
       <MessageScroller className="flex-1">
-        <MessageScrollerViewport className={cn("px-4 py-5", viewportClassName)}>
+        <MessageScrollerViewport className={cn("px-4 pt-5 pb-12", viewportClassName)}>
           <MessageScrollerContent className="mx-auto w-full max-w-3xl gap-6">
             {messages.map((msg) => {
               if (msg.role === "marker") {

@@ -2683,6 +2683,26 @@
       ]
     },
     {
+      "name": "block-research-agent-row",
+      "type": "registry:block",
+      "title": "block-research-agent-row",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "block-research-types",
+        "button",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/research-workbench/research-agent-row.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/research-workbench/research-agent-row.tsx"
+        }
+      ]
+    },
+    {
       "name": "block-research-canvas-view",
       "type": "registry:block",
       "title": "block-research-canvas-view",
@@ -2709,6 +2729,7 @@
       "registryDependencies": [
         "block-research-types",
         "empty",
+        "switch",
         "utils"
       ],
       "files": [
@@ -2764,6 +2785,7 @@
         "lucide-react"
       ],
       "registryDependencies": [
+        "block-research-mini-composer",
         "block-research-types",
         "button",
         "utils"
@@ -2819,10 +2841,14 @@
       "name": "block-research-library",
       "type": "registry:block",
       "title": "block-research-library",
-      "dependencies": [],
+      "dependencies": [
+        "lucide-react"
+      ],
       "registryDependencies": [
         "block-research-types",
+        "button",
         "empty",
+        "masonry",
         "utils"
       ],
       "files": [
@@ -2830,6 +2856,25 @@
           "path": "registry/blocks/agent-ui/research-workbench/research-library.tsx",
           "type": "registry:block",
           "target": "components/blocks/agent-ui/research-workbench/research-library.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-research-mini-composer",
+      "type": "registry:block",
+      "title": "block-research-mini-composer",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "block-research-types",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/research-workbench/research-mini-composer.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/research-workbench/research-mini-composer.tsx"
         }
       ]
     },
@@ -2874,10 +2919,17 @@
       "name": "block-research-settings",
       "type": "registry:block",
       "title": "block-research-settings",
-      "dependencies": [],
+      "dependencies": [
+        "lucide-react"
+      ],
       "registryDependencies": [
+        "badge",
         "block-research-types",
-        "button"
+        "button",
+        "segmented-control",
+        "switch",
+        "tooltip",
+        "utils"
       ],
       "files": [
         {
@@ -2896,8 +2948,7 @@
       ],
       "registryDependencies": [
         "block-research-types",
-        "collapsible",
-        "empty",
+        "popover",
         "utils"
       ],
       "files": [
@@ -2909,6 +2960,28 @@
       ]
     },
     {
+      "name": "block-research-skill-hub",
+      "type": "registry:block",
+      "title": "block-research-skill-hub",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "block-research-types",
+        "button",
+        "empty",
+        "switch",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/research-workbench/research-skill-hub.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/research-workbench/research-skill-hub.tsx"
+        }
+      ]
+    },
+    {
       "name": "block-research-topbar",
       "type": "registry:block",
       "title": "block-research-topbar",
@@ -2916,9 +2989,8 @@
         "lucide-react"
       ],
       "registryDependencies": [
-        "agent-switcher",
         "block-research-types",
-        "segmented-control",
+        "button",
         "utils"
       ],
       "files": [
@@ -2950,6 +3022,7 @@
       "description": "课题、对话、画布和自建详情栏。输入舱与对话流由外部传入。",
       "dependencies": [],
       "registryDependencies": [
+        "block-research-agent-row",
         "block-research-canvas-view",
         "block-research-capabilities",
         "block-research-data",
@@ -2959,12 +3032,11 @@
         "block-research-home",
         "block-research-library",
         "block-research-onboarding",
-        "block-research-profile",
         "block-research-settings",
         "block-research-sidebar",
+        "block-research-skill-hub",
         "block-research-topbar",
         "block-research-types",
-        "button",
         "portal-container",
         "utils"
       ],
