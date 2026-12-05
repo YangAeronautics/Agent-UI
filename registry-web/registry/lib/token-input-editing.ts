@@ -242,7 +242,7 @@ export function bindTokenEditing(el: HTMLElement, view: TokenView, host: Editing
   }
 
   function onKeyDown(event: KeyboardEvent) {
-    if (event.defaultPrevented || isComposing(event)) return;
+    if (event.target !== el || event.defaultPrevented || isComposing(event)) return;
     const mod = isApple() ? event.metaKey : event.ctrlKey;
     const key = event.key.toLowerCase();
     if (mod && !event.altKey && key === "z") {
@@ -400,7 +400,7 @@ export function bindTokenEditing(el: HTMLElement, view: TokenView, host: Editing
 
   function onFocus() {
     host.setFocused(true);
-    host.setSelection(view.selection());
+    host.setSelection(view.selection() ?? caretAt(valueLength(value())));
   }
 
   // A dropped compositionend can't leave the editor stuck composing. React

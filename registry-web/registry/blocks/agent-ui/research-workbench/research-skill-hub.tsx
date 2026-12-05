@@ -63,6 +63,7 @@ function statusMeta(status: Readiness): { label: string; dot: string } {
 /** 科研能力库：Skill、MCP 与科研连接器目录，支持按领域筛选与启停装配。 */
 function ResearchSkillHub({
   skills,
+  catalogImport,
   onToggleSkill,
   onOpenCapabilities,
   className,
@@ -163,6 +164,7 @@ function ResearchSkillHub({
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto p-5">
+        {catalogImport && <div className="mb-4">{catalogImport}</div>}
         {visible.length === 0 ? (
           <Empty>
             <EmptyHeader>

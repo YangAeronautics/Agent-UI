@@ -1,6 +1,8 @@
 "use client"
 
 import * as React from "react"
+import { TeamHubDemo } from "./team-hub-demo"
+import { ImportDemo } from "./import-demo"
 
 import {
   AgentChatThread,
@@ -276,6 +278,8 @@ export function ResearchWorkbenchDemo({ className }: { className?: string }) {
 
   return (
     <ResearchWorkbench
+      agentHub={<TeamHubDemo />}
+      catalogImport={<ImportDemo />}
       {...(className !== undefined ? { className } : {})}
       demo
       screen={screen}

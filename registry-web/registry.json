@@ -286,6 +286,32 @@
       }
     },
     {
+      "name": "agent-hub-model",
+      "type": "registry:lib",
+      "title": "agent-hub-model",
+      "dependencies": [],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "registry/lib/agent-hub-model.ts",
+          "type": "registry:lib"
+        }
+      ]
+    },
+    {
+      "name": "catalog-import-plan",
+      "type": "registry:lib",
+      "title": "catalog-import-plan",
+      "dependencies": [],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "registry/lib/catalog-import-plan.ts",
+          "type": "registry:lib"
+        }
+      ]
+    },
+    {
       "name": "markdown-source",
       "type": "registry:lib",
       "title": "markdown-source",
@@ -1350,6 +1376,22 @@
       "files": [
         {
           "path": "registry/ui/pagination.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "permission-editor",
+      "type": "registry:ui",
+      "title": "permission-editor",
+      "dependencies": [],
+      "registryDependencies": [
+        "agent-hub-model",
+        "button"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/permission-editor.tsx",
           "type": "registry:ui"
         }
       ]
@@ -2679,6 +2721,52 @@
           "path": "registry/blocks/agent-ui/composer-panel.tsx",
           "type": "registry:block",
           "target": "components/blocks/agent-ui/composer-panel.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-catalog-import-preview",
+      "type": "registry:block",
+      "title": "block-catalog-import-preview",
+      "dependencies": [],
+      "registryDependencies": [
+        "button",
+        "catalog-import-plan"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/research-workbench/catalog-import-preview.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/research-workbench/catalog-import-preview.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-research-agent-hub",
+      "type": "registry:block",
+      "title": "block-research-agent-hub",
+      "dependencies": [
+        "lucide-react",
+        "radix-ui"
+      ],
+      "registryDependencies": [
+        "agent-hub-model",
+        "button",
+        "empty",
+        "input",
+        "permission-editor",
+        "popover",
+        "portal-container",
+        "skeleton",
+        "textarea",
+        "token-input",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/research-workbench/research-agent-hub.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/research-workbench/research-agent-hub.tsx"
         }
       ]
     },

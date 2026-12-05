@@ -29,9 +29,11 @@ import { cn } from "@/registry/lib/utils";
 import { bindTokenEditing, type EditDetails, type TokenInputChangeReason } from "@/registry/lib/token-input-editing";
 import {
   defaultCodec,
+  hasTokenValue,
   isToken,
   normalizeValue,
   offsetText,
+  offsetOfToken,
   removedTokens,
   replaceRange,
   sameValue,
@@ -153,6 +155,11 @@ export interface TokenInputHandle {
 }
 
 export interface TokenInputProps {
+  /** Remove unselected search text on blur; chips have an undoable remove button. */
+  tokensOnly?: boolean;
+  /** Hide suggestions whose token type and value are already mounted. */
+  dedupe?: boolean;
+  onTokenClick?: (token: Token, anchor: HTMLElement) => void;
   /** Controlled value. */
   value?: TokenInputValue;
   defaultValue?: TokenInputValue;
@@ -220,6 +227,8 @@ const TOKEN_TONE = {
 };
 
 type EngineProps = {
+  tokensOnly: boolean;
+  dedupe: boolean;
   onValueChange?: TokenInputProps["onValueChange"];
   onSubmit?: TokenInputProps["onSubmit"];
   submitShortcut: "enter" | "mod+enter";
@@ -233,6 +242,15 @@ type EngineProps = {
   isDisabled: boolean;
   isReadOnly: boolean;
 };
+
+function suggestionToken(trigger: TokenTrigger, item: TokenSuggestion): Omit<Token, "id"> {
+  return trigger.toToken?.(item) ?? {
+    type: trigger.type,
+    value: item.id,
+    label: item.label,
+    data: { icon: item.icon, tone: trigger.tone ?? "neutral", trigger: trigger.char },
+  };
+}
 
 /**
  * The editor's state and behaviour, outside React: the DOM is the editor's,
@@ -363,7 +381,7 @@ function createTokenEngine({
         : normalizeValue([content as Token]);
     const token = inserted.length === 1 && isToken(inserted[0]) ? inserted[0] : undefined;
     const following = offsetText(committed)[range.end];
-    if (token && (following === undefined || !/\s/.test(following))) inserted.push(" ");
+    if (token && !props.current.tokensOnly && (following === undefined || !/\s/.test(following))) inserted.push(" ");
     const end = range.start + valueLength(inserted);
     if (!commit(replaceRange(committed, range, inserted), { reason, selection: caretAt(end) })) return false;
     if (token) say(`Inserted ${describe(token)} ${token.label}`);
@@ -412,7 +430,7 @@ function createTokenEngine({
   // Opens the match at the caret, even a dismissed one, for Ctrl+Space.
   function reopen() {
     const found = matchAtCaret();
-    if (!found) return false;
+    if (!found || !editable()) return false;
     dismissed = dismissed.filter((entry) => entry.start !== found.match.start);
     enter(found);
     return true;
@@ -447,12 +465,9 @@ function createTokenEngine({
     const trigger = props.current.triggers?.[current.rule];
     const at = caret();
     if (!trigger || at === null) return;
-    const token = trigger.toToken?.(item) ?? {
-      type: trigger.type,
-      value: item.id,
-      label: item.label,
-      data: { icon: item.icon, tone: trigger.tone ?? "neutral", trigger: trigger.char },
-    };
+    if (!editable()) return;
+    const token = suggestionToken(trigger, item);
+    if (props.current.dedupe && hasTokenValue(committed, token)) return;
     const range = { start: current.match.start, end: at };
     end();
     insertAt(range, token, "item-press");
@@ -481,12 +496,29 @@ function createTokenEngine({
     setSelection,
     setFocused(next: boolean) {
       focused = next;
-      if (!next) onSelection();
+      if (!next) {
+        end();
+        if (props.current.tokensOnly && editable()) commit(committed.filter(isToken), { reason: "input-change" });
+      } else if (editable() && rules().some((rule) => rule.char === "" && rule.openOnFocus)) {
+        selection = viewRef.current?.selection() ?? caretAt(valueLength(committed));
+        const found = matchAtCaret();
+        if (found && !found.match.trigger && props.current.triggers?.[found.rule]?.openOnFocus) {
+          dismissed = dismissed.filter((entry) => entry.trigger || entry.start !== found.match.start);
+          enter(found);
+        }
+      }
     },
     // Menu and component plumbing.
     render,
     insertAt,
     choose,
+    removeChip(id: string) {
+      const start = offsetOfToken(committed, id);
+      if (!editable() || start < 0) return;
+      elementRef.current?.focus({ preventScroll: true });
+      end();
+      commit(replaceRange(committed, { start, end: start + 1 }, []), { reason: "item-press", selection: caretAt(start) });
+    },
     end,
     reopen,
     current: () => current,
@@ -519,6 +551,9 @@ type Engine = ReturnType<typeof createTokenEngine>;
 
 export function TokenInput({
   value: controlledValue,
+  tokensOnly = false,
+  dedupe = false,
+  onTokenClick,
   defaultValue,
   onValueChange,
   onSubmit,
@@ -542,8 +577,8 @@ export function TokenInput({
   ref,
 }: TokenInputProps) {
   // Props read from long-lived callbacks.
-  const props = useRef({ onValueChange, onSubmit, submitShortcut, multiline, tokenDeletion, copy, codec, triggers, getTokenDescription, historyOptions, isDisabled, isReadOnly });
-  props.current = { onValueChange, onSubmit, submitShortcut, multiline, tokenDeletion, copy, codec, triggers, getTokenDescription, historyOptions, isDisabled, isReadOnly };
+  const props = useRef({ tokensOnly, dedupe, onValueChange, onSubmit, submitShortcut, multiline, tokenDeletion, copy, codec, triggers, getTokenDescription, historyOptions, isDisabled, isReadOnly });
+  props.current = { tokensOnly, dedupe, onValueChange, onSubmit, submitShortcut, multiline, tokenDeletion, copy, codec, triggers, getTokenDescription, historyOptions, isDisabled, isReadOnly };
 
   const elementRef = useRef<HTMLDivElement | null>(null);
   const anchorRef = useRef<HTMLSpanElement | null>(null);
@@ -600,7 +635,11 @@ export function TokenInput({
   );
 
   const trigger = menu ? triggers?.[menu.rule] : undefined;
-  const loaded = useSuggestions(trigger, menu);
+  const suggestions = useSuggestions(trigger, menu);
+  const loaded = dedupe && trigger ? {
+    ...suggestions,
+    items: suggestions.items.filter((item) => !hasTokenValue(engine.latest(), suggestionToken(trigger, item))),
+  } : suggestions;
   const visible = !!menu && !!trigger && (loaded.items.length > 0 || loaded.loading || !!trigger.emptyState);
 
   const editor = (
@@ -647,7 +686,16 @@ export function TokenInput({
         editor
       )}
       <span ref={anchorRef} aria-hidden className="pointer-events-none absolute w-0" />
-      {hosts.map(({ id, token, host }) => createPortal(renderToken ? renderToken(token) : <DefaultToken token={token} />, host, id))}
+      {hosts.map(({ id, token, host }) => {
+        const label = renderToken ? renderToken(token) : <DefaultToken token={token} />;
+        return createPortal(<>
+          {onTokenClick ? <button type="button" disabled={isDisabled} className="inline-flex min-w-0 items-center gap-1 rounded-sm focus-visible:outline-ring" onMouseDown={(event) => event.preventDefault()} onClick={(event) => {
+            engine.end();
+            onTokenClick(token, event.currentTarget);
+          }}>{label}</button> : label}
+          {tokensOnly && !isDisabled && !isReadOnly ? <button type="button" aria-label={`Remove ${token.label}`} className="shrink-0 rounded-sm px-0.5 text-muted-foreground hover:text-foreground focus-visible:outline-ring" onMouseDown={(event) => event.preventDefault()} onClick={() => engine.removeChip(id)}>×</button> : null}
+        </>, host, id);
+      })}
       <span role="status" className="sr-only">
         {status}
       </span>
@@ -770,7 +818,7 @@ function TokenEditor({
     const element = elementRef.current;
     if (!element || !hasTriggers) return;
     const onKey = (event: KeyboardEvent) => {
-      if (!element.contains(event.target as Node) || event.isComposing || event.keyCode === 229) return;
+      if (element !== event.target || event.isComposing || event.keyCode === 229) return;
       if (event.key === " " && event.ctrlKey && !event.metaKey) {
         if (engine.reopen()) event.preventDefault();
         return;
@@ -945,6 +993,7 @@ function SuggestionMenu({
     <AriaPopover
       ref={popoverRef as RefObject<HTMLElement>}
       triggerRef={anchorRef}
+      UNSTABLE_portalContainer={elementRef.current?.closest<HTMLElement>("[data-werden-ui]") ?? undefined}
       isOpen={isOpen}
       isNonModal
       placement="bottom start"

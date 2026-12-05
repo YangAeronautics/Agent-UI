@@ -443,6 +443,7 @@ export interface ResearchCapabilitiesProps {
 }
 
 export interface ResearchSkillHubProps {
+  catalogImport?: ReactNode
   skills: ResearchSkillEntry[]
   onToggleSkill?: (skillId: string, enabled: boolean) => void
   onOpenCapabilities?: () => void
@@ -469,6 +470,10 @@ export interface ResearchWorkbenchProps {
   dossierHeadline?: string
   dossierInterests?: string[]
   composer: ReactNode
+  /** Controlled team editor supplied by the host. */
+  agentHub?: ReactNode
+  /** Controlled catalog import/preview panel in the skills library. */
+  catalogImport?: ReactNode
   /** 沉浸坞里的小版输入框；缺省使用内置极简 ResearchMiniComposer。 */
   miniComposer?: ReactNode
   onMiniSubmit?: (text: string) => void

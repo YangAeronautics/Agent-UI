@@ -1,0 +1,15 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "catalog-import-plan",
+  "title": "catalog-import-plan",
+  "dependencies": [],
+  "registryDependencies": [],
+  "files": [
+    {
+      "path": "registry/lib/catalog-import-plan.ts",
+      "content": "export type CatalogImportItem = {\n  id: string\n  name: string\n  kind: \"skill\" | \"agent\"\n  sourcePath: string\n  change: \"add\" | \"update\" | \"unchanged\" | \"blocked\"\n  warnings: readonly string[]\n  before?: string\n  after?: string\n}\n\nexport type CatalogImportPlan = {\n  /** Opaque server-issued identifier. The consumer must revalidate it before writing. */\n  id: string\n  source: string\n  commit: string\n  license: string\n  items: readonly CatalogImportItem[]\n}\n\nexport function selectedImportIds(plan: CatalogImportPlan, selected: readonly string[]): string[] {\n  const ids = new Set(selected)\n  return [...new Set(plan.items.filter(item => ids.has(item.id) && (item.change === \"add\" || item.change === \"update\")).map(item => item.id))]\n}\n",
+      "type": "registry:lib"
+    }
+  ],
+  "type": "registry:lib"
+}

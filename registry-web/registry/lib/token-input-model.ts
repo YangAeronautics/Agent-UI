@@ -80,6 +80,11 @@ export function normalizeValue(value: readonly (string | Token)[]): TokenInputVa
   return result;
 }
 
+/** A suggestion is already attached by its semantic key, never by its instance id. */
+export function hasTokenValue(value: TokenInputValue, token: Pick<Token, "type" | "value">) {
+  return value.some((segment) => isToken(segment) && segment.type === token.type && segment.value === token.value);
+}
+
 /** How many offsets a value spans. A token is one. */
 export function valueLength(value: TokenInputValue) {
   let length = 0;

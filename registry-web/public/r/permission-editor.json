@@ -1,0 +1,18 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "permission-editor",
+  "title": "permission-editor",
+  "dependencies": [],
+  "registryDependencies": [
+    "agent-hub-model",
+    "button"
+  ],
+  "files": [
+    {
+      "path": "registry/ui/permission-editor.tsx",
+      "content": "\"use client\"\n\nimport * as React from \"react\"\nimport { Button } from \"@/registry/ui/button\"\nimport {\n  permissionLabels,\n  type HubPermission,\n} from \"@/registry/lib/agent-hub-model\"\n\n/** Controlled radio group; mounting, positioning and persistence belong to its caller. */\nexport function PermissionEditor({\n  value,\n  onChange,\n  name,\n  onConfigure,\n  hint,\n  ref,\n}: {\n  value: HubPermission\n  onChange: (value: HubPermission) => void\n  name: string\n  hint?: string\n  onConfigure?: () => void\n  ref?: React.Ref<HTMLFieldSetElement>\n}) {\n  const group = React.useId()\n  return (\n    <fieldset\n      ref={ref}\n      data-slot=\"permission-editor\"\n      className=\"grid min-w-0 gap-2 text-sm\"\n    >\n      <legend className=\"mb-2 break-words font-semibold\">\n        {name} · 工具权限\n      </legend>\n      {(Object.keys(permissionLabels) as HubPermission[]).map((mode) => (\n        <label\n          key={mode}\n          className=\"flex cursor-pointer items-center gap-2 rounded-md p-2 hover:bg-muted\"\n        >\n          <input\n            type=\"radio\"\n            name={group}\n            value={mode}\n            checked={value === mode}\n            onChange={() => onChange(mode)}\n          />\n          {permissionLabels[mode]}\n        </label>\n      ))}\n      {hint && <p className=\"text-xs text-muted-foreground\">{hint}</p>}\n      {onConfigure && (\n        <Button type=\"button\" variant=\"outline\" size=\"sm\" onClick={onConfigure}>\n          去能力库配置\n        </Button>\n      )}\n    </fieldset>\n  )\n}\n",
+      "type": "registry:ui"
+    }
+  ],
+  "type": "registry:ui"
+}

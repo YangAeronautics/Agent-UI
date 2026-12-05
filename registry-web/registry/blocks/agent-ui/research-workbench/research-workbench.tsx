@@ -151,6 +151,8 @@ export function ResearchWorkbench({
   dossierInterests = DEMO_DOSSIER_INTERESTS,
   workspaceEntries = DEMO_WORKSPACE_ENTRIES,
   workspaceDegraded = DEMO_WORKSPACE_DEGRADED,
+  agentHub,
+  catalogImport,
   runningAgentIds = [],
   detailGuides = [],
   composer,
@@ -551,6 +553,7 @@ export function ResearchWorkbench({
           />
         )
       case "capabilities":
+        if (agentHub !== undefined) return agentHub
         return (
           <ResearchCapabilities
             modules={modules}
@@ -566,6 +569,7 @@ export function ResearchWorkbench({
         return (
           <ResearchSkillHub
             skills={skillItems}
+            catalogImport={catalogImport}
             onOpenCapabilities={() => setScreen("capabilities")}
             className="h-full"
           />

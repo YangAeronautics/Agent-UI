@@ -16,6 +16,8 @@ import {
   type AuthLayout,
   type AuthMode,
 } from "@/registry/blocks/agent-ui/auth-card"
+import { TeamHubDemo } from "@/app/research-workbench/team-hub-demo"
+import { ImportDemo } from "@/app/research-workbench/import-demo"
 import { ResearchWorkbenchDemo } from "@/app/research-workbench/research-demo"
 import { TexVisualEditor } from "@/registry/blocks/agent-ui/tex-visual-editor"
 import { AiStart } from "@/registry/blocks/agent-ui/screens/ai-start"
@@ -811,6 +813,18 @@ function AuthCardInteractive() {
 }
 
 export const COMPOUND_BLOCK_ENTRIES: ShowcaseEntry[] = [
+  {
+    id: "block-research-agent-hub", group: "L2 · 智能体复合块", navTitle: "我的团队", title: "科研团队配置", sourceOrigin: "custom-block",
+    registryName: "block-research-agent-hub", sourcePath: "registry-web/registry/blocks/agent-ui/research-workbench/research-agent-hub.tsx",
+    description: "配置成员提示词、技能包及插件权限。", keywords: "research agents team preset 团队 智能体 权限",
+    usageSnippet: `<ResearchAgentHub {...hubProps} />`, render: () => <TeamHubDemo />,
+  },
+  {
+    id: "block-catalog-import-preview", group: "L2 · 智能体复合块", navTitle: "导入预览", title: "目录导入预览", sourceOrigin: "custom-block",
+    registryName: "block-catalog-import-preview", sourcePath: "registry-web/registry/blocks/agent-ui/research-workbench/catalog-import-preview.tsx",
+    description: "核对来源、许可与差异，再逐项确认导入。", keywords: "catalog import diff 来源 导入 确认",
+    usageSnippet: `<CatalogImportPreview {...previewProps} />`, render: () => <ImportDemo />,
+  },
   {
     id: "block-auth-card",
     group: "L2 · 智能体复合块",

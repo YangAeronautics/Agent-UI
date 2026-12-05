@@ -22,6 +22,8 @@ export type TriggerBoundary = "start" | "line" | "word" | "anywhere";
 export type TriggerRule = {
   /** The text that starts a match: `"@"`, `"/"`, `"#"`, or several characters like `"[["`. */
   char: string;
+  /** For a prefixless rule (`char: ""`), show suggestions at an empty word start. */
+  openOnFocus?: boolean;
   /** Where a match may start. Default `"word"`. */
   boundary?: TriggerBoundary;
   /** Whether the query may contain spaces, or up to how many words, like `@next Wednesday`. Default false. */
@@ -142,6 +144,21 @@ export function findTriggerMatch(text: string, offset: number, rules: readonly T
     );
     if (!continues) break;
   }
+  // Explicit triggers win even when the fallback rule comes first. Try whole
+  // words only, longest phrase first, without crossing an atomic token.
+  for (const [rule, config] of rules.entries()) {
+    if (config.char !== "") continue;
+    const min = Math.max(0, caret - (config.maxLength ?? defaultMaxLength));
+    for (let start = min; start <= caret; start++) {
+      if (!isAtBoundary(source, start, offset, "word") || !isAtBoundary(source, start, offset, config.boundary ?? "word")) continue;
+      const query = text.slice(start);
+      if ((!query && !config.openOnFocus) || /[\uFFFC\r\n]/u.test(query)) continue;
+      // Unlike a prefixed mention, ordinary search can contain punctuation.
+      if (isValidQuery(query, { ...config, pattern: config.pattern ?? /\S/u })) {
+        return { rule, match: { trigger: "", start: offset + start, end: offset + caret, query } };
+      }
+    }
+  }
   return null;
 }
 
@@ -153,6 +170,12 @@ export function findTriggerMatch(text: string, offset: number, rules: readonly T
  */
 export function mapDismissed(dismissed: DismissedMatch, range: TextRange, inserted: number) {
   const delta = inserted - (range.end - range.start);
+  // An empty trigger has no literal character to delete. Its first query
+  // character stands in for that identity; replacing it starts a new search.
+  if (dismissed.trigger === "" && range.start === dismissed.start && range.end > range.start) return null;
+  if (dismissed.trigger === "" && range.start === dismissed.start && range.end === range.start) {
+    return { ...dismissed, end: dismissed.end + inserted };
+  }
   const triggerEnd = dismissed.start + dismissed.trigger.length;
   if (range.end <= dismissed.start) {
     return { ...dismissed, start: dismissed.start + delta, end: dismissed.end + delta };
