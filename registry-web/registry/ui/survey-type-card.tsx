@@ -44,12 +44,12 @@ export function SurveyTypeCard({
   const selected = value ?? internal
 
   return (
-    <div data-slot="survey-type-card" className={cn("@container/main flex flex-col gap-3", className)}>
+    <div data-slot="survey-type-card" className={cn("@container/main flex w-full flex-col gap-3", className)}>
       <div>
         <h3 className="text-lg font-medium">这次想做哪种调研？</h3>
         <p className="mt-1 text-sm text-muted-foreground">两种收法不一样。这一步必选。</p>
       </div>
-      <div className="grid gap-3 @xl/main:grid-cols-2" role="radiogroup" aria-label="调研类型">
+      <div className="grid w-full gap-3 @md/main:grid-cols-2" role="radiogroup" aria-label="调研类型">
         {options.map((option) => {
           const on = selected === option.id
           return (
@@ -59,7 +59,7 @@ export function SurveyTypeCard({
               role="radio"
               aria-checked={on}
               className={cn(
-                "flex flex-col gap-2 rounded-lg border bg-background p-4 text-left",
+                "flex w-full min-w-0 flex-col gap-2 rounded-lg border bg-background p-4 text-left",
                 on && "border-primary bg-primary/5"
               )}
               onClick={() => {
@@ -67,12 +67,12 @@ export function SurveyTypeCard({
                 onChange?.(option.id)
               }}
             >
-              <span className="flex items-baseline justify-between gap-2">
-                <span className="font-medium">{option.name}</span>
+              <span className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                <span className="shrink-0 text-sm font-medium">{option.name}</span>
                 <span className="text-xs text-muted-foreground">{option.en}</span>
               </span>
-              <span className="text-sm text-muted-foreground">{option.description}</span>
-              <span className="text-xs">{option.requirement}</span>
+              <span className="text-sm leading-6 text-pretty text-muted-foreground">{option.description}</span>
+              <span className="text-xs leading-5">{option.requirement}</span>
             </button>
           )
         })}
