@@ -1127,7 +1127,7 @@ function ResearchSettings({
                     description="PDF 原文、不可变解析产物与提取图表自动按哈希去重共享"
                   >
                     <code className="rounded-md bg-muted px-2 py-1 font-mono text-xs text-muted-foreground">
-                      library/&#123;papers,materials&#125;/
+                      {"library/{papers,materials}/"}
                     </code>
                   </SettingsRow>
                   <SettingsRow
