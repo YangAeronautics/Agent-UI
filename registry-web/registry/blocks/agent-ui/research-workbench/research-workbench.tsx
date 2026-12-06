@@ -2,7 +2,11 @@
 
 import * as React from "react"
 import { createPortal } from "react-dom"
-import { ArrowUpRightIcon } from "lucide-react"
+import {
+  ArrowUpRightIcon,
+  PanelLeftCloseIcon,
+  PanelLeftOpenIcon,
+} from "lucide-react"
 
 import { cn } from "@/registry/lib/utils"
 import { Button } from "@/registry/ui/button"
@@ -41,7 +45,6 @@ import { ResearchOnboarding } from "./research-onboarding"
 import { ResearchSettings } from "./research-settings"
 import { ResearchSidebar } from "./research-sidebar"
 import { ResearchSkillHub } from "./research-skill-hub"
-import { ResearchTopbar } from "./research-topbar"
 import type {
   ResearchAgent,
   ResearchDetailGuide,
@@ -93,6 +96,28 @@ function useNarrow(node: HTMLElement | null) {
     return () => observer.disconnect()
   }, [node])
   return narrow
+}
+
+/** 只读观测宿主是否处于 Windows Electron 标题栏模式（`html[data-windows-titlebar]`），不改写任何宿主属性。 */
+function useWindowsTitlebar() {
+  const [active, setActive] = React.useState(
+    () =>
+      typeof document !== "undefined" &&
+      document.documentElement.hasAttribute("data-windows-titlebar")
+  )
+  React.useEffect(() => {
+    if (typeof document === "undefined") return
+    const root = document.documentElement
+    const sync = () => setActive(root.hasAttribute("data-windows-titlebar"))
+    sync()
+    const observer = new MutationObserver(sync)
+    observer.observe(root, {
+      attributes: true,
+      attributeFilter: ["data-windows-titlebar"],
+    })
+    return () => observer.disconnect()
+  }, [])
+  return active
 }
 
 function detailKindFor(kind: ResearchNodeKind | "topic"): ResearchDetailTab["kind"] {
@@ -241,7 +266,9 @@ export function ResearchWorkbench({
   const [portalEl, setPortalEl] = React.useState<HTMLElement | null>(null)
   const [stageEl, setStageEl] = React.useState<HTMLElement | null>(null)
   const narrow = useNarrow(stageEl)
+  const windowsTitlebar = useWindowsTitlebar()
   const split = sidebarHost !== undefined && sidebarHost !== null && stageHost !== undefined && stageHost !== null
+  const inWindowsCaption = windowsTitlebar && split
 
   const sidebarCollapsed = sidebarMode === "host" ? collapsed : collapsed || localCollapsed
   const toggleSidebar = () => {
@@ -469,6 +496,7 @@ export function ResearchWorkbench({
       onExit={() => onExit?.()}
       onToggleSidebar={toggleSidebar}
       showHeaderToggle={!narrow}
+      hideCollapseButton={inWindowsCaption}
       {...(onCreateTopic ? { onCreateTopic } : {})}
     />
   )
@@ -793,45 +821,51 @@ export function ResearchWorkbench({
   )
 
   /**
-   * Kimi 式 L 形一体化应用外壳（App Shell） + 四角圆角内嵌舞台（Inset Stage）：
-   * 外层由 `ResearchSidebar`（左竖臂）与 `ResearchTopbar`（上横臂）共享同一 `--sidebar` 底色、零分隔线连成 L 形外框；
-   * 主舞台 `stageSurface` 为 `--background` 抬升圆角卡片，在真宿主双 Portal 与独立预览页保持完全一致的空间层次。
+   * Kimi 式纯粹 L 形外壳 + 内嵌圆角主界面（Inset Stage）：
+   * - L 形外框只包含顶部窗口栏（或 8px 外框边）与左侧栏（`--sidebar` 同底色）；
+   * - Windows 桌面端左栏折叠/展开键固定在窗口栏左上角「应用」按钮左侧（`left: 12px`）；
+   * - 「对话 / 画布」切换行归入 `stageSurface` 主界面内部，去除页头分割线，直接作为主画布的一部分。
    */
-  const topbarNode = (
-    <ResearchTopbar
-      demo={demo}
-      sidebarCollapsed={sidebarCollapsed}
-      showSidebarToggle={sidebarCollapsed && !narrow}
-      detailOpen={detailVisible}
-      showDetailToggle={detailAvailable}
-      screen={screen}
-      {...(activeTopic !== undefined ? { topicTitle: activeTopic.title } : {})}
-      {...(secondaryTitle !== undefined ? { pageTitle: secondaryTitle } : {})}
-      {...(secondaryCount !== undefined ? { pageCount: secondaryCount } : {})}
-      {...(lineage !== undefined ? { lineage } : {})}
-      {...(onReturnToParent ? { onReturnToParent } : {})}
-      {...(headerPillConfig !== undefined
-        ? {
-            viewOptions: headerPillConfig.options,
-            activeViewId: headerPillConfig.activeId,
-            onViewChange: headerPillConfig.onChange,
-            viewPillLabel: headerPillConfig.label,
-          }
-        : {})}
-      {...(headerActions !== undefined ? { headerActions } : {})}
-      onToggleSidebar={toggleSidebar}
-      onDetailOpenChange={handleDetailToggle}
-      onExit={() => onExit?.()}
-      {...(narrow ? { onOpenNavigation: () => setNavOpen(true) } : {})}
-    />
-  )
+  const TitlebarToggleIcon = sidebarCollapsed ? PanelLeftOpenIcon : PanelLeftCloseIcon
+  const titlebarToggleLabel = sidebarCollapsed ? "展开左栏" : "收起左栏"
+  const windowsTitlebarToggle = inWindowsCaption ? (
+    <button
+      type="button"
+      aria-label={titlebarToggleLabel}
+      title={titlebarToggleLabel}
+      data-slot="research-titlebar-sidebar-toggle"
+      onClick={toggleSidebar}
+      style={
+        {
+          position: "fixed",
+          left: 12,
+          top: "calc((var(--dsh-windows-titlebar-height, 36px) - 28px) / 2)",
+          width: 28,
+          height: 28,
+          zIndex: 50,
+          WebkitAppRegion: "no-drag",
+        } as React.CSSProperties
+      }
+      className="pointer-events-auto flex cursor-pointer items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring/50 motion-reduce:transition-none"
+    >
+      <TitlebarToggleIcon aria-hidden className="size-4" />
+    </button>
+  ) : null
+
+  const stageInsetClass = inWindowsCaption
+    ? !narrow && !sidebarCollapsed
+      ? "mt-0 mr-2 mb-2 ml-0"
+      : "mt-0 mx-2 mb-2"
+    : !narrow && !sidebarCollapsed
+      ? "m-2 ml-0"
+      : "m-2"
 
   const stageSurface = (
     <div
       data-slot="research-stage-surface"
       className={cn(
         "relative flex min-h-0 flex-1 flex-row overflow-hidden rounded-2xl border border-sidebar-border/80 bg-background shadow-xs",
-        !narrow && !sidebarCollapsed ? "mr-2 mb-2 ml-0" : "mx-2 mb-2"
+        stageInsetClass
       )}
     >
       <div
@@ -848,13 +882,12 @@ export function ResearchWorkbench({
           {...(lineage !== undefined ? { lineage } : {})}
           {...(onReturnToParent ? { onReturnToParent } : {})}
           sidebarCollapsed={sidebarCollapsed}
-          showSidebarToggle={sidebarCollapsed && !narrow}
+          showSidebarToggle={sidebarCollapsed && !narrow && !inWindowsCaption}
           onToggleSidebar={toggleSidebar}
           {...(narrow ? { onOpenNavigation: () => setNavOpen(true) } : {})}
           {...(onExit ? { onExit: () => onExit() } : {})}
           demo={demo}
           showPresets={isMainScreen}
-          presetsOnly
           detailOpen={detailVisible}
           detailAvailable={detailAvailable}
           onActiveAgentChange={setAgent}
@@ -940,19 +973,24 @@ export function ResearchWorkbench({
 
   const hasFullOverlay = overlayHost !== undefined && overlayHost !== null
 
-  // 真宿主分栏模式：有 overlayHost（shell.overlay）时模态窗跨整窗居中；无 overlayHost 时左栏同步渲染变暗遮罩并锁定交互。
+  // 真宿主分栏模式：有 overlayHost（shell.overlay）时模态窗与窗口栏左折叠键跨整窗挂载；containerType 放在内层避免捕获 fixed 定位。
   const splitStage = (
     <div
-      ref={setStageEl}
       data-werden-ui=""
       data-theme={skin}
       data-density={density}
       data-slot="research-workbench"
       className={frame("relative flex h-full min-h-0 min-w-0 flex-1 flex-col")}
-      style={{ containerType: "size", containerName: "stage", colorScheme: colorMode }}
+      style={{ colorScheme: colorMode }}
     >
-      {topbarNode}
-      {stageSurface}
+      {!hasFullOverlay ? windowsTitlebarToggle : null}
+      <div
+        ref={setStageEl}
+        className="relative flex min-h-0 min-w-0 flex-1 flex-col"
+        style={{ containerType: "size", containerName: "stage" }}
+      >
+        {stageSurface}
+      </div>
       {!hasFullOverlay ? settingsModal : null}
       {!hasFullOverlay ? (
         <div ref={setPortalEl} data-werden-portal className="pointer-events-none absolute inset-0 z-40" />
@@ -996,6 +1034,7 @@ export function ResearchWorkbench({
         colorMode === "dark" && "dark"
       )}
     >
+      {windowsTitlebarToggle}
       {settingsModal}
       <div ref={setPortalEl} data-werden-portal className="pointer-events-none absolute inset-0 z-40" />
     </div>
@@ -1031,7 +1070,6 @@ export function ResearchWorkbench({
           className="relative flex h-full min-h-0 min-w-0 flex-1 flex-col"
           style={{ containerType: "size", containerName: "stage" }}
         >
-          {topbarNode}
           {stageSurface}
         </div>
         {navOpen && narrow ? (

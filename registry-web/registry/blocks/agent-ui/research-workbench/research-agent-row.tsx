@@ -163,18 +163,18 @@ function ResearchAgentRow({
   }
 
   return (
-    <header
+    <div
       data-slot="research-agent-row"
       className={cn(
-        "@container/agents flex w-full min-w-0 shrink-0 flex-col bg-background/95 text-foreground backdrop-blur-xs",
+        "@container/agents flex w-full min-w-0 shrink-0 flex-col text-foreground",
         className
       )}
     >
-      {/* Row 1: 独立使用或未挂载外框顶栏时保留的页面头；L 形外壳模式下由 ResearchTopbar 统一接管 */}
+      {/* 主界面内嵌上下文与视图切换行（归属主舞台画布本身，不画横贯分割线充当重型页头） */}
       {!presetsOnly ? (
       <div
         data-slot="research-agent-header"
-        className="grid h-11 w-full min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 border-b border-border/60 px-3"
+        className="grid h-12 w-full min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 px-4 pt-1"
       >
         <div className="flex min-w-0 items-center gap-2">
           {onOpenNavigation ? (
@@ -336,14 +336,11 @@ function ResearchAgentRow({
       </div>
       ) : null}
 
-      {/* Row 2: 内嵌主舞台顶部的精简智能体 Preset 直选条 */}
+      {/* 主界面内嵌智能体直选行（无底边分割线，自然融入舞台内容区） */}
       {showPresets ? (
         <div
           data-slot="research-agent-toolbar"
-          className={cn(
-            "flex w-full min-w-0 items-center justify-between gap-2 border-b border-border/50 px-3.5",
-            presetsOnly ? "h-10" : "h-11"
-          )}
+          className="flex h-10 w-full min-w-0 items-center justify-between gap-2 px-4 pb-1"
         >
           <div className="relative min-w-0 flex-1">
             <div
@@ -426,7 +423,7 @@ function ResearchAgentRow({
           ) : null}
         </div>
       ) : null}
-    </header>
+    </div>
   )
 }
 

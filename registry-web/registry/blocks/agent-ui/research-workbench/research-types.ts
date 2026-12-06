@@ -290,8 +290,10 @@ export interface ResearchSidebarProps {
   onCreateTopic?: () => void
   /** 折叠或收起左栏按钮。宿主分栏模式下展开态顶部也用它。 */
   onToggleSidebar?: () => void
-  /** 是否在展开态顶部渲染与顶部条等高的折叠行（仅真宿主双 Portal 模式需要）。 */
+  /** 是否在展开态顶部渲染品牌行（真宿主双 Portal 与独立预览开启）。 */
   showHeaderToggle?: boolean
+  /** Windows 标题栏已接管左上角折叠键时，隐藏品牌行右侧的重复折叠按钮。 */
+  hideCollapseButton?: boolean
   className?: string
 }
 

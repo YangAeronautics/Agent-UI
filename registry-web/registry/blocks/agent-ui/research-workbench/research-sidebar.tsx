@@ -73,6 +73,7 @@ function ResearchSidebar({
   onColorModeChange,
   onToggleSidebar,
   showHeaderToggle = false,
+  hideCollapseButton = false,
   className,
 }: ResearchSidebarProps) {
   const [menuOpen, setMenuOpen] = React.useState(false)
@@ -139,7 +140,7 @@ function ResearchSidebar({
       )}
     >
       {showHeaderToggle ? (
-        <div className="flex h-12 shrink-0 items-center justify-between gap-2 px-3.5">
+        <div className="flex h-11 shrink-0 items-center justify-between gap-2 px-3.5 pt-1">
           <span className="flex min-w-0 items-center gap-2.5 text-sm font-semibold tracking-tight text-sidebar-foreground">
             <span
               aria-hidden
@@ -149,7 +150,7 @@ function ResearchSidebar({
             </span>
             <span className="truncate">科研工作台</span>
           </span>
-          {onToggleSidebar ? (
+          {onToggleSidebar && !hideCollapseButton ? (
             <button
               type="button"
               aria-label="收起左栏"
