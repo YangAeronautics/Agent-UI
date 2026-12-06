@@ -735,6 +735,12 @@ export function ResearchWorkbench({
         onOpenGuide={openGuide}
         onPickGuide={pickGuide}
         onOpenAddress={openAddress}
+        {...(onOpenSession ? { onContinueSession: onOpenSession } : {})}
+        {...(onNewSession
+          ? { onStartNodeSession: () => onNewSession(agent?.id ?? defaultAgentId) }
+          : {})}
+        {...(onImitateMaterial ? { onImitateMaterial } : {})}
+        {...(onPinMaterial ? { onPinMaterial } : {})}
       />
 
       {showFullDock ? dockNode : null}

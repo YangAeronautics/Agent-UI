@@ -1,0 +1,19 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "literature-tool-card",
+  "title": "literature-tool-card",
+  "dependencies": [
+    "lucide-react"
+  ],
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "registry/ui/literature-tool-card.tsx",
+      "content": "\"use client\"\n\nimport * as React from \"react\"\nimport { BookOpenIcon, ChevronDownIcon, SearchIcon } from \"lucide-react\"\n\nimport { cn } from \"@/registry/lib/utils\"\n\nexport type LiteratureStepStatus = \"running\" | \"done\" | \"error\"\n\nexport interface LiteratureStep {\n  id: string\n  toolName: string\n  title: string\n  status: LiteratureStepStatus\n  detail?: string\n}\n\nexport function LiteratureToolGroup({\n  steps,\n  className,\n}: {\n  steps: LiteratureStep[]\n  className?: string\n}) {\n  const [open, setOpen] = React.useState(false)\n  const running = steps.some((step) => step.status === \"running\")\n  const failed = steps.some((step) => step.status === \"error\")\n\n  return (\n    <div\n      data-slot=\"literature-tool-group\"\n      className={cn(\"w-full min-w-0 rounded-xl border bg-card\", className)}\n    >\n      <button\n        type=\"button\"\n        aria-expanded={open}\n        onClick={() => setOpen((value) => !value)}\n        className=\"flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-left text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring\"\n      >\n        <SearchIcon className=\"size-3.5 shrink-0 text-muted-foreground\" />\n        <span className=\"min-w-0 flex-1 truncate\">\n          {running ? \"正在检索与阅读\" : `检索与阅读 ${steps.length} 步`}\n        </span>\n        <span\n          className={cn(\n            \"shrink-0 rounded-sm px-1.5 py-0.5 text-xs tabular-nums\",\n            failed\n              ? \"bg-destructive/12 text-destructive\"\n              : running\n                ? \"bg-info/15 text-foreground\"\n                : \"bg-success/15 text-success\"\n          )}\n        >\n          {failed ? \"有失败\" : running ? \"进行中\" : \"已完成\"}\n        </span>\n        <ChevronDownIcon className={cn(\"size-3.5 shrink-0 transition-transform\", open && \"rotate-180\")} />\n      </button>\n      {open ? (\n        <ol className=\"flex flex-col gap-1 border-t px-3 py-2\">\n          {steps.map((step, index) => (\n            <li key={step.id} className=\"flex min-w-0 items-start gap-2 text-xs\">\n              <span className=\"mt-0.5 w-4 shrink-0 text-muted-foreground tabular-nums\">{index + 1}</span>\n              <BookOpenIcon className=\"mt-0.5 size-3.5 shrink-0 text-muted-foreground\" />\n              <span className=\"min-w-0 flex-1\">\n                <span className=\"block truncate font-medium text-foreground\">{step.title}</span>\n                <span className=\"block truncate text-muted-foreground\">\n                  {step.toolName}\n                  {step.detail ? ` · ${step.detail}` : \"\"}\n                </span>\n              </span>\n            </li>\n          ))}\n        </ol>\n      ) : null}\n    </div>\n  )\n}\n",
+      "type": "registry:ui"
+    }
+  ],
+  "type": "registry:ui"
+}

@@ -1,0 +1,20 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "deliverable-card",
+  "title": "deliverable-card",
+  "dependencies": [
+    "lucide-react"
+  ],
+  "registryDependencies": [
+    "button",
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "registry/ui/deliverable-card.tsx",
+      "content": "\"use client\"\n\nimport { FileTextIcon, RotateCcwIcon } from \"lucide-react\"\n\nimport { cn } from \"@/registry/lib/utils\"\nimport { Button } from \"@/registry/ui/button\"\n\nexport interface TurnDeliverable {\n  id: string\n  kind: string\n  title: string\n  address?: string\n}\n\nexport function TurnDeliverableList({\n  items,\n  onOpen,\n  className,\n}: {\n  items: TurnDeliverable[]\n  onOpen?: (item: TurnDeliverable) => void\n  className?: string\n}) {\n  if (items.length === 0) return null\n  return (\n    <ul data-slot=\"turn-deliverable-list\" className={cn(\"flex flex-col gap-1.5\", className)}>\n      {items.map((item) => (\n        <li key={item.id} className=\"list-none\">\n          <button\n            type=\"button\"\n            onClick={() => onOpen?.(item)}\n            className=\"flex w-full min-w-0 cursor-pointer items-center gap-2 rounded-lg border bg-card px-3 py-2 text-left outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring\"\n          >\n            <FileTextIcon className=\"size-3.5 shrink-0 text-muted-foreground\" />\n            <span className=\"shrink-0 text-xs text-muted-foreground\">{item.kind}</span>\n            <span className=\"min-w-0 flex-1 truncate text-sm\">{item.title}</span>\n          </button>\n        </li>\n      ))}\n    </ul>\n  )\n}\n\nexport function StatsPills({\n  model,\n  durationLabel,\n  tokenLabel,\n  className,\n}: {\n  model: string\n  durationLabel: string\n  tokenLabel: string\n  className?: string\n}) {\n  const pills = [model, durationLabel, tokenLabel]\n  return (\n    <div data-slot=\"turn-stats\" className={cn(\"flex flex-wrap gap-1.5\", className)}>\n      {pills.map((pill) => (\n        <span\n          key={pill}\n          className=\"rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground tabular-nums\"\n        >\n          {pill}\n        </span>\n      ))}\n    </div>\n  )\n}\n\nexport function TurnErrorBanner({\n  code,\n  message,\n  onRetry,\n  className,\n}: {\n  code: string\n  message: string\n  onRetry?: () => void\n  className?: string\n}) {\n  return (\n    <div\n      data-slot=\"turn-error-banner\"\n      role=\"alert\"\n      className={cn(\n        \"flex flex-wrap items-center justify-between gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2\",\n        className\n      )}\n    >\n      <p className=\"min-w-0 text-sm text-foreground\">\n        <span className=\"mr-2 font-mono text-xs text-destructive tabular-nums\">{code}</span>\n        {message}\n      </p>\n      {onRetry ? (\n        <Button type=\"button\" variant=\"outline\" size=\"xs\" onClick={onRetry}>\n          <RotateCcwIcon />\n          重试\n        </Button>\n      ) : null}\n    </div>\n  )\n}\n",
+      "type": "registry:ui"
+    }
+  ],
+  "type": "registry:ui"
+}

@@ -15,7 +15,6 @@ import {
   DEMO_AGENTS,
   DEMO_DETAIL_TABS,
   DEMO_GRAPH_NODES,
-  DEMO_LINK_PAPER,
   DEMO_RUNNING_AGENT_IDS,
   DEMO_TOPICS,
 } from "@/registry/blocks/agent-ui/research-workbench/research-data"
@@ -32,12 +31,15 @@ import type {
 const DEMO_PLUGIN_GUIDES: ResearchDetailGuide[] = [
   { id: "lit:survey", kind: "survey", label: "文献调研", description: "打开最近的调研报告", iconName: "survey", order: 20 },
   { id: "lit:paper", kind: "paper", label: "论文精读", description: "原页定位与出处高亮", iconName: "paper", order: 25 },
+  { id: "lit:anchor", kind: "anchor", label: "出处锚点", description: "结论和原文对照", iconName: "paper", order: 26 },
+  { id: "lit:node", kind: "node", label: "研究节点", description: "会话、产物和上下游", iconName: "idea", order: 27 },
+  { id: "lit:material", kind: "material", label: "素材检视", description: "原图、页码和课题", iconName: "material", order: 28 },
   { id: "lit:search", kind: "paper-search", label: "检索与导入文献", description: "DOI、arXiv 或本地 PDF", iconName: "search", order: 30 },
 ]
 
 function resolveDemoGuide(guide: ResearchDetailGuide): ResearchDetailTab | undefined {
-  if (guide.kind === "survey") return DEMO_DETAIL_TABS.find((tab) => tab.kind === "survey")
-  if (guide.kind === "paper") return DEMO_DETAIL_TABS.find((tab) => tab.kind === "paper")
+  const known = DEMO_DETAIL_TABS.find((tab) => tab.kind === guide.kind)
+  if (known !== undefined) return known
   return { id: `plugin-${guide.id}`, kind: guide.kind, title: guide.label, address: `werden:${guide.kind}/` }
 }
 
@@ -60,6 +62,7 @@ const DEMO_MESSAGES: AgentThreadMessage[] = [
   {
     id: "user-1",
     role: "user",
+    steering: true,
     parts: [{ type: "text", text: "前缘钝化之后，升阻比掉了多少？请标出处。" }],
   },
   {
@@ -67,6 +70,36 @@ const DEMO_MESSAGES: AgentThreadMessage[] = [
     role: "assistant",
     authorLabel: "文献分身 · 演示",
     metricsLabel: "演示 · 未接通模型",
+    citations: [
+      {
+        anchorId: "anc-1",
+        label: "热流",
+        state: "sourced",
+        quote: "heat flux decreases with nose radius",
+        page: 4,
+        sourceTitle: "Waverider leading-edge heating",
+      },
+      {
+        anchorId: "anc-missing",
+        label: "缺锚点",
+        state: "missing",
+      },
+    ],
+    turnTail: {
+      deliverables: [
+        {
+          id: "artifact-survey",
+          kind: "调研报告",
+          title: "乘波体前缘文献调研",
+          address: "werden:survey/tab-survey",
+        },
+      ],
+      stats: {
+        model: "演示模型",
+        durationLabel: "耗时 1.8s",
+        tokenLabel: "Token 640",
+      },
+    },
     parts: [
       {
         type: "reasoning",
@@ -90,28 +123,44 @@ const DEMO_MESSAGES: AgentThreadMessage[] = [
       },
       {
         type: "tool-call",
-        id: "tool-1",
+        id: "tool-search",
+        toolName: "paper_search",
+        title: "检索前缘热流",
+        status: "completed",
+        command: "paper_search leading edge heat",
+      },
+      {
+        type: "tool-call",
+        id: "tool-read",
         toolName: "paper_read",
-        title: "打开第 4 页",
-        status: "approval-requested",
+        title: "阅读第 4 页",
+        status: "completed",
         command: "paper_read --page 4",
       },
       {
-        type: "text",
-        text: "半径增大后升阻比下降。具体掉多少，要回到 [原文第 4 页](" + DEMO_LINK_PAPER + ")。",
+        type: "subagent",
+        id: "sub-1",
+        variant: "report",
+        title: "文献分身回报",
+        agentName: "文献分身",
+        status: "done",
+        summary: "两篇文献对半径的定义不一致。",
+        currentToolSummary: "paper_read 第 4 页",
       },
       {
-        type: "artifact",
-        artifact: {
-          id: "artifact-survey",
-          kind: "调研报告",
-          title: "乘波体前缘文献调研",
-          summary: "三篇文献，半径定义还没对齐。",
-          tabId: "tab-survey",
-          address: "werden:survey/tab-survey",
-        },
+        type: "text",
+        text: "半径增大后升阻比下降 [[cite:anc-1]]。缺锚点的判断标成 [[cite:anc-missing]]。回到 werden:paper/tab-paper。",
       },
     ],
+  },
+  {
+    id: "assistant-error",
+    role: "assistant",
+    authorLabel: "文献分身 · 演示",
+    parts: [{ type: "text", text: "这一轮在写对照表时中断了。" }],
+    turnTail: {
+      error: { code: "DSH-408", message: "模型响应中断，可以重试这一回合。" },
+    },
   },
 ]
 
@@ -132,9 +181,11 @@ export function ResearchWorkbenchDemo({ className }: { className?: string }) {
   const [topics, setTopics] = React.useState<ResearchTopic[]>(DEMO_TOPICS)
   const [graphNodes, setGraphNodes] = React.useState<ResearchGraphNode[]>(DEMO_GRAPH_NODES)
   const [activeTopicId, setActiveTopicId] = React.useState<string | undefined>(undefined)
-  const [tabs, setTabs] = React.useState<ResearchDetailTab[]>([])
-  const [activeTabId, setActiveTabId] = React.useState<string | undefined>(undefined)
-  const [detailOpen, setDetailOpen] = React.useState(false)
+  const [tabs, setTabs] = React.useState<ResearchDetailTab[]>(
+    DEMO_DETAIL_TABS
+  )
+  const [activeTabId, setActiveTabId] = React.useState<string | undefined>("tab-paper")
+  const [detailOpen, setDetailOpen] = React.useState(true)
   const timers = React.useRef<number[]>([])
   const activeAgent =
     DEMO_AGENTS.find((item) => item.id === activeAgentId) ?? DEMO_AGENTS[0]
@@ -176,9 +227,22 @@ export function ResearchWorkbenchDemo({ className }: { className?: string }) {
     setStatus("idle")
   }
 
-  function send(text: string) {
+  function send(text: string, dispatch: "steer" | "queue" = "steer") {
     const trimmed = text.trim()
-    if (trimmed.length === 0 || status === "streaming") return
+    if (trimmed.length === 0) return
+    if (status === "streaming") {
+      setMessages((current) => [
+        ...current,
+        {
+          id: `user-${Date.now()}`,
+          role: "user",
+          ...(dispatch === "steer" ? { steering: true } : {}),
+          parts: [{ type: "text", text: trimmed }],
+        },
+      ])
+      setDraft("")
+      return
+    }
     const replyId = `reply-${messages.length}`
     const speaker = activeAgent?.name ?? "小准"
     if (screen === "home") {
@@ -292,7 +356,7 @@ export function ResearchWorkbenchDemo({ className }: { className?: string }) {
           onValueChange={setDraft}
           status={status}
           placeholder={`问问${activeAgent?.name ?? "小准"}。这是演示，不会发给模型。`}
-          onSubmit={(payload) => send(payload.text)}
+          onSubmit={(payload) => send(payload.text, payload.dispatch)}
           onStop={() => setStatus("idle")}
         />
       }
@@ -305,6 +369,11 @@ export function ResearchWorkbenchDemo({ className }: { className?: string }) {
             if (tab !== undefined) openTab(tab)
           }}
           onActivateLink={openHref}
+          onOpenCitation={(anchorId) => openHref(`werden:anchor/${anchorId}`)}
+          onOpenDeliverable={(item) => {
+            if (item.address !== undefined) openHref(item.address)
+          }}
+          onLocateSubagent={() => setScreen("canvas")}
           className="h-full"
         />
       }
@@ -323,6 +392,12 @@ export function ResearchWorkbenchDemo({ className }: { className?: string }) {
       renderDetailBody={renderDemoPluginBody}
       threadActivityKey={messages.length}
       onNewSession={handleNewSession}
+      onOpenSession={() => setScreen("stream")}
+      onImitateMaterial={() => {
+        setDraft("仿作这张热流曲线，并标出处。")
+        setScreen("stream")
+      }}
+      onPinMaterial={() => setScreen("canvas")}
       onCreateTopic={handleCreateTopic}
     />
   )

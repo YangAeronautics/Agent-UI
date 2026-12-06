@@ -36,6 +36,22 @@ import { Avatar, AvatarFallback } from "@/registry/ui/avatar"
 import { Bubble, BubbleContent } from "@/registry/ui/bubble"
 import { Button } from "@/registry/ui/button"
 import {
+  CitationBadge,
+  type CitationState,
+} from "@/registry/ui/citation-badge"
+import {
+  StatsPills,
+  TurnDeliverableList,
+  TurnErrorBanner,
+  type TurnDeliverable,
+} from "@/registry/ui/deliverable-card"
+import {
+  LiteratureToolGroup,
+  type LiteratureStep,
+  type LiteratureStepStatus,
+} from "@/registry/ui/literature-tool-card"
+import { SubagentDispatchCard } from "@/registry/ui/subagent-dispatch-card"
+import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
@@ -118,6 +134,39 @@ export interface AgentTextPart {
   text: string
 }
 
+export interface AgentCitation {
+  anchorId: string
+  label: string
+  state: CitationState
+  quote?: string
+  page?: number
+  sourceTitle?: string
+}
+
+export interface AgentSubagentPart {
+  type: "subagent"
+  id: string
+  variant?: "dispatch" | "report"
+  title: string
+  agentName: string
+  status: "running" | "done" | "failed"
+  summary?: string
+  currentToolSummary?: string
+}
+
+export interface AgentTurnTail {
+  deliverables?: TurnDeliverable[]
+  stats?: {
+    model: string
+    durationLabel: string
+    tokenLabel: string
+  }
+  error?: {
+    code: string
+    message: string
+  }
+}
+
 export interface AgentArtifactRef {
   id: string
   kind: string
@@ -140,6 +189,7 @@ export type AgentMessagePart =
   | AgentToolCallPart
   | AgentTextPart
   | AgentArtifactPart
+  | AgentSubagentPart
 
 export interface AgentThreadMessage {
   id: string
@@ -152,6 +202,11 @@ export interface AgentThreadMessage {
   streaming?: boolean
   /** 底部统计文案，如 "耗时 3.2s · 1,240 Tokens" */
   metricsLabel?: string
+  /** 流式中插话，展示「补充引导」。 */
+  steering?: boolean
+  citations?: AgentCitation[]
+  /** 回合末尾沉底：产物、统计、报错。 */
+  turnTail?: AgentTurnTail
   parts: AgentMessagePart[]
 }
 
@@ -171,6 +226,10 @@ export interface AgentChatThreadProps {
   onOpenArtifact?: (artifact: AgentArtifactRef) => void
   /** 点击正文中 [标题](werden:...) 形式的链接 */
   onActivateLink?: (href: string) => void
+  onOpenCitation?: (anchorId: string) => void
+  onLocateSubagent?: (partId: string) => void
+  onRetryTurn?: (messageId: string) => void
+  onOpenDeliverable?: (item: TurnDeliverable) => void
   className?: string
   viewportClassName?: string
 }
@@ -181,15 +240,53 @@ export interface AgentChatThreadProps {
  * ============================================================================ */
 
 const WERDEN_LINK_PATTERN = /^\[([^\]]+)\]\((werden:[^)\s]*)\)$/
+const CITE_PATTERN = /^\[\[cite:([A-Za-z0-9_.:-]+)\]\]$/
+const WERDEN_CHIP_PATTERN = /^werden:(paper|anchor)\/(\S+)$/
+const INLINE_PATTERN =
+  /(`[^`]+`|\*\*[^*]+\*\*|\[[^\]]+\]\(werden:[^)\s]*\)|\[\[cite:[A-Za-z0-9_.:-]+\]\]|werden:(?:paper|anchor)\/[^\s)）]+)/g
 
 function renderInlineCodeAndBold(
   line: string,
-  onActivateLink?: (href: string) => void
+  onActivateLink?: (href: string) => void,
+  citations?: AgentCitation[],
+  onOpenCitation?: (anchorId: string) => void
 ): React.ReactNode[] {
-  const tokens = line.split(
-    /(`[^`]+`|\*\*[^*]+\*\*|\[[^\]]+\]\(werden:[^)\s]*\))/g
-  )
+  const tokens = line.split(INLINE_PATTERN)
   return tokens.map((tok, idx) => {
+    const cite = CITE_PATTERN.exec(tok)
+    if (cite) {
+      const anchorId = cite[1] ?? ""
+      const record = citations?.find((item) => item.anchorId === anchorId)
+      return (
+        <CitationBadge
+          key={idx}
+          anchorId={anchorId}
+          label={record?.label ?? anchorId}
+          state={record?.state ?? "missing"}
+          {...(record?.quote !== undefined ? { quote: record.quote } : {})}
+          {...(record?.page !== undefined ? { page: record.page } : {})}
+          {...(record?.sourceTitle !== undefined ? { sourceTitle: record.sourceTitle } : {})}
+          {...(onOpenCitation ? { onOpen: onOpenCitation } : {})}
+        />
+      )
+    }
+    const chip = WERDEN_CHIP_PATTERN.exec(tok)
+    if (chip) {
+      const kind = chip[1]
+      const id = chip[2]
+      const href = tok
+      return (
+        <button
+          key={idx}
+          type="button"
+          data-slot="werden-chip"
+          onClick={() => onActivateLink?.(href)}
+          className="mx-0.5 inline-flex cursor-pointer items-center rounded-md bg-muted px-1.5 py-0.5 align-baseline text-xs text-foreground outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          {kind === "paper" ? "论文" : "锚点"} {id}
+        </button>
+      )
+    }
     const link = WERDEN_LINK_PATTERN.exec(tok)
     if (link) {
       const label = link[1]
@@ -240,10 +337,14 @@ const StreamedParagraph = React.memo(function StreamedParagraph({
   block,
   animate,
   onActivateLink,
+  citations,
+  onOpenCitation,
 }: {
   block: string
   animate: boolean
   onActivateLink?: (href: string) => void
+  citations?: AgentCitation[]
+  onOpenCitation?: (anchorId: string) => void
 }) {
   const lines = block.split("\n")
   const isBulletList = lines.every((l) => /^\s*[-*]\s+/.test(l))
@@ -260,7 +361,9 @@ const StreamedParagraph = React.memo(function StreamedParagraph({
           <li key={idx}>
             {renderInlineCodeAndBold(
               item.replace(/^\s*[-*]\s+/, ""),
-              onActivateLink
+              onActivateLink,
+              citations,
+              onOpenCitation
             )}
           </li>
         ))}
@@ -275,7 +378,7 @@ const StreamedParagraph = React.memo(function StreamedParagraph({
       transition={PARAGRAPH_TRANSITION}
       className="prose-cjk whitespace-pre-wrap text-sm text-foreground/95"
     >
-      {renderInlineCodeAndBold(block, onActivateLink)}
+      {renderInlineCodeAndBold(block, onActivateLink, citations, onOpenCitation)}
     </motion.p>
   )
 })
@@ -284,10 +387,14 @@ function StreamedParagraphs({
   text,
   animate,
   onActivateLink,
+  citations,
+  onOpenCitation,
 }: {
   text: string
   animate: boolean
   onActivateLink?: (href: string) => void
+  citations?: AgentCitation[]
+  onOpenCitation?: (anchorId: string) => void
 }) {
   const paragraphs = React.useMemo(
     () =>
@@ -307,6 +414,8 @@ function StreamedParagraphs({
           block={para}
           animate={animate}
           {...(onActivateLink ? { onActivateLink } : {})}
+          {...(citations ? { citations } : {})}
+          {...(onOpenCitation ? { onOpenCitation } : {})}
         />
       ))}
     </div>
@@ -347,13 +456,17 @@ function ReasoningBlock({
             isStreaming && "fx-thinking-shimmer motion-reduce:animate-none"
           )}
         >
-          {isStreaming ? "正在深度推理方案…" : "深度推理完成"}
+          {isStreaming
+            ? "正在深度推理方案…"
+            : autoCollapse
+              ? `已深度思考${part.duration ? ` ${part.duration}` : ""}`
+              : "深度推理完成"}
         </span>
-        {part.duration && (
+        {part.duration && !autoCollapse ? (
           <span className="shrink-0 font-mono text-xs text-muted-foreground/80 tabular-nums">
             · {part.duration}
           </span>
-        )}
+        ) : null}
         <ChevronDownIcon
           className={cn(
             "size-3.5 shrink-0 text-muted-foreground transition-transform duration-200",
@@ -506,6 +619,69 @@ function MessageActionBar({
  * 5. 主复合块：AgentChatThread
  * ============================================================================ */
 
+function isLiteratureTool(name: string) {
+  return /search|read|retriev|lookup|paper_|文献|检索|阅读/i.test(name)
+}
+
+function literatureStatus(status: ToolCallStatus): LiteratureStepStatus {
+  switch (status) {
+    case "running":
+    case "approval-requested":
+      return "running"
+    case "error":
+    case "denied":
+      return "error"
+    case "completed":
+      return "done"
+    default: {
+      const unreachable: never = status
+      return unreachable
+    }
+  }
+}
+
+function toLiteratureStep(part: AgentToolCallPart): LiteratureStep {
+  return {
+    id: part.id,
+    toolName: part.toolName,
+    title: part.title ?? part.toolName,
+    status: literatureStatus(part.status),
+    ...(part.command !== undefined ? { detail: part.command } : {}),
+  }
+}
+
+type AssistantUnit =
+  | { kind: "part"; part: AgentMessagePart }
+  | { kind: "literature"; id: string; steps: LiteratureStep[] }
+
+function groupAssistantParts(parts: AgentMessagePart[]): AssistantUnit[] {
+  const units: AssistantUnit[] = []
+  let buffer: AgentToolCallPart[] = []
+  const flush = () => {
+    const first = buffer[0]
+    if (!first) return
+    if (buffer.length === 1) units.push({ kind: "part", part: first })
+    else {
+      units.push({
+        kind: "literature",
+        id: first.id,
+        steps: buffer.map(toLiteratureStep),
+      })
+    }
+    buffer = []
+  }
+  for (const part of parts) {
+    if (part.type === "tool-call" && isLiteratureTool(part.toolName)) {
+      buffer.push(part)
+      continue
+    }
+    flush()
+    units.push({ kind: "part", part })
+  }
+  flush()
+  return units
+}
+
 function collectAssistantPlainText(parts: AgentMessagePart[]): string {
   return parts
     .filter((p): p is AgentTextPart => p.type === "text")
@@ -520,6 +696,10 @@ export function AgentChatThread({
   onRegenerate,
   onOpenArtifact,
   onActivateLink,
+  onOpenCitation,
+  onLocateSubagent,
+  onRetryTurn,
+  onOpenDeliverable,
   className,
   viewportClassName,
 }: AgentChatThreadProps) {
@@ -554,6 +734,11 @@ export function AgentChatThread({
                   <MessageScrollerItem key={msg.id} scrollAnchor>
                     <Message align="end">
                       <MessageContent>
+                        {msg.steering ? (
+                          <span className="self-end rounded-md bg-info/15 px-1.5 py-0.5 text-xs text-foreground">
+                            补充引导
+                          </span>
+                        ) : null}
                         {msg.parts.map((part, idx) => {
                           if (part.type === "attachment") {
                             return (
@@ -598,6 +783,12 @@ export function AgentChatThread({
               // Assistant 消息：检测是否已有最终回答文本到达，用于驱动上方思考链与只读任务树自动整轮收拢
               const plainText = collectAssistantPlainText(msg.parts)
               const hasFinalAnswer = plainText.trim().length > 0
+              const collapseReasoning = msg.parts.some(
+                (part) =>
+                  part.type === "tool-call" ||
+                  (part.type === "text" && part.text.trim().length > 0)
+              )
+              const units = groupAssistantParts(msg.parts)
 
               return (
                 <MessageScrollerItem key={msg.id}>
@@ -617,14 +808,18 @@ export function AgentChatThread({
                         </MessageHeader>
                       )}
 
-                      {msg.parts.map((part, idx) => {
+                      {units.map((unit, idx) => {
+                        if (unit.kind === "literature") {
+                          return <LiteratureToolGroup key={unit.id} steps={unit.steps} />
+                        }
+                        const part = unit.part
                         switch (part.type) {
                           case "reasoning":
                             return (
                               <ReasoningBlock
                                 key={part.id}
                                 part={part}
-                                autoCollapse={hasFinalAnswer}
+                                autoCollapse={collapseReasoning}
                               />
                             )
                           case "task-list":
@@ -700,6 +895,25 @@ export function AgentChatThread({
                                 text={part.text}
                                 animate={shouldAnimate}
                                 {...(onActivateLink ? { onActivateLink } : {})}
+                                {...(msg.citations ? { citations: msg.citations } : {})}
+                                {...(onOpenCitation ? { onOpenCitation } : {})}
+                              />
+                            )
+                          case "subagent":
+                            return (
+                              <SubagentDispatchCard
+                                key={part.id}
+                                {...(part.variant !== undefined ? { variant: part.variant } : {})}
+                                title={part.title}
+                                agentName={part.agentName}
+                                status={part.status}
+                                {...(part.summary !== undefined ? { summary: part.summary } : {})}
+                                {...(part.currentToolSummary !== undefined
+                                  ? { currentToolSummary: part.currentToolSummary }
+                                  : {})}
+                                {...(onLocateSubagent
+                                  ? { onLocateInCanvas: () => onLocateSubagent(part.id) }
+                                  : {})}
                               />
                             )
                           case "artifact":
@@ -718,6 +932,27 @@ export function AgentChatThread({
                           }
                         }
                       })}
+
+                      {msg.turnTail?.deliverables && msg.turnTail.deliverables.length > 0 ? (
+                        <TurnDeliverableList
+                          items={msg.turnTail.deliverables}
+                          {...(onOpenDeliverable ? { onOpen: onOpenDeliverable } : {})}
+                        />
+                      ) : null}
+                      {msg.turnTail?.stats ? (
+                        <StatsPills
+                          model={msg.turnTail.stats.model}
+                          durationLabel={msg.turnTail.stats.durationLabel}
+                          tokenLabel={msg.turnTail.stats.tokenLabel}
+                        />
+                      ) : null}
+                      {msg.turnTail?.error ? (
+                        <TurnErrorBanner
+                          code={msg.turnTail.error.code}
+                          message={msg.turnTail.error.message}
+                          {...(onRetryTurn ? { onRetry: () => onRetryTurn(msg.id) } : {})}
+                        />
+                      ) : null}
 
                       <MessageActionBar
                         fullText={plainText}

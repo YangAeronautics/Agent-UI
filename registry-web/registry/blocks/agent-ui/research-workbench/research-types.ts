@@ -105,6 +105,8 @@ export type ResearchBuiltinTabKind =
   | "files"
   | "survey"
   | "paper"
+  | "anchor"
+  | "node"
   | "material"
   | "idea"
 export type ResearchDetailTabKind = ResearchBuiltinTabKind | (string & {})
@@ -114,7 +116,7 @@ export interface ResearchSourceAnchor {
   id: string
   label: string
   page?: number
-  precision: "block" | "page" | "text-only"
+  precision: "block" | "page" | "text-only" | "quote-only"
   quote?: string
 }
 
@@ -131,6 +133,37 @@ export interface ResearchDetailTab {
   anchors?: ResearchSourceAnchor[]
   /** 复制引用时写入剪贴板的文本。 */
   citation?: string
+  doi?: string
+  arxiv?: string
+  parseVersions?: Array<{ id: string; label: string }>
+  bibtex?: string
+  conclusions?: ResearchConclusionRow[]
+  /** false 时文献页显示没有全文的空态。 */
+  fullTextAvailable?: boolean
+  markdown?: string
+  reportVersions?: Array<{ id: string; label: string }>
+  auditStatus?: "pass" | "unsourced"
+  references?: Array<{ id: string; label: string; address: string }>
+  nodeKind?: ResearchNodeKind
+  nodeState?: ResearchNodeState
+  boundSessions?: ResearchSession[]
+  linkedArtifacts?: Array<{ id: string; title: string; address?: string }>
+  upstream?: Array<{ id: string; title: string; address: string }>
+  downstream?: Array<{ id: string; title: string; address: string }>
+  materialTags?: string[]
+  citedTopics?: Array<{ id: string; title: string }>
+  imageSrc?: string
+  materialPage?: number
+  paperAddress?: string
+}
+
+export interface ResearchConclusionRow {
+  id: string
+  claim: string
+  quote: string
+  page?: number
+  precision: ResearchSourceAnchor["precision"]
+  anchorId: string
 }
 
 /** 「开始」引导页上的一枚入口胶囊。 */
@@ -408,6 +441,10 @@ export interface ResearchDetailProps {
   onPickGuide: (guide: ResearchDetailGuide, replaceTabId: string | undefined) => void
   /** 正文里的出处、文件等链接。 */
   onOpenAddress?: (address: string) => void
+  onContinueSession?: (sessionId: string) => void
+  onStartNodeSession?: (tabId: string) => void
+  onImitateMaterial?: (tabId: string) => void
+  onPinMaterial?: (tabId: string) => void
   /** 未内置的种类交给外部渲染；返回 undefined 表示不认识。 */
   renderBody?: (tab: ResearchDetailTab) => ReactNode | undefined
   workspaceEntries?: ResearchWorkspaceEntry[]

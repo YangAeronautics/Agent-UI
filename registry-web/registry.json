@@ -828,6 +828,22 @@
       ]
     },
     {
+      "name": "citation-badge",
+      "type": "registry:ui",
+      "title": "citation-badge",
+      "dependencies": [],
+      "registryDependencies": [
+        "popover",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/citation-badge.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "code-block",
       "type": "registry:ui",
       "title": "code-block",
@@ -957,6 +973,24 @@
       "files": [
         {
           "path": "registry/ui/data-table.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "deliverable-card",
+      "type": "registry:ui",
+      "title": "deliverable-card",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "button",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/deliverable-card.tsx",
           "type": "registry:ui"
         }
       ]
@@ -1198,6 +1232,23 @@
       "files": [
         {
           "path": "registry/ui/label.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "literature-tool-card",
+      "type": "registry:ui",
+      "title": "literature-tool-card",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/literature-tool-card.tsx",
           "type": "registry:ui"
         }
       ]
@@ -1698,6 +1749,24 @@
       ]
     },
     {
+      "name": "subagent-dispatch-card",
+      "type": "registry:ui",
+      "title": "subagent-dispatch-card",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "button",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/subagent-dispatch-card.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "survey-question-card",
       "type": "registry:ui",
       "title": "survey-question-card",
@@ -2109,12 +2178,16 @@
         "avatar",
         "bubble",
         "button",
+        "citation-badge",
         "collapsible",
+        "deliverable-card",
         "fx-agent-task-list",
         "fx-agent-thinking",
+        "literature-tool-card",
         "marker",
         "message",
         "message-scroller",
+        "subagent-dispatch-card",
         "tool-call-card",
         "use-motion-config",
         "utils"
@@ -2667,6 +2740,7 @@
         "model-providers",
         "popover",
         "scroll-area",
+        "segmented-control",
         "separator",
         "slider",
         "switch",
@@ -2757,6 +2831,28 @@
       ]
     },
     {
+      "name": "block-research-detail-views",
+      "type": "registry:block",
+      "title": "block-research-detail-views",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "block-research-types",
+        "button",
+        "empty",
+        "markdown-view",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/research-workbench/research-detail-views.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/research-workbench/research-detail-views.tsx"
+        }
+      ]
+    },
+    {
       "name": "block-research-detail",
       "type": "registry:block",
       "title": "block-research-detail",
@@ -2764,6 +2860,7 @@
         "lucide-react"
       ],
       "registryDependencies": [
+        "block-research-detail-views",
         "block-research-types",
         "button",
         "empty",

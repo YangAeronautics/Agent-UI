@@ -29,6 +29,13 @@ import {
   EmptyHeader,
   EmptyTitle,
 } from "@/registry/ui/empty"
+import {
+  AnchorDetailView,
+  MaterialDetailView,
+  NodeDetailView,
+  PaperDetailView,
+  SurveyDetailView,
+} from "./research-detail-views"
 import type {
   ResearchDetailGuide,
   ResearchDetailProps,
@@ -72,6 +79,10 @@ function tabKindLabel(kind: ResearchDetailTab["kind"]): string {
       return "调研"
     case "paper":
       return "文献"
+    case "anchor":
+      return "锚点"
+    case "node":
+      return "节点"
     case "material":
       return "素材"
     case "idea":
@@ -87,6 +98,8 @@ function precisionLabel(precision: ResearchSourceAnchor["precision"]): string {
       return "块级"
     case "page":
       return "页级"
+    case "quote-only":
+      return "仅引文"
     case "text-only":
       return "仅文本"
     default: {
@@ -437,6 +450,10 @@ export function ResearchDetail({
   onOpenGuide,
   onPickGuide,
   onOpenAddress,
+  onContinueSession,
+  onStartNodeSession,
+  onImitateMaterial,
+  onPinMaterial,
   renderBody,
   workspaceEntries = [],
   workspaceDegraded,
@@ -543,6 +560,35 @@ export function ResearchDetail({
           entries={workspaceEntries}
           degraded={workspaceDegraded}
           topics={topics}
+        />
+      )
+    }
+    if (tab.kind === "paper" && (tab.conclusions !== undefined || tab.fullTextAvailable === false || tab.doi !== undefined)) {
+      return <PaperDetailView tab={tab} {...(onOpenAddress ? { onOpenAddress } : {})} />
+    }
+    if (tab.kind === "anchor") {
+      return <AnchorDetailView tab={tab} {...(onOpenAddress ? { onOpenAddress } : {})} />
+    }
+    if (tab.kind === "survey" && tab.markdown !== undefined) {
+      return <SurveyDetailView tab={tab} {...(onOpenAddress ? { onOpenAddress } : {})} />
+    }
+    if (tab.kind === "node") {
+      return (
+        <NodeDetailView
+          tab={tab}
+          {...(onOpenAddress ? { onOpenAddress } : {})}
+          {...(onContinueSession ? { onContinueSession } : {})}
+          {...(onStartNodeSession ? { onStartNodeSession } : {})}
+        />
+      )
+    }
+    if (tab.kind === "material" && (tab.materialTags !== undefined || tab.imageSrc !== undefined || tab.materialPage !== undefined)) {
+      return (
+        <MaterialDetailView
+          tab={tab}
+          {...(onOpenAddress ? { onOpenAddress } : {})}
+          {...(onImitateMaterial ? { onImitateMaterial } : {})}
+          {...(onPinMaterial ? { onPinMaterial } : {})}
         />
       )
     }

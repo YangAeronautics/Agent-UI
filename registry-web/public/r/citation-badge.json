@@ -1,0 +1,18 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "citation-badge",
+  "title": "citation-badge",
+  "dependencies": [],
+  "registryDependencies": [
+    "popover",
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "registry/ui/citation-badge.tsx",
+      "content": "\"use client\"\n\nimport * as React from \"react\"\n\nimport { cn } from \"@/registry/lib/utils\"\nimport {\n  Popover,\n  PopoverContent,\n  PopoverTrigger,\n} from \"@/registry/ui/popover\"\n\n/** 引文审计四态：已核验、未给出处、核验中、锚点缺失。 */\nexport type CitationState = \"sourced\" | \"unsourced\" | \"pending\" | \"missing\"\n\nexport interface CitationBadgeProps {\n  anchorId: string\n  label: string\n  state: CitationState\n  quote?: string\n  page?: number\n  sourceTitle?: string\n  onOpen?: (anchorId: string) => void\n  className?: string\n}\n\nconst STATE_LABEL: Record<CitationState, string> = {\n  sourced: \"已核验\",\n  unsourced: \"未给出处\",\n  pending: \"核验中\",\n  missing: \"锚点缺失\",\n}\n\nconst STATE_CLASS: Record<CitationState, string> = {\n  sourced: \"bg-success/15 text-success\",\n  unsourced: \"bg-warning/15 text-foreground\",\n  pending: \"bg-info/15 text-foreground\",\n  missing: \"bg-destructive/12 text-destructive\",\n}\n\nexport function CitationBadge({\n  anchorId,\n  label,\n  state,\n  quote,\n  page,\n  sourceTitle,\n  onOpen,\n  className,\n}: CitationBadgeProps) {\n  const [open, setOpen] = React.useState(false)\n\n  return (\n    <Popover open={open} onOpenChange={setOpen}>\n      <PopoverTrigger asChild>\n        <button\n          type=\"button\"\n          data-slot=\"citation-badge\"\n          data-state={state}\n          className={cn(\n            \"mx-0.5 inline-flex cursor-pointer items-center rounded-md px-1.5 py-0.5 align-baseline text-xs font-medium tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-ring\",\n            STATE_CLASS[state],\n            className\n          )}\n          onPointerEnter={() => setOpen(true)}\n          onPointerLeave={() => setOpen(false)}\n          onClick={() => onOpen?.(anchorId)}\n        >\n          {label}\n        </button>\n      </PopoverTrigger>\n      <PopoverContent\n        side=\"top\"\n        className=\"w-64 p-3\"\n        onPointerEnter={() => setOpen(true)}\n        onPointerLeave={() => setOpen(false)}\n      >\n        <div className=\"flex flex-col gap-1.5\">\n          <div className=\"flex items-center justify-between gap-2\">\n            <span className={cn(\"rounded-sm px-1.5 py-0.5 text-xs\", STATE_CLASS[state])}>\n              {STATE_LABEL[state]}\n            </span>\n            {page !== undefined ? (\n              <span className=\"text-xs text-muted-foreground tabular-nums\">第 {page} 页</span>\n            ) : null}\n          </div>\n          {sourceTitle ? <p className=\"text-sm font-medium\">{sourceTitle}</p> : null}\n          {quote ? (\n            <p className=\"text-xs text-muted-foreground italic\">“{quote}”</p>\n          ) : (\n            <p className=\"text-xs text-muted-foreground\">没有可回看的引文。</p>\n          )}\n        </div>\n      </PopoverContent>\n    </Popover>\n  )\n}\n",
+      "type": "registry:ui"
+    }
+  ],
+  "type": "registry:ui"
+}

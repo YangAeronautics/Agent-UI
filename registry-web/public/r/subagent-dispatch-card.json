@@ -1,0 +1,20 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "subagent-dispatch-card",
+  "title": "subagent-dispatch-card",
+  "dependencies": [
+    "lucide-react"
+  ],
+  "registryDependencies": [
+    "button",
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "registry/ui/subagent-dispatch-card.tsx",
+      "content": "\"use client\"\n\nimport { LocateFixedIcon } from \"lucide-react\"\n\nimport { cn } from \"@/registry/lib/utils\"\nimport { Button } from \"@/registry/ui/button\"\n\nexport type SubagentCardVariant = \"dispatch\" | \"report\"\nexport type SubagentRunStatus = \"running\" | \"done\" | \"failed\"\n\nexport interface SubagentDispatchCardProps {\n  variant?: SubagentCardVariant\n  title: string\n  agentName: string\n  status: SubagentRunStatus\n  summary?: string\n  currentToolSummary?: string\n  onLocateInCanvas?: () => void\n  className?: string\n}\n\nconst STATUS_LABEL: Record<SubagentRunStatus, string> = {\n  running: \"进行中\",\n  done: \"已回报\",\n  failed: \"失败\",\n}\n\nconst STATUS_CLASS: Record<SubagentRunStatus, string> = {\n  running: \"bg-info/15 text-foreground\",\n  done: \"bg-success/15 text-success\",\n  failed: \"bg-destructive/12 text-destructive\",\n}\n\nexport function SubagentDispatchCard({\n  variant = \"dispatch\",\n  title,\n  agentName,\n  status,\n  summary,\n  currentToolSummary,\n  onLocateInCanvas,\n  className,\n}: SubagentDispatchCardProps) {\n  const report = variant === \"report\"\n\n  return (\n    <article\n      data-slot=\"subagent-dispatch-card\"\n      data-variant={variant}\n      className={cn(\"flex w-full min-w-0 flex-col gap-2 rounded-xl border bg-card px-3 py-2.5\", className)}\n    >\n      <div className=\"flex min-w-0 items-center gap-2\">\n        <span className=\"shrink-0 text-xs text-muted-foreground\">\n          {report ? \"分身回报\" : \"分身派遣\"}\n        </span>\n        <span className={cn(\"rounded-sm px-1.5 py-0.5 text-xs\", STATUS_CLASS[status])}>\n          {STATUS_LABEL[status]}\n        </span>\n        <span className=\"min-w-0 flex-1 truncate text-sm font-medium\">{title}</span>\n      </div>\n      <p className=\"text-xs text-muted-foreground\">{agentName}</p>\n      {summary ? <p className=\"text-sm text-foreground\">{summary}</p> : null}\n      {currentToolSummary ? (\n        <p className=\"truncate text-xs text-muted-foreground\">当前工具：{currentToolSummary}</p>\n      ) : null}\n      {onLocateInCanvas ? (\n        <div>\n          <Button type=\"button\" variant=\"outline\" size=\"xs\" onClick={onLocateInCanvas}>\n            <LocateFixedIcon />\n            在画布定位\n          </Button>\n        </div>\n      ) : null}\n    </article>\n  )\n}\n",
+      "type": "registry:ui"
+    }
+  ],
+  "type": "registry:ui"
+}

@@ -35,6 +35,10 @@ import { useMotionConfig } from "@/registry/hooks/use-motion-config"
 import { cn } from "@/registry/lib/utils"
 import { Badge } from "@/registry/ui/badge"
 import { Button } from "@/registry/ui/button"
+import {
+  SegmentedControl,
+  SegmentedControlItem,
+} from "@/registry/ui/segmented-control"
 import { Kbd } from "@/registry/ui/kbd"
 import { modelProviderMark } from "@/registry/ui/model-providers"
 import {
@@ -1514,6 +1518,8 @@ export function ComposerMicButton({
  * 8. 旗舰级主组件：AI 对话与智能体指令输入舱 (ComposerPanel)
  * ============================================================================ */
 
+export type ComposerDispatchMode = "steer" | "queue"
+
 export interface ComposerPanelProps {
   value?: string
   defaultValue?: string
@@ -1524,9 +1530,14 @@ export interface ComposerPanelProps {
     permission: ComposerPermissionMode
     modelId: string
     effort: number
+    dispatch: ComposerDispatchMode
   }) => void
   onStop?: () => void
   status?: "idle" | "streaming"
+  /** 流式中的发送方式。steer 插话引导，queue 排队。 */
+  dispatchMode?: ComposerDispatchMode
+  defaultDispatchMode?: ComposerDispatchMode
+  onDispatchModeChange?: (mode: ComposerDispatchMode) => void
   placeholder?: string
   /** 顶部环境耳标；传 null 可隐藏 */
   statusTab?: React.ReactNode | null
@@ -1579,6 +1590,9 @@ export function ComposerPanel({
   onSubmit,
   onStop,
   status = "idle",
+  dispatchMode,
+  defaultDispatchMode = "steer",
+  onDispatchModeChange,
   placeholder = "输入任务指令，输入 @ 引用文件/子智能体，输入 / 唤起工作流技能…",
   statusTab,
   folders,
@@ -1610,6 +1624,8 @@ export function ComposerPanel({
     React.useState<ComposerPermissionMode>(defaultPermission)
   const [internalModel, setInternalModel] = React.useState(defaultModelId)
   const [internalEffort, setInternalEffort] = React.useState(defaultEffort)
+  const [internalDispatch, setInternalDispatch] =
+    React.useState<ComposerDispatchMode>(defaultDispatchMode)
 
   const [triggerMatch, setTriggerMatch] = React.useState<{
     trigger: "@" | "/"
@@ -1625,12 +1641,10 @@ export function ComposerPanel({
   const activePermission = permission ?? internalPermission
   const activeModelId = modelId ?? internalModel
   const activeEffort = effort ?? internalEffort
+  const activeDispatch = dispatchMode ?? internalDispatch
   const isStreaming = status === "streaming"
   const canSend =
-    (text.trim().length > 0 ||
-      references.length > 0 ||
-      attachments.length > 0) &&
-    !isStreaming
+    text.trim().length > 0 || references.length > 0 || attachments.length > 0
 
   // 自适应多行高度 (1 行起步，最高 200px)
   React.useLayoutEffect(() => {
@@ -1682,6 +1696,7 @@ export function ComposerPanel({
       permission: activePermission,
       modelId: activeModelId,
       effort: activeEffort,
+      dispatch: isStreaming ? activeDispatch : "steer",
     })
     if (value === undefined) setInternalText("")
     setTriggerMatch(null)
@@ -1919,6 +1934,36 @@ export function ComposerPanel({
             <ComposerMicButton />
 
             {isStreaming ? (
+              <SegmentedControl
+                aria-label="发送方式"
+                className="w-auto"
+                selectedKeys={[activeDispatch]}
+                onSelectionChange={(keys) => {
+                  const next = [...keys][0]
+                  if (next !== "steer" && next !== "queue") return
+                  if (dispatchMode === undefined) setInternalDispatch(next)
+                  onDispatchModeChange?.(next)
+                }}
+              >
+                <SegmentedControlItem id="steer" className="px-2 text-xs">
+                  插话
+                </SegmentedControlItem>
+                <SegmentedControlItem id="queue" className="px-2 text-xs">
+                  排队
+                </SegmentedControlItem>
+              </SegmentedControl>
+            ) : null}
+            <Button
+              type="button"
+              size="icon-sm"
+              disabled={!canSend}
+              aria-label={isStreaming && activeDispatch === "queue" ? "排队发送" : "发送消息"}
+              onClick={handleSend}
+              className="rounded-full"
+            >
+              <ArrowUpIcon className="size-4" />
+            </Button>
+            {isStreaming ? (
               <Button
                 type="button"
                 variant="destructive"
@@ -1929,18 +1974,7 @@ export function ComposerPanel({
               >
                 <SquareIcon className="size-3.5 fill-current" />
               </Button>
-            ) : (
-              <Button
-                type="button"
-                size="icon-sm"
-                disabled={!canSend}
-                aria-label="发送消息"
-                onClick={handleSend}
-                className="rounded-full"
-              >
-                <ArrowUpIcon className="size-4" />
-              </Button>
-            )}
+            ) : null}
           </div>
         </div>
       </div>
