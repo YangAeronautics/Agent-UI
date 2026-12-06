@@ -852,19 +852,13 @@ export function ResearchWorkbench({
     </button>
   ) : null
 
-  const stageInsetClass = inWindowsCaption
-    ? !narrow && !sidebarCollapsed
-      ? "mt-0 mr-2 mb-2 ml-0"
-      : "mt-0 mx-2 mb-2"
-    : !narrow && !sidebarCollapsed
-      ? "m-2 ml-0"
-      : "m-2"
+  const stageInsetClass = inWindowsCaption ? "mt-0" : "mt-2"
 
   const stageSurface = (
     <div
       data-slot="research-stage-surface"
       className={cn(
-        "relative flex min-h-0 flex-1 flex-row overflow-hidden rounded-2xl border border-sidebar-border/80 bg-background shadow-xs",
+        "relative flex min-h-0 flex-1 flex-row overflow-hidden rounded-tl-2xl border-t border-l border-sidebar-border/80 bg-background",
         stageInsetClass
       )}
     >
