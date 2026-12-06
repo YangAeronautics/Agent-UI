@@ -1290,6 +1290,8 @@
         "marked"
       ],
       "registryDependencies": [
+        "citation-badge",
+        "code-block",
         "markdown-source",
         "math-tex",
         "segmented-control",
@@ -2216,8 +2218,7 @@
       "title": "轻重双轨智能体对话流 (Agent Chat Thread)",
       "description": "面向生产级智能体软件的多态 parts[] 会话流区块：内置吸底滚动器、可自动收拢思考链、弧形生长只读任务树与叠放溯源、行级 Diff / 终端 / 三态安全审批重型工具卡片、段落级柔光显影正文及悬停零位移操作栏。",
       "dependencies": [
-        "lucide-react",
-        "motion"
+        "lucide-react"
       ],
       "registryDependencies": [
         "attachment",
@@ -2230,13 +2231,12 @@
         "fx-agent-task-list",
         "fx-agent-thinking",
         "literature-tool-card",
+        "markdown-view",
         "marker",
-        "math-tex",
         "message",
         "message-scroller",
         "subagent-dispatch-card",
         "tool-call-card",
-        "use-motion-config",
         "utils"
       ],
       "files": [

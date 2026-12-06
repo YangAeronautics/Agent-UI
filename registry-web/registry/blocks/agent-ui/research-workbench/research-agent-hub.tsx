@@ -283,10 +283,12 @@ function CreateForm({
   p: ResearchAgentHubProps
   close: () => void
 }) {
-  const [runtime, setRuntime] = React.useState(
-    p.runtimes.find((r) => r.available)?.id,
+  const [runtime, setRuntime] = React.useState<HubRuntime["id"] | undefined>(
+    () => p.runtimes.find((r) => r.available)?.id,
   )
   const [templateId, setTemplateId] = React.useState("")
+  const selectedRuntime = runtime ?? p.runtimes.find((r) => r.available)?.id
+  const hasAvailableRuntime = p.runtimes.some((r) => r.available)
   return (
     <form
       className="grid gap-4"
@@ -295,11 +297,13 @@ function CreateForm({
         const fd = new FormData(e.currentTarget)
         const name = String(fd.get("name")).trim()
         const role = String(fd.get("role")).trim()
-        if (!runtime || !name || !role) return
+        const prompt = String(fd.get("prompt") ?? "").trim()
+        if (!selectedRuntime || !name || !role) return
         p.onCreate?.({
           name,
           role,
-          runtime,
+          runtime: selectedRuntime,
+          ...(prompt ? { prompt } : {}),
           ...(templateId ? { templateId } : {}),
         })
         close()
@@ -307,21 +311,34 @@ function CreateForm({
     >
       <label className="grid gap-1 text-xs font-medium text-muted-foreground">
         分身名称
-        <Input required name="name" pattern=".*\S.*" placeholder="如：气动热流审计员" />
+        <Input required name="name" pattern=".*\S.*" placeholder="如：物理量纲审计员" />
       </label>
       <label className="grid gap-1 text-xs font-medium text-muted-foreground">
         专业职责定位
-        <Input required name="role" pattern=".*\S.*" placeholder="如：风洞工况与边界条件交叉核验" />
+        <Input required name="role" pattern=".*\S.*" placeholder="如：专门检查公式量纲一致性与物理边界条件" />
+      </label>
+      <label className="grid gap-1 text-xs font-medium text-muted-foreground">
+        系统提示词（可选，留空将沿用模板或职责定位）
+        <Textarea
+          name="prompt"
+          rows={4}
+          placeholder="填写该分身的角色设定、输出规范与验收标记…"
+        />
       </label>
       <div className="grid gap-1 text-xs font-medium text-muted-foreground">
         <span>初始运行底座</span>
         <div>
           <RuntimeSelect
-            value={runtime ?? ""}
+            value={selectedRuntime ?? ""}
             runtimes={p.runtimes}
             change={setRuntime}
           />
         </div>
+        {!hasAvailableRuntime ? (
+          <p role="alert" className="text-xs text-warning">
+            当前未探测到可用运行底座（请确认后端已加载最新版本并刷新重试）。
+          </p>
+        ) : null}
       </div>
       <div className="grid gap-1.5 text-xs font-medium text-muted-foreground">
         <span>克隆起始模板</span>
@@ -350,7 +367,7 @@ function CreateForm({
           })}
         </div>
       </div>
-      <Button disabled={!runtime} type="submit">
+      <Button disabled={!selectedRuntime} type="submit">
         创建智能体分身
       </Button>
     </form>
@@ -994,7 +1011,6 @@ export function ResearchAgentHub(p: ResearchAgentHubProps) {
     <div
       ref={p.ref}
       data-slot="research-agent-hub"
-      data-werden-ui=""
       className={cn(
         "@container/agents relative isolate flex h-full min-h-0 min-w-0 flex-col bg-background text-foreground",
         p.className,

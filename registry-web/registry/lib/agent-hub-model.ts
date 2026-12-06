@@ -54,6 +54,7 @@ export interface HubCreation {
   name: string
   role: string
   runtime: HubRuntimeId
+  prompt?: string
   templateId?: string
 }
 export type HubAction = "chat" | "clone" | "export" | "reset" | "delete"

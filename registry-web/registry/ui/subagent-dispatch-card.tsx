@@ -27,16 +27,22 @@ export interface SubagentDispatchItem {
   dispatchId: string
   parentSessionId: string
   childSessionId: string
+  /** 卡片形态：派活（dispatch）或分身向总控回报（report） */
+  variant?: "dispatch" | "report"
   /** 专业分身展示名，如 "文献情报" */
   agentName: string
   /** 绑定的真实 DSH Preset 标识 */
   presetId?: string
+  /** 目标画布节点 ID */
+  nodeId?: string
   /** 目标画布节点标题，如 "乘波体前缘热流文献调研" */
   nodeTitle?: string
   /** 派活指令摘要 */
   task: string
   /** 分身实时阶段描述或回传结论摘要 */
   summary?: string
+  /** 分身正在执行的工具摘要 */
+  currentToolSummary?: string
   status: SubagentDispatchStatus
   /** 星芒色阶 1..5 */
   tone?: SubagentTone
@@ -52,6 +58,8 @@ export interface SubagentDispatchCardProps {
   item: SubagentDispatchItem
   /** 点击「进入分身会话」将主舞台直接切换至该子会话 */
   onOpenChildSession?: (item: SubagentDispatchItem) => void
+  /** 点击「在画布定位」跳转并聚焦目标节点 */
+  onLocateInCanvas?: (item: SubagentDispatchItem) => void
   className?: string
 }
 
@@ -119,16 +127,19 @@ function SpecialistGlyph({ tone = 2 }: { tone?: SubagentTone }) {
 function SubagentDispatchCard({
   item,
   onOpenChildSession,
+  onLocateInCanvas,
   className,
 }: SubagentDispatchCardProps) {
   const statusMeta = STATUS_STYLE[item.status]
   const tone = item.tone ?? 2
+  const isReport = item.variant === "report"
 
   return (
     <section
       data-slot="subagent-dispatch-card"
+      data-variant={isReport ? "report" : "dispatch"}
       data-status={item.status}
-      aria-label={`分身派活：${item.agentName}`}
+      aria-label={`${isReport ? "分身回报" : "分身派活"}：${item.agentName}`}
       className={cn(
         "flex w-full min-w-0 flex-col gap-3 rounded-xl border border-border/80 bg-card p-3.5 text-card-foreground shadow-2xs",
         className
@@ -145,6 +156,11 @@ function SubagentDispatchCard({
               <span className="truncate text-sm font-semibold text-card-foreground">
                 {item.agentName}
               </span>
+              {isReport ? (
+                <span className="rounded-md bg-primary/10 px-1.5 py-0.5 text-xs font-medium text-primary">
+                  分身回报
+                </span>
+              ) : null}
               {item.nodeTitle ? (
                 <span className="inline-flex max-w-52 items-center gap-1 truncate rounded-md bg-muted px-2 py-0.5 text-xs text-muted-foreground">
                   <GitBranchIcon aria-hidden className="size-3 shrink-0" />
@@ -152,9 +168,11 @@ function SubagentDispatchCard({
                 </span>
               ) : null}
             </div>
-            <span className="truncate font-mono text-xs text-muted-foreground">
-              Session · {item.childSessionId}
-            </span>
+            {item.childSessionId ? (
+              <span className="truncate font-mono text-xs text-muted-foreground">
+                Session · {item.childSessionId}
+              </span>
+            ) : null}
           </div>
         </div>
 
@@ -179,17 +197,26 @@ function SubagentDispatchCard({
         </span>
       </div>
 
-      <div className="flex flex-col gap-1.5 rounded-lg border border-border/60 bg-muted/45 px-3 py-2.5">
-        <p className="text-xs font-medium text-muted-foreground">
-          派发任务指令
-        </p>
-        <p className="text-xs/relaxed text-foreground">{item.task}</p>
-      </div>
+      {!isReport && item.task ? (
+        <div className="flex flex-col gap-1.5 rounded-lg border border-border/60 bg-muted/45 px-3 py-2.5">
+          <p className="text-xs font-medium text-muted-foreground">
+            派发任务指令
+          </p>
+          <p className="text-xs/relaxed text-foreground">{item.task}</p>
+        </div>
+      ) : null}
+
+      {item.currentToolSummary ? (
+        <div className="flex items-center gap-2 rounded-lg border border-info/30 bg-info/8 px-3 py-1.5 text-xs text-foreground">
+          <Spinner className="size-3 shrink-0 text-info" />
+          <span className="truncate">{item.currentToolSummary}</span>
+        </div>
+      ) : null}
 
       {item.summary ? (
         <div className="flex flex-col gap-1 border-l-2 border-primary/40 pl-3">
           <span className="text-xs font-medium text-muted-foreground">
-            {item.status === "completed" ? "分身回传摘要" : "当前进展"}
+            {isReport || item.status === "completed" ? "分身回传摘要" : "当前进展"}
           </span>
           <p className="text-xs/relaxed text-card-foreground">{item.summary}</p>
         </div>
@@ -206,18 +233,32 @@ function SubagentDispatchCard({
           ) : null}
         </div>
 
-        {onOpenChildSession ? (
-          <Button
-            type="button"
-            variant="outline"
-            size="xs"
-            data-slot="subagent-open-session"
-            onClick={() => onOpenChildSession(item)}
-          >
-            <span>进入分身会话</span>
-            <ArrowRightIcon aria-hidden />
-          </Button>
-        ) : null}
+        <div className="flex flex-wrap items-center gap-1.5">
+          {onLocateInCanvas && item.nodeId ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="xs"
+              data-slot="subagent-locate-canvas"
+              onClick={() => onLocateInCanvas(item)}
+            >
+              <GitBranchIcon aria-hidden />
+              <span>在画布定位</span>
+            </Button>
+          ) : null}
+          {onOpenChildSession && item.childSessionId ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="xs"
+              data-slot="subagent-open-session"
+              onClick={() => onOpenChildSession(item)}
+            >
+              <span>进入分身会话</span>
+              <ArrowRightIcon aria-hidden />
+            </Button>
+          ) : null}
+        </div>
       </div>
     </section>
   )

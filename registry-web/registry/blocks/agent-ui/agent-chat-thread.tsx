@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import {
+  AlertTriangleIcon,
   BotIcon,
   BrainIcon,
   CheckIcon,
@@ -15,9 +16,7 @@ import {
   ThumbsDownIcon,
   ThumbsUpIcon,
 } from "lucide-react"
-import { motion } from "motion/react"
 
-import { useMotionConfig } from "@/registry/hooks/use-motion-config"
 import { cn } from "@/registry/lib/utils"
 import {
   AgentTaskList,
@@ -40,8 +39,8 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/registry/ui/collapsible"
+import { MarkdownView } from "@/registry/ui/markdown-view"
 import { Marker, MarkerContent, MarkerIcon } from "@/registry/ui/marker"
-import { MathTex } from "@/registry/ui/math-tex"
 import {
   Message,
   MessageAvatar,
@@ -62,7 +61,6 @@ import {
   type ToolCallStatus,
 } from "@/registry/ui/tool-call-card"
 import {
-  CitationBadge,
   type CitationAnchorItem,
 } from "@/registry/ui/citation-badge"
 import {
@@ -199,6 +197,8 @@ export type AgentMessagePart =
 export interface AgentThreadMessage {
   id: string
   role: "user" | "assistant" | "marker"
+  /** 用户消息发送模式：普通提问、运行中补充引导（steer）或排队（queue） */
+  mode?: "normal" | "steer" | "queue"
   /** marker 角色专用分割文案 */
   markerLabel?: string
   /** assistant 角色头信息，如 "架构智能体 · Claude 4.5 Sonnet" */
@@ -207,6 +207,8 @@ export interface AgentThreadMessage {
   streaming?: boolean
   /** 底部统计文案，如 "耗时 3.2s · 1,240 Tokens" */
   metricsLabel?: string
+  /** 回合错误或中断信息 */
+  error?: { code?: string; message: string }
   /** 整条消息共享的 `[[cite:anchorId]]` 原文锚点字典 */
   citations?: Record<string, CitationAnchorItem>
   parts: AgentMessagePart[]
@@ -230,204 +232,43 @@ export interface AgentChatThreadProps {
   onOpenDeliverable?: (item: TurnDeliverableItem) => void
   /** 点击分身派活卡「进入分身会话」切换主舞台 */
   onOpenSubagentSession?: (item: SubagentDispatchItem) => void
+  /** 点击分身派活卡「在画布定位」跳转目标画布节点 */
+  onLocateSubagentNode?: (item: SubagentDispatchItem) => void
   /** 点击引用角标「对照原文」打开详情栏 */
   onOpenCitation?: (citation: CitationAnchorItem) => void
   /** 点击文献工具卡中的论文标题 */
   onSelectPaper?: (paperId: string) => void
-  /** 点击正文中 [标题](werden:...) 形式的链接 */
+  /** 点击正文中 [标题](werden:...) 或内联 `werden:...` 协议链接 */
   onActivateLink?: (href: string) => void
   className?: string
   viewportClassName?: string
 }
 
 /* ============================================================================
- * 2. 轻量内联富文本与段落级柔光显影组件 (StreamedParagraphs)
- *    按段落 memo 渲染：已落地的段落绝不随新 Token 到达而重播闪烁
+ * 2. 助手正文完整 GFM Markdown + KaTeX + 引用角标渲染（复用 MarkdownView）
  * ============================================================================ */
 
-const WERDEN_LINK_PATTERN = /^\[([^\]]+)\]\((werden:[^)\s]*)\)$/
-const CITE_TOKEN_PATTERN = /^\[\[cite:([A-Za-z0-9_.,-]+)\]\]$/
-
-function renderInlineCodeAndBold(
-  line: string,
-  onActivateLink?: (href: string) => void,
-  citations?: Record<string, CitationAnchorItem>,
-  onOpenCitation?: (citation: CitationAnchorItem) => void
-): React.ReactNode[] {
-  const tokens = line.split(
-    /(`[^`]+`|\*\*[^*]+\*\*|\$\$[\s\S]+?\$\$|\$(?!\s)(?:\\.|[^$\\\n])+?(?<!\s)\$|\[\[cite:[A-Za-z0-9_.,-]+\]\]|\[[^\]]+\]\(werden:[^)\s]*\))/g
-  )
-  return tokens.map((tok, idx) => {
-    if (tok.startsWith("$$") && tok.endsWith("$$") && tok.length > 4) {
-      return <MathTex key={idx} tex={tok.slice(2, -2).trim()} display />
-    }
-    if (tok.startsWith("$") && tok.endsWith("$") && tok.length > 2) {
-      return <MathTex key={idx} tex={tok.slice(1, -1)} />
-    }
-    const cite = CITE_TOKEN_PATTERN.exec(tok)
-    if (cite && cite[1]) {
-      const ids = cite[1]
-        .split(",")
-        .map((id) => id.trim())
-        .filter(Boolean)
-      return (
-        <React.Fragment key={idx}>
-          {ids.map((id, subIdx) => {
-            const found = citations?.[id]
-            if (found) {
-              return (
-                <CitationBadge
-                  key={`${id}-${subIdx}`}
-                  citation={found}
-                  {...(onOpenCitation ? { onOpenDetail: onOpenCitation } : {})}
-                />
-              )
-            }
-            return (
-              <span
-                key={`${id}-${subIdx}`}
-                data-slot="citation-badge-pending"
-                className="mx-0.5 inline-flex h-5 items-center rounded-md border border-border/80 bg-muted px-1.5 font-mono text-xs text-muted-foreground"
-              >
-                [{id}]
-              </span>
-            )
-          })}
-        </React.Fragment>
-      )
-    }
-    const link = WERDEN_LINK_PATTERN.exec(tok)
-    if (link) {
-      const label = link[1]
-      const href = link[2]
-      if (label !== undefined && href !== undefined) {
-        return (
-          <button
-            key={idx}
-            type="button"
-            data-slot="thread-link"
-            onClick={() => onActivateLink?.(href)}
-            className="inline cursor-pointer rounded-sm font-medium text-primary underline underline-offset-2 outline-none hover:text-primary/80 focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            {label}
-          </button>
-        )
-      }
-    }
-    if (tok.startsWith("`") && tok.endsWith("`") && tok.length > 2) {
-      return (
-        <code
-          key={idx}
-          className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs text-foreground"
-        >
-          {tok.slice(1, -1)}
-        </code>
-      )
-    }
-    if (tok.startsWith("**") && tok.endsWith("**") && tok.length > 4) {
-      return (
-        <strong key={idx} className="font-semibold text-foreground">
-          {tok.slice(2, -2)}
-        </strong>
-      )
-    }
-    return <React.Fragment key={idx}>{tok}</React.Fragment>
-  })
-}
-
-const PARAGRAPH_INITIAL = { opacity: 0, y: 4, filter: "blur(4px)" }
-const PARAGRAPH_ANIMATE = { opacity: 1, y: 0, filter: "blur(0px)" }
-const PARAGRAPH_TRANSITION = {
-  duration: 0.36,
-  ease: [0.22, 0.61, 0.36, 1] as const,
-}
-
-const StreamedParagraph = React.memo(function StreamedParagraph({
-  block,
-  animate,
-  onActivateLink,
-  citations,
-  onOpenCitation,
-}: {
-  block: string
-  animate: boolean
-  onActivateLink?: (href: string) => void
-  citations?: Record<string, CitationAnchorItem>
-  onOpenCitation?: (citation: CitationAnchorItem) => void
-}) {
-  const lines = block.split("\n")
-  const isBulletList = lines.every((l) => /^\s*[-*]\s+/.test(l))
-
-  if (isBulletList) {
-    return (
-      <motion.ul
-        initial={animate ? PARAGRAPH_INITIAL : false}
-        animate={PARAGRAPH_ANIMATE}
-        transition={PARAGRAPH_TRANSITION}
-        className="prose-cjk flex list-disc flex-col gap-1 pl-5 text-sm text-foreground/95"
-      >
-        {lines.map((item, idx) => (
-          <li key={idx}>
-            {renderInlineCodeAndBold(
-              item.replace(/^\s*[-*]\s+/, ""),
-              onActivateLink,
-              citations,
-              onOpenCitation
-            )}
-          </li>
-        ))}
-      </motion.ul>
-    )
-  }
-
-  return (
-    <motion.p
-      initial={animate ? PARAGRAPH_INITIAL : false}
-      animate={PARAGRAPH_ANIMATE}
-      transition={PARAGRAPH_TRANSITION}
-      className="prose-cjk whitespace-pre-wrap text-sm text-foreground/95"
-    >
-      {renderInlineCodeAndBold(block, onActivateLink, citations, onOpenCitation)}
-    </motion.p>
-  )
-})
-
-function StreamedParagraphs({
+function StreamedMarkdown({
   text,
-  animate,
   onActivateLink,
   citations,
   onOpenCitation,
 }: {
   text: string
-  animate: boolean
   onActivateLink?: (href: string) => void
   citations?: Record<string, CitationAnchorItem>
   onOpenCitation?: (citation: CitationAnchorItem) => void
 }) {
-  const paragraphs = React.useMemo(
-    () =>
-      text
-        .split(/\n\s*\n/)
-        .map((p) => p.trim())
-        .filter(Boolean),
-    [text]
-  )
-
-  if (paragraphs.length === 0) return null
+  if (!text.trim()) return null
   return (
-    <div className="flex w-full flex-col gap-2.5 py-0.5">
-      {paragraphs.map((para, index) => (
-        <StreamedParagraph
-          key={index}
-          block={para}
-          animate={animate}
-          {...(onActivateLink ? { onActivateLink } : {})}
-          {...(citations ? { citations } : {})}
-          {...(onOpenCitation ? { onOpenCitation } : {})}
-        />
-      ))}
-    </div>
+    <MarkdownView
+      source={text}
+      headingOffset={1}
+      {...(citations ? { citations } : {})}
+      {...(onOpenCitation ? { onOpenCitation } : {})}
+      {...(onActivateLink ? { onActivateLink } : {})}
+      className="w-full min-w-0 py-0.5"
+    />
   )
 }
 
@@ -651,14 +492,13 @@ export function AgentChatThread({
   onOpenArtifact,
   onOpenDeliverable,
   onOpenSubagentSession,
+  onLocateSubagentNode,
   onOpenCitation,
   onSelectPaper,
   onActivateLink,
   className,
   viewportClassName,
 }: AgentChatThreadProps) {
-  const { shouldAnimate } = useMotionConfig()
-
   return (
     <div
       data-slot="block-agent-chat-thread"
@@ -688,6 +528,16 @@ export function AgentChatThread({
                   <MessageScrollerItem key={msg.id} scrollAnchor>
                     <Message align="end">
                       <MessageContent>
+                        {msg.mode === "steer" || msg.mode === "queue" ? (
+                          <div className="flex justify-end px-1">
+                            <span
+                              data-slot="user-message-mode"
+                              className="inline-flex items-center rounded-full border border-info/35 bg-info/10 px-2 py-0.5 text-xs font-medium text-info"
+                            >
+                              {msg.mode === "steer" ? "补充引导" : "排队发送"}
+                            </span>
+                          </div>
+                        ) : null}
                         {msg.parts.map((part, idx) => {
                           if (part.type === "attachment") {
                             return (
@@ -729,9 +579,17 @@ export function AgentChatThread({
                 )
               }
 
-              // Assistant 消息：检测是否已有最终回答文本到达，用于驱动上方思考链与只读任务树自动整轮收拢
+              // Assistant 消息：检测是否已有最终回答文本到达或工具调用进入，用于驱动思考链自动收拢
               const plainText = collectAssistantPlainText(msg.parts)
               const hasFinalAnswer = plainText.trim().length > 0
+              const hasStepAfterReasoning =
+                hasFinalAnswer ||
+                msg.parts.some(
+                  (part) =>
+                    part.type === "tool-call" ||
+                    part.type === "literature-tool" ||
+                    part.type === "subagent-dispatch"
+                )
 
               return (
                 <MessageScrollerItem key={msg.id}>
@@ -758,7 +616,7 @@ export function AgentChatThread({
                               <ReasoningBlock
                                 key={part.id}
                                 part={part}
-                                autoCollapse={hasFinalAnswer}
+                                autoCollapse={hasStepAfterReasoning}
                               />
                             )
                           case "task-list":
@@ -846,6 +704,9 @@ export function AgentChatThread({
                                 {...(onOpenSubagentSession
                                   ? { onOpenChildSession: onOpenSubagentSession }
                                   : {})}
+                                {...(onLocateSubagentNode
+                                  ? { onLocateInCanvas: onLocateSubagentNode }
+                                  : {})}
                               />
                             )
                           case "text": {
@@ -854,10 +715,9 @@ export function AgentChatThread({
                                 ? { ...(msg.citations ?? {}), ...(part.citations ?? {}) }
                                 : undefined
                             return (
-                              <StreamedParagraphs
+                              <StreamedMarkdown
                                 key={`txt-${idx}`}
                                 text={part.text}
-                                animate={shouldAnimate}
                                 {...(onActivateLink ? { onActivateLink } : {})}
                                 {...(mergedCitations ? { citations: mergedCitations } : {})}
                                 {...(onOpenCitation ? { onOpenCitation } : {})}
@@ -890,6 +750,33 @@ export function AgentChatThread({
                           }
                         }
                       })}
+
+                      {msg.error ? (
+                        <div
+                          role="alert"
+                          data-slot="turn-error-banner"
+                          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive"
+                        >
+                          <span className="flex min-w-0 items-center gap-2">
+                            <AlertTriangleIcon aria-hidden className="size-3.5 shrink-0" />
+                            <span className="break-words">
+                              {msg.error.code ? `[${msg.error.code}] ` : ""}
+                              {msg.error.message}
+                            </span>
+                          </span>
+                          {onRegenerate ? (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="xs"
+                              onClick={() => onRegenerate(msg.id)}
+                            >
+                              <RotateCcwIcon aria-hidden />
+                              重试
+                            </Button>
+                          ) : null}
+                        </div>
+                      ) : null}
 
                       <MessageActionBar
                         fullText={plainText}

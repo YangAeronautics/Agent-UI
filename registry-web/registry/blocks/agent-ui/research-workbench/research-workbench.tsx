@@ -802,9 +802,7 @@ export function ResearchWorkbench({
       className={cn(
         "relative flex min-h-0 flex-1 flex-row overflow-hidden bg-background",
         split
-          ? !narrow && !sidebarCollapsed
-            ? "mt-1.5 rounded-tl-2xl border-t border-l border-border/70 shadow-xs"
-            : "border-t border-border/60"
+          ? ""
           : !narrow && !sidebarCollapsed
             ? "m-2 ml-0 rounded-2xl border border-border/70 shadow-xs"
             : "m-1.5 rounded-xl border border-border/70 shadow-xs"

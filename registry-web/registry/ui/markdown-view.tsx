@@ -12,6 +12,17 @@ import {
   type MathAtoms,
 } from "@/registry/lib/markdown-source"
 import { cn } from "@/registry/lib/utils"
+import {
+  CitationBadge,
+  type CitationAnchorItem,
+} from "@/registry/ui/citation-badge"
+import {
+  CodeBlock,
+  CodeBlockActions,
+  CodeBlockCopyButton,
+  CodeBlockHeader,
+  CodeBlockTitle,
+} from "@/registry/ui/code-block"
 import { MathTex } from "@/registry/ui/math-tex"
 import {
   SegmentedControl,
@@ -22,12 +33,12 @@ import {
  * 只读 Markdown 渲染。
  *
  * 移植文献仓 `src/ui/vendor/zhunxing/markdown/renderer.tsx` 与预览壳 `MarkdownView`：
- * GFM 词法树变成 React 节点，不注入 HTML，远程图片默认关闭，公式走 KaTeX。
- * ArcMD（https://github.com/Ciao1019/ArcMD）是纯 Go / MyGo 原生编辑器，没有
- * HTML、JS 或 WebView，不能当作本组件的运行时。这里包的是文献仓已经在用的 Web 渲染核。
+ * GFM 词法树变成 React 节点，不注入 HTML，远程图片默认关闭，公式走 KaTeX，
+ * 支持学术引用角标 `[[cite:anchorId]]`、`[[paper:id|label]]` 与 `werden:` 协议链接。
  */
 
-const CITATION = /\[\[paper:([^\]|]+)\|([^\]]*)\]\]/gu
+const INLINE_REF = /\[\[cite:([A-Za-z0-9_.,-]+)\]\]|\[\[paper:([^\]|]+)\|([^\]]*)\]\]/gu
+const WERDEN_PROTO = /^werden:(?:paper|anchor|survey|material|node|files)\//i
 
 type MarkdownViewProps = {
   source: string
@@ -40,7 +51,21 @@ type MarkdownViewProps = {
   headingOffset?: number
   /** 显示「预览 / 源码」切换。源码只读，不改写原文。 */
   sourceToggle?: boolean
+  /** 正文内 `[[cite:anchorId]]` 关联的四态原文锚点字典 */
+  citations?: Record<string, CitationAnchorItem>
+  /** 点击引用角标「对照原文」打开右侧详情栏 */
+  onOpenCitation?: (citation: CitationAnchorItem) => void
+  /** 点击 `werden:` 协议链接或内联地址芯片 */
+  onActivateLink?: (href: string) => void
   className?: string
+}
+
+interface RenderOptions {
+  allowRemoteImages: boolean
+  headingOffset: number
+  citations?: Record<string, CitationAnchorItem> | undefined
+  onOpenCitation?: ((citation: CitationAnchorItem) => void) | undefined
+  onActivateLink?: ((href: string) => void) | undefined
 }
 
 function safeHref(href: string | undefined): string | undefined {
@@ -63,26 +88,74 @@ function headingLevel(depth: number, offset: number): 1 | 2 | 3 | 4 | 5 | 6 {
   return 6
 }
 
-function renderCitationText(value: string, keyPrefix: string): React.ReactNode {
+const HEADING_CLASS: Record<1 | 2 | 3 | 4 | 5 | 6, string> = {
+  1: "m-0 text-lg font-semibold tracking-tight text-foreground",
+  2: "m-0 text-base font-semibold tracking-tight text-foreground",
+  3: "m-0 text-sm font-semibold text-foreground",
+  4: "m-0 text-sm font-medium text-foreground",
+  5: "m-0 text-xs font-semibold uppercase tracking-wide text-muted-foreground",
+  6: "m-0 text-xs font-medium text-muted-foreground",
+}
+
+function renderCitationText(
+  value: string,
+  keyPrefix: string,
+  options: RenderOptions
+): React.ReactNode {
   const parts: React.ReactNode[] = []
   const source = value
-  const expression = new RegExp(CITATION.source, "gu")
+  const expression = new RegExp(INLINE_REF.source, "gu")
   let last = 0
   let match: RegExpExecArray | null
   while ((match = expression.exec(source)) !== null) {
     if (match.index > last) parts.push(source.slice(last, match.index))
-    const id = match[1] ?? ""
-    const label = match[2] ?? ""
-    parts.push(
-      <span
-        key={`${keyPrefix}:cite:${match.index}`}
-        data-slot="markdown-citation"
-        title={id}
-        className="mx-0.5 inline-flex rounded-md bg-secondary px-1.5 py-0.5 align-baseline text-xs text-secondary-foreground"
-      >
-        {label || id}
-      </span>
-    )
+    const citeIds = match[1]
+    if (citeIds !== undefined) {
+      const ids = citeIds
+        .split(",")
+        .map((item) => item.trim())
+        .filter(Boolean)
+      parts.push(
+        <React.Fragment key={`${keyPrefix}:cite:${match.index}`}>
+          {ids.map((id, subIdx) => {
+            const found = options.citations?.[id]
+            if (found) {
+              return (
+                <CitationBadge
+                  key={`${id}-${subIdx}`}
+                  citation={found}
+                  {...(options.onOpenCitation
+                    ? { onOpenDetail: options.onOpenCitation }
+                    : {})}
+                />
+              )
+            }
+            return (
+              <span
+                key={`${id}-${subIdx}`}
+                data-slot="citation-badge-pending"
+                className="mx-0.5 inline-flex h-5 items-center rounded-md border border-border/80 bg-muted px-1.5 font-mono text-xs text-muted-foreground"
+              >
+                [{id}]
+              </span>
+            )
+          })}
+        </React.Fragment>
+      )
+    } else {
+      const id = match[2] ?? ""
+      const label = match[3] ?? ""
+      parts.push(
+        <span
+          key={`${keyPrefix}:paper:${match.index}`}
+          data-slot="markdown-citation"
+          title={id}
+          className="mx-0.5 inline-flex rounded-md bg-secondary px-1.5 py-0.5 align-baseline text-xs text-secondary-foreground"
+        >
+          {label || id}
+        </span>
+      )
+    }
     last = match.index + match[0].length
   }
   if (parts.length === 0) return source
@@ -93,7 +166,8 @@ function renderCitationText(value: string, keyPrefix: string): React.ReactNode {
 function renderMathText(
   value: string,
   atoms: MathAtoms,
-  keyPrefix: string
+  keyPrefix: string,
+  options: RenderOptions
 ): React.ReactNode {
   const parts = String(value ?? "").split(new RegExp(`(${atoms.tokenSource})`, "gu"))
   return parts.map((part, index) => {
@@ -114,7 +188,7 @@ function renderMathText(
     const restored = restoreMath(part, atoms)
     return (
       <React.Fragment key={`${keyPrefix}:text:${index}`}>
-        {renderCitationText(restored, `${keyPrefix}:${index}`)}
+        {renderCitationText(restored, `${keyPrefix}:${index}`, options)}
       </React.Fragment>
     )
   })
@@ -133,7 +207,7 @@ function renderToken(
   token: Token,
   key: string,
   atoms: MathAtoms,
-  options: { allowRemoteImages: boolean; headingOffset: number }
+  options: RenderOptions
 ): React.ReactNode {
   switch (token.type) {
     case "space":
@@ -147,7 +221,7 @@ function renderToken(
         <Tag
           key={key}
           data-md-depth={options.headingOffset === 0 ? undefined : depth}
-          className="m-0 font-medium"
+          className={HEADING_CLASS[level]}
         >
           {renderTokens(token.tokens ?? [], key, atoms, options)}
         </Tag>
@@ -163,7 +237,7 @@ function renderToken(
         )
       }
       return (
-        <p key={key} className="m-0">
+        <p key={key} className="m-0 leading-relaxed">
           {renderTokens(token.tokens ?? [], key, atoms, options)}
         </p>
       )
@@ -175,7 +249,7 @@ function renderToken(
         </React.Fragment>
       ) : (
         <React.Fragment key={key}>
-          {renderMathText(token.text, atoms, key)}
+          {renderMathText(token.text, atoms, key, options)}
         </React.Fragment>
       )
     case "escape":
@@ -183,54 +257,93 @@ function renderToken(
         <React.Fragment key={key}>{restoreMath(token.text, atoms)}</React.Fragment>
       )
     case "strong":
-      return <strong key={key}>{renderTokens(token.tokens ?? [], key, atoms, options)}</strong>
+      return (
+        <strong key={key} className="font-semibold text-foreground">
+          {renderTokens(token.tokens ?? [], key, atoms, options)}
+        </strong>
+      )
     case "em":
       return <em key={key}>{renderTokens(token.tokens ?? [], key, atoms, options)}</em>
     case "del":
       return <del key={key}>{renderTokens(token.tokens ?? [], key, atoms, options)}</del>
-    case "codespan":
+    case "codespan": {
+      const text = restoreMath(token.text, atoms)
+      if (options.onActivateLink && WERDEN_PROTO.test(text)) {
+        return (
+          <button
+            key={key}
+            type="button"
+            data-slot="thread-link"
+            onClick={() => options.onActivateLink?.(text)}
+            className="mx-0.5 inline-flex cursor-pointer items-center rounded-md border border-primary/30 bg-primary/8 px-1.5 py-0.5 font-mono text-xs text-primary outline-none transition-colors hover:bg-primary/15 focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            {text}
+          </button>
+        )
+      }
       return (
         <code
           key={key}
           className="rounded-md bg-muted px-1.5 py-0.5 font-mono text-xs text-foreground"
         >
-          {restoreMath(token.text, atoms)}
+          {text}
         </code>
       )
+    }
     case "br":
       return <br key={key} />
     case "hr":
       return <hr key={key} className="border-border" />
-    case "code":
+    case "code": {
+      const codeText = restoreMath(token.text, atoms)
+      const lang = (token.lang || "").trim()
       return (
-        <pre
-          key={key}
-          data-slot="markdown-code"
-          data-lang={token.lang || undefined}
-          className="m-0 overflow-x-auto rounded-lg bg-muted/70 p-3 font-mono text-xs text-foreground"
-        >
-          <code>{restoreMath(token.text, atoms)}</code>
-        </pre>
+        <CodeBlock key={key} size="sm" data-slot="markdown-code" data-lang={lang || undefined}>
+          <CodeBlockHeader>
+            <CodeBlockTitle>{lang || "code"}</CodeBlockTitle>
+            <CodeBlockActions>
+              <CodeBlockCopyButton value={codeText} />
+            </CodeBlockActions>
+          </CodeBlockHeader>
+          <pre className="m-0 overflow-x-auto p-3 font-mono text-xs leading-relaxed text-foreground">
+            <code>{codeText}</code>
+          </pre>
+        </CodeBlock>
       )
+    }
     case "blockquote":
       return (
         <blockquote
           key={key}
-          className="m-0 border-s-2 border-border ps-3 text-muted-foreground"
+          className="m-0 rounded-r-lg border-s-2 border-primary/45 bg-muted/30 py-1.5 ps-3 pe-2 text-muted-foreground"
         >
           {renderTokens(token.tokens ?? [], key, atoms, options)}
         </blockquote>
       )
     case "link": {
-      const href = safeHref(token.href)
+      const rawHref = typeof token.href === "string" ? token.href : ""
       const children = renderTokens(token.tokens ?? [], key, atoms, options)
+      if (rawHref.startsWith("werden:") && options.onActivateLink) {
+        return (
+          <button
+            key={key}
+            type="button"
+            data-slot="thread-link"
+            onClick={() => options.onActivateLink?.(rawHref)}
+            className="inline cursor-pointer rounded-sm font-medium text-primary underline underline-offset-2 outline-none hover:text-primary/80 focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            {children}
+          </button>
+        )
+      }
+      const href = safeHref(token.href)
       return href ? (
         <a
           key={key}
           href={href}
           target="_blank"
           rel="noreferrer noopener"
-          className="underline underline-offset-4"
+          className="font-medium text-primary underline underline-offset-4 hover:text-primary/80"
         >
           {children}
         </a>
@@ -296,14 +409,21 @@ function renderToken(
       )
     case "table":
       return (
-        <div key={key} data-slot="markdown-table" className="overflow-x-auto">
-          <table className="w-full border-collapse text-sm">
-            <thead>
+        <div
+          key={key}
+          data-slot="markdown-table"
+          className="overflow-x-auto rounded-xl border border-border/80 bg-card"
+        >
+          <table className="w-full border-collapse text-xs">
+            <thead className="bg-muted/50">
               <tr>
                 {token.header.map((cell: Tokens.TableCell, index: number) => (
                   <th
                     key={`${key}:h:${index}`}
-                    className={alignClass(cell.align ?? token.align[index] ?? null)}
+                    className={cn(
+                      alignClass(cell.align ?? token.align[index] ?? null),
+                      "font-semibold text-foreground"
+                    )}
                   >
                     {renderTokens(cell.tokens, `${key}:h:${index}`, atoms, options)}
                   </th>
@@ -312,7 +432,7 @@ function renderToken(
             </thead>
             <tbody>
               {token.rows.map((row: Tokens.TableCell[], rowIndex: number) => (
-                <tr key={`${key}:${rowIndex}`}>
+                <tr key={`${key}:${rowIndex}`} className="last:[&>td]:border-b-0">
                   {row.map((cell: Tokens.TableCell, index: number) => (
                     <td
                       key={`${key}:${rowIndex}:${index}`}
@@ -374,7 +494,7 @@ function renderTokens(
   tokens: Token[],
   prefix: string,
   atoms: MathAtoms,
-  options: { allowRemoteImages: boolean; headingOffset: number }
+  options: RenderOptions
 ): React.ReactNode[] {
   let offset = 0
   const nodes: React.ReactNode[] = []
@@ -387,10 +507,7 @@ function renderTokens(
   return nodes
 }
 
-function renderMarkdown(
-  source: string,
-  options: { allowRemoteImages: boolean; headingOffset: number }
-): React.ReactNode {
+function renderMarkdown(source: string, options: RenderOptions): React.ReactNode {
   const { text, atoms } = protectMath(protectTableCitationPipes(source))
   const tokens = lexer(text, { gfm: true }) as Token[]
   return renderTokens(tokens, "md", atoms, options)
@@ -410,6 +527,9 @@ function MarkdownView({
   allowRemoteImages = false,
   headingOffset = 0,
   sourceToggle = false,
+  citations,
+  onOpenCitation,
+  onActivateLink,
   className,
 }: MarkdownViewProps) {
   const [mode, setMode] = React.useState<"preview" | "source">("preview")
@@ -419,8 +539,11 @@ function MarkdownView({
       renderMarkdown(source, {
         allowRemoteImages,
         headingOffset: offset,
+        citations,
+        onOpenCitation,
+        onActivateLink,
       }),
-    [allowRemoteImages, offset, source]
+    [allowRemoteImages, citations, offset, onActivateLink, onOpenCitation, source]
   )
   const lineCount = source.split(/\r?\n/u).length
   const empty = source.trim() === ""
