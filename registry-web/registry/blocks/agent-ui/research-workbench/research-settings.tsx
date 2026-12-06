@@ -40,7 +40,6 @@ import { Textarea } from "@/registry/ui/textarea"
 
 import type {
   Readiness,
-  ReadinessCheck,
   ResearchAgent,
   ResearchAgentTone,
   ResearchDensity,

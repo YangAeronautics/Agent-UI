@@ -79,8 +79,8 @@ function DiffCollapsible({
   before,
   after,
 }: {
-  before?: string
-  after?: string
+  before?: string | undefined
+  after?: string | undefined
 }) {
   const [open, setOpen] = React.useState(false)
   if (before === undefined && after === undefined) return null
