@@ -394,7 +394,7 @@ function CapabilityInput({
   label: string
   change: (ids: string[]) => void
   detail: (id: string, close: () => void) => React.ReactNode
-  activate?: (id: string) => void
+  activate?: ((id: string) => void) | undefined
 }) {
   const [draft, setDraft] = React.useState<TokenInputValue>([])
   const [active, setActive] = React.useState<{
