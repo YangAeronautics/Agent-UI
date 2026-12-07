@@ -553,6 +553,18 @@ export function ResearchWorkbenchDemo({ className }: { className?: string }) {
 
   return (
     <ResearchWorkbench
+      libraryData={{
+        sentences: Object.values(DEMO_CITATIONS).map(c => ({ id: c.id, text: c.quote ?? '', source: c.paperTitle, section: 'Results', intent: '实验涨点归因' })),
+        experiments: [{ id: 'anc-1', title: '峰值驻点热流降幅', value: '41%', source: 'Anderson et al., 2024 · P.4' }],
+        onOpenSentence: id => { const c = DEMO_CITATIONS[id]; if (c) handleOpenCitation(c) },
+        onUseSentence: id => { const c = DEMO_CITATIONS[id]; if (c?.quote) { setDraft(c.quote); setScreen('stream') } },
+        onOpenExperiment: () => openHref(DEMO_LINK_PAPER),
+        ingest: { running: true, paused: false, done: 1, total: 2, mineruChannel: '本地', jobs: [
+          { sourceId: 'sample-paper', title: '乘波体前缘热流研究（演示）', stage: 'deriving', parseDone: true, deriveDone: false, embedDone: false, extractor: 'mineru-cli' },
+          { sourceId: 'sample-finished', title: '前缘半径的敏感度分析（演示）', stage: 'ready', parseDone: true, deriveDone: true, embedDone: true, extractor: 'mineru-cli' },
+        ] },
+      }}
+      modelSettings={{ runtime: '演示 · 引擎未连接', packages: { text: { status: 'missing' }, vision: { status: 'missing' } } }}
       renderAgentHub={(view) => <TeamHubDemo activeView={view} hideHeader />}
       agentHubCount={5}
       catalogImport={<ImportDemo />}

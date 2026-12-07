@@ -21,6 +21,7 @@ import {
   type LucideIcon,
 } from "lucide-react"
 
+import { ModelSettings } from "./model-settings"
 import { cn } from "@/registry/lib/utils"
 import { Badge } from "@/registry/ui/badge"
 import { Button } from "@/registry/ui/button"
@@ -66,6 +67,7 @@ const NAV_GROUPS: Array<{
   {
     label: "单一数据仓",
     items: [
+      { id: "models", label: "模型与解析配置", icon: SparklesIcon },
       { id: "storage", label: "数据目录与环境", icon: DatabaseIcon },
       { id: "agents", label: "智能体与预设", icon: BotIcon },
     ],
@@ -76,6 +78,7 @@ const PAGE_TITLES: Record<ResearchSettingsTab, string> = {
   profile: "研究者画像与 AI 贡献档案",
   general: "学术严谨度与证据纪律",
   appearance: "工作台外观与排版密度",
+  models: "模型与解析配置",
   storage: "单一数据仓与环境健康度",
   agents: "智能体预设清单",
 }
@@ -745,6 +748,7 @@ function AiProfileSection({
 }
 
 function ResearchSettings({
+  modelSettings,
   skin,
   colorMode,
   density,
@@ -796,7 +800,7 @@ function ResearchSettings({
 
   React.useEffect(() => {
     setTab(initialTab)
-  }, [initialTab])
+  }, [initialTab, open])
 
   React.useEffect(() => {
     return () => {
@@ -1100,6 +1104,7 @@ function ResearchSettings({
             </div>
           ) : null}
 
+          {tab === "models" && <ModelSettings data={modelSettings}/>}
           {tab === "storage" ? (
             <div className="flex flex-col gap-4">
               <div className="flex flex-col gap-2">

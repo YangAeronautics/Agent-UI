@@ -3,6 +3,11 @@
 @import "shadcn/tailwind.css";
 @import "katex/dist/katex.min.css";
 
+/* Host-provided geometry, inherited by the embedded workbench. */
+:where(:root) {
+  --dsh-windows-titlebar-height: 36px;
+}
+
 @custom-variant dark (&:is(.dark *));
 
 /* ============================================================================

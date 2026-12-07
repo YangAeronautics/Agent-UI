@@ -1,3 +1,4 @@
+import type { IngestSnapshot, LibraryData, LibraryView, ModelSettingsData } from "./library-contract"
 import type { ReactNode } from "react"
 
 /** 科研工作台的数据模型。字段说明见 Werden-Science 的 research-workbench-contract。 */
@@ -18,6 +19,7 @@ export type ResearchSettingsTab =
   | "profile"
   | "general"
   | "appearance"
+  | "models"
   | "storage"
   | "agents"
 
@@ -273,6 +275,7 @@ export interface ResearchGraphNode {
 export type ResearchSidebarMode = "host" | "standalone"
 
 export interface ResearchSidebarProps {
+  ingest?: IngestSnapshot | undefined
   collapsed: boolean
   topics: ResearchTopic[]
   activeTopicId?: string
@@ -445,6 +448,7 @@ export interface ResearchOnboardingProps {
 }
 
 export interface ResearchSettingsProps {
+  modelSettings?: ModelSettingsData | undefined
   skin: ResearchSkin
   colorMode: ResearchColorMode
   density: ResearchDensity
@@ -553,12 +557,14 @@ export interface ResearchDetailProps {
 }
 
 export interface ResearchLibraryProps {
+  libraryData?: LibraryData | undefined
+  onModels?: () => void
   materials: ResearchMaterial[]
   papers?: ResearchPaper[]
   retrieval: ResearchRetrieval
   /** 受控子视图；由工作台统一抬升至顶部居中胶囊时传入。 */
-  view?: "materials" | "papers"
-  onViewChange?: (view: "materials" | "papers") => void
+  view?: LibraryView
+  onViewChange?: (view: LibraryView) => void
   /** 为 true 时隐藏内部重复的模式胶囊与详情展开键，只保留统一 h-11 筛选工具条。 */
   hideViewSwitch?: boolean
   detailOpen?: boolean
@@ -597,6 +603,8 @@ export interface ResearchSkillHubProps {
 }
 
 export interface ResearchWorkbenchProps {
+  libraryData?: LibraryData
+  modelSettings?: ModelSettingsData
   className?: string
   userName?: string
   userRole?: string

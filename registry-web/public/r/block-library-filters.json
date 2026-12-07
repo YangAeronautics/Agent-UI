@@ -1,0 +1,18 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "block-library-filters",
+  "title": "block-library-filters",
+  "dependencies": [],
+  "registryDependencies": [
+    "block-library-contract"
+  ],
+  "files": [
+    {
+      "path": "registry/blocks/agent-ui/research-workbench/library-filters.ts",
+      "content": "import type { SentenceItem } from \"./library-contract\"\n\nexport function filterSentences(\n  items: SentenceItem[],\n  section: string,\n  intent: string,\n  query: string,\n) {\n  const needle = query.trim().toLowerCase()\n  return items.filter(\n    (item) =>\n      (!section || item.section === section) &&\n      (!intent || item.intent === intent) &&\n      `${item.text} ${item.source}`.toLowerCase().includes(needle),\n  )\n}\n",
+      "type": "registry:block",
+      "target": "components/blocks/agent-ui/research-workbench/library-filters.ts"
+    }
+  ],
+  "type": "registry:block"
+}

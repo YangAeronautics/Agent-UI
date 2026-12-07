@@ -62,6 +62,7 @@ function isChatScreen(screen: ResearchScreen): boolean {
 }
 
 function ResearchSidebar({
+  ingest,
   collapsed,
   screen,
   userName,
@@ -175,7 +176,7 @@ function ResearchSidebar({
               <li key={entry.screen} className="list-none">
                 <button
                   type="button"
-                  aria-label={entry.label}
+                  aria-label={entry.screen === "library" && ingest?.running ? `${entry.label}，已完成 ${ingest.done}/${ingest.total}` : entry.label}
                   aria-current={active ? "page" : undefined}
                   title={entry.label}
                   data-slot="research-sidebar-item"
@@ -201,7 +202,7 @@ function ResearchSidebar({
                     <Icon className="size-4" />
                   </span>
                   <span className="truncate">{entry.label}</span>
-                  {active ? (
+                  {entry.screen === "library" && ingest?.running ? <span data-slot="ingest-nav-indicator" className="ml-auto flex items-center gap-1 text-xs tabular-nums"><span aria-hidden className="size-3 rounded-full border border-primary border-r-transparent motion-safe:animate-spin"/>{ingest.done}/{ingest.total}</span> : active ? (
                     <span
                       aria-hidden
                       className="ml-auto size-1.5 shrink-0 rounded-full bg-primary/80"

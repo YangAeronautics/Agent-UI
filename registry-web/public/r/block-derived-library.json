@@ -1,0 +1,21 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "block-derived-library",
+  "title": "block-derived-library",
+  "dependencies": [],
+  "registryDependencies": [
+    "block-library-contract",
+    "block-library-filters",
+    "button",
+    "empty"
+  ],
+  "files": [
+    {
+      "path": "registry/blocks/agent-ui/research-workbench/derived-library.tsx",
+      "content": "\"use client\"\n\nimport { Button } from \"@/registry/ui/button\"\nimport { Empty, EmptyTitle } from \"@/registry/ui/empty\"\nimport type { LibraryData } from \"./library-contract\"\nimport { filterSentences } from \"./library-filters\"\n\nexport function DerivedLibrary({\n  data,\n  view,\n  query,\n  section,\n  intent,\n}: {\n  data: LibraryData\n  view: \"sentences\" | \"experiments\"\n  query: string\n  section: string\n  intent: string\n}) {\n  if (view === \"sentences\") {\n    const items = filterSentences(\n      data.sentences ?? [],\n      section,\n      intent,\n      data.onSearch ? \"\" : query,\n    )\n    if (!items.length)\n      return (\n        <Empty>\n          <EmptyTitle>没有匹配的原句</EmptyTitle>\n        </Empty>\n      )\n    return (\n      <div\n        data-slot=\"sentence-library\"\n        className=\"grid gap-3 @2xl/library:grid-cols-2\"\n      >\n        {items.map((item) => (\n          <article\n            key={item.id}\n            className=\"min-w-0 space-y-2 rounded-xl border bg-card p-4 text-card-foreground\"\n          >\n            <p className=\"text-xs text-muted-foreground\">\n              {[item.section, item.intent].filter(Boolean).join(\" · \")}\n            </p>\n            <blockquote\n              className=\"line-clamp-5 break-words text-sm/relaxed\"\n              title={item.text}\n            >\n              {item.text}\n            </blockquote>\n            <p\n              className=\"truncate text-xs text-muted-foreground\"\n              title={item.source}\n            >\n              {item.source}\n            </p>\n            <div className=\"flex flex-wrap gap-2\">\n              <Button\n                size=\"xs\"\n                variant=\"outline\"\n                disabled={!data.onOpenSentence}\n                onClick={() => data.onOpenSentence?.(item.id)}\n              >\n                定位原文\n              </Button>\n              <Button\n                size=\"xs\"\n                variant=\"ghost\"\n                disabled={!data.onUseSentence}\n                onClick={() => data.onUseSentence?.(item.id)}\n              >\n                送入写作\n              </Button>\n            </div>\n          </article>\n        ))}\n      </div>\n    )\n  }\n  const needle = query.trim().toLowerCase()\n  const metrics = (data.experiments ?? []).filter(\n    (m) =>\n      data.onSearch ||\n      `${m.title} ${m.value} ${m.source}`.toLowerCase().includes(needle),\n  )\n  if (!metrics.length)\n    return (\n      <Empty>\n        <EmptyTitle>没有匹配的实验指标</EmptyTitle>\n      </Empty>\n    )\n  return (\n    <div\n      data-slot=\"experiment-library\"\n      className=\"grid gap-3 @2xl/library:grid-cols-2\"\n    >\n      {metrics.map((m) => (\n        <article\n          key={m.id}\n          className=\"min-w-0 space-y-1 rounded-xl border bg-card p-4\"\n        >\n          <h3 className=\"truncate text-sm font-medium\" title={m.title}>\n            {m.title}\n          </h3>\n          <p className=\"break-words text-lg tabular-nums\">{m.value}</p>\n          <p\n            className=\"truncate text-xs text-muted-foreground\"\n            title={m.source}\n          >\n            {m.source}\n          </p>\n          <Button\n            size=\"xs\"\n            variant=\"ghost\"\n            disabled={!data.onOpenExperiment}\n            onClick={() => data.onOpenExperiment?.(m.id)}\n          >\n            查看出处\n          </Button>\n        </article>\n      ))}\n    </div>\n  )\n}\n",
+      "type": "registry:block",
+      "target": "components/blocks/agent-ui/research-workbench/derived-library.tsx"
+    }
+  ],
+  "type": "registry:block"
+}

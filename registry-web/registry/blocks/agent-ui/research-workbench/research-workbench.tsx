@@ -40,6 +40,7 @@ import { ResearchDetail } from "./research-detail"
 import { ResearchDock } from "./research-dock"
 import { ResearchDossier } from "./research-dossier"
 import { ResearchHome } from "./research-home"
+import { libraryViews, type LibraryView } from "./library-contract"
 import { ResearchLibrary } from "./research-library"
 import { ResearchOnboarding } from "./research-onboarding"
 import { ResearchSettings } from "./research-settings"
@@ -238,7 +239,7 @@ export function ResearchWorkbench({
   storageRoot,
   researcherProfile,
   onSaveResearcherProfile,
-  dossierMetrics,
+  dossierMetrics, libraryData, modelSettings,
 }: ResearchWorkbenchProps) {
   const defaultAgentId = agents.find((agent) => agent.kind === "auto")?.id ?? agents[0]?.id ?? ""
   const [screen, setScreenState] = useHeld(screenProp, "home" as ResearchScreen)
@@ -255,7 +256,7 @@ export function ResearchWorkbench({
   const [density, setDensityState] = useHeld(densityProp, "default" as const)
   const [selectedModuleId, setSelectedModuleId] = React.useState<string | undefined>(undefined)
   const [agentHubView, setAgentHubViewState] = useHeld(agentHubViewProp, "team" as const)
-  const [libraryView, setLibraryView] = React.useState<"materials" | "papers">("materials")
+  const [libraryView, setLibraryView] = React.useState<LibraryView>("papers")
   const [skillView, setSkillView] = React.useState<"catalog" | "import">("catalog")
   const [navOpen, setNavOpen] = React.useState(false)
   const [dockOpen, setDockOpen] = React.useState(false)
@@ -478,6 +479,7 @@ export function ResearchWorkbench({
 
   const sidebar = (
     <ResearchSidebar
+      ingest={libraryData?.ingest}
       collapsed={sidebarCollapsed && !narrow}
       topics={topics}
       {...(topicId !== undefined ? { activeTopicId: topicId } : {})}
@@ -561,6 +563,8 @@ export function ResearchWorkbench({
       case "library":
         return (
           <ResearchLibrary
+            libraryData={libraryData}
+            onModels={() => openSettingsModal("models")}
             materials={materials}
             papers={papers}
             retrieval={retrieval}
@@ -629,7 +633,7 @@ export function ResearchWorkbench({
         )
       case "settings":
         return (
-          <ResearchSettings
+          <ResearchSettings modelSettings={modelSettings}
             embedded
             initialTab="general"
             skin={skin}
@@ -656,7 +660,7 @@ export function ResearchWorkbench({
         )
       case "profile":
         return (
-          <ResearchSettings
+          <ResearchSettings modelSettings={modelSettings}
             embedded
             initialTab="profile"
             skin={skin}
@@ -764,13 +768,10 @@ export function ResearchWorkbench({
     }
     if (screen === "library") {
       return {
-        options: [
-          { id: "materials", label: "素材瀑布流" },
-          { id: "papers", label: "论文库" },
-        ],
+        options: [...libraryViews],
         activeId: libraryView,
-        label: "切换素材瀑布流与论文库",
-        onChange: (id: string) => setLibraryView(id as "materials" | "papers"),
+        label: "切换素材库视图",
+        onChange: (id: string) => setLibraryView(id as LibraryView),
       }
     }
     if (screen === "skills" && catalogImport !== undefined) {
@@ -938,7 +939,7 @@ export function ResearchWorkbench({
   )
 
   const settingsModal = (
-    <ResearchSettings
+    <ResearchSettings modelSettings={modelSettings}
       open={settingsOpen}
       onOpenChange={setSettingsOpen}
       initialTab={settingsTab}

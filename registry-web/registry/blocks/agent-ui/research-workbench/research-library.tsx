@@ -9,6 +9,10 @@ import {
   UploadIcon,
 } from "lucide-react"
 
+import { libraryViews, type LibraryView } from "./library-contract"
+import { DerivedLibrary } from "./derived-library"
+import { IngestBanner } from "./ingest-queue"
+import { Skeleton } from "@/registry/ui/skeleton"
 import { cn } from "@/registry/lib/utils"
 import { Button } from "@/registry/ui/button"
 import {
@@ -262,6 +266,7 @@ function MaterialPreview({
 export function ResearchLibrary({
   materials,
   papers = [],
+  libraryData = {}, onModels,
   retrieval,
   view: controlledView,
   onViewChange,
@@ -275,17 +280,24 @@ export function ResearchLibrary({
   onImport,
   className,
 }: ResearchLibraryProps) {
-  const [internalView, setInternalView] = React.useState<"materials" | "papers">("materials")
+  const [internalView, setInternalView] = React.useState<LibraryView>("papers")
   const view = controlledView ?? internalView
-  const setView = (next: "materials" | "papers") => {
+  const setView = (next: LibraryView) => {
     if (controlledView === undefined) setInternalView(next)
     onViewChange?.(next)
   }
-  const [query, setQuery] = React.useState("")
+  const [queries, setQueries] = React.useState<Partial<Record<LibraryView, string>>>({})
+  const query = queries[view] ?? ""
+  const setQuery = (value: string) => {
+    setQueries(previous => ({ ...previous, [view]: value }))
+    libraryData.onSearch?.(view, value)
+  }
+  const [section, setSection] = React.useState("")
+  const [intent, setIntent] = React.useState("")
   const [filter, setFilter] = React.useState<MaterialFilter>("all")
   const [paperFilter, setPaperFilter] = React.useState<"all" | ResearchPaperStage>("all")
 
-  const needle = query.trim().toLowerCase()
+  const needle = libraryData.onSearch ? "" : query.trim().toLowerCase()
   const shownMaterials = materials.filter(
     (material) =>
       (filter === "all" || material.kind === filter) &&
@@ -321,25 +333,20 @@ export function ResearchLibrary({
           <div className="flex justify-center">
             <div
               role="radiogroup"
-              aria-label="素材瀑布流或论文库"
+              aria-label="素材库视图"
               data-slot="research-library-switch"
               className="inline-flex h-8 items-center rounded-full border border-border/60 bg-muted/85 p-0.5"
             >
-              {(
-                [
-                  { key: "materials", label: "素材瀑布流" },
-                  { key: "papers", label: "论文库" },
-                ] as const
-              ).map((option) => (
+              {libraryViews.map((option) => (
                 <button
-                  key={option.key}
+                  key={option.id}
                   type="button"
                   role="radio"
-                  aria-checked={view === option.key}
-                  onClick={() => setView(option.key)}
+                  aria-checked={view === option.id}
+                  onClick={() => setView(option.id)}
                   className={cn(
                     "inline-flex h-7 cursor-pointer items-center rounded-full px-3.5 text-xs font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 motion-reduce:transition-none",
-                    view === option.key
+                    view === option.id
                       ? "bg-card text-card-foreground shadow-2xs"
                       : "text-muted-foreground hover:text-foreground"
                   )}
@@ -372,7 +379,7 @@ export function ResearchLibrary({
       ) : null}
 
       {/* 对齐 Accordee h-11 二级工具条：左为带计数 ToolbarTabs，右为紧凑搜索框与动作 */}
-      <div className="flex h-11 shrink-0 items-center justify-between gap-3 border-b border-border/60 px-3">
+      <div className="flex min-h-11 shrink-0 flex-wrap items-center justify-between gap-2 py-1 border-b border-border/60 px-3">
         {view === "materials" ? (
           <div
             role="tablist"
@@ -403,7 +410,7 @@ export function ResearchLibrary({
               )
             })}
           </div>
-        ) : (
+        ) : view === "papers" ? (
           <div
             role="tablist"
             aria-label="论文状态"
@@ -440,7 +447,7 @@ export function ResearchLibrary({
               )
             })}
           </div>
-        )}
+        ) : view === "sentences" ? <div className="flex min-w-0 flex-wrap gap-2">{([['section','章节',section,setSection],['intent','写作意图',intent,setIntent]] as const).map(([key,label,value,setValue]) => <select key={key} aria-label={label} className="max-w-full rounded-md border bg-background p-1 text-xs" value={value} onChange={e => setValue(e.target.value)}><option value="">全部{label}</option>{Array.from(new Set([value,...(libraryData.sentences ?? []).map(s => s[key])])).filter(Boolean).map(v => <option key={v} value={v}>{v}</option>)}</select>)}</div> : <span className="text-xs text-muted-foreground">实验指标</span>}
 
         <div className="flex shrink-0 items-center gap-2">
           <label
@@ -456,7 +463,7 @@ export function ResearchLibrary({
               placeholder={
                 view === "materials"
                   ? "检索图、表或方法…"
-                  : "按标题或作者找论文…"
+                  : view === "papers" ? "按标题或作者找论文…" : view === "sentences" ? "描述要找的原句…" : "检索实验指标…"
               }
               className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground"
             />
@@ -476,6 +483,8 @@ export function ResearchLibrary({
         </div>
       </div>
 
+      <IngestBanner data={libraryData} retrieval={retrieval} onModels={onModels}/>
+      {libraryData.feedback && <p role="status" className="px-3 py-1.5 text-xs text-foreground">{libraryData.feedback}</p>}
       {retrieval.degraded ? (
         <div
           role="status"
@@ -487,7 +496,7 @@ export function ResearchLibrary({
       ) : null}
 
       <div className="min-h-0 flex-1 overflow-y-auto p-5">
-        {view === "materials" ? (
+        {libraryData.renderView?.(view, query) ?? (libraryData.loading ? <div aria-label="正在加载素材" role="status"><Skeleton className="h-20 w-full"/></div> : view === "sentences" || view === "experiments" ? <DerivedLibrary data={libraryData} view={view} query={query} section={section} intent={intent}/> : view === "materials" ? (
           shownMaterials.length === 0 ? (
             <Empty>
               <EmptyHeader>
@@ -668,7 +677,7 @@ export function ResearchLibrary({
               </div>
             )}
           </div>
-        )}
+        ))}
       </div>
     </div>
   )
