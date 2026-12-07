@@ -2885,6 +2885,7 @@
         "block-research-types",
         "button",
         "graph-canvas",
+        "input",
         "utils"
       ],
       "files": [
@@ -3239,6 +3240,7 @@
         "lucide-react"
       ],
       "registryDependencies": [
+        "badge",
         "block-research-agent-row",
         "block-research-canvas-view",
         "block-research-capabilities",
@@ -3254,6 +3256,7 @@
         "block-research-skill-hub",
         "block-research-types",
         "button",
+        "markdown-view",
         "portal-container",
         "utils"
       ],

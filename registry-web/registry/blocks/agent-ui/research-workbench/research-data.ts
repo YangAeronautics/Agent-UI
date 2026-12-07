@@ -108,11 +108,17 @@ const experimentSessions = [
   },
 ]
 
+const SHARED_SURVEY_TOPICS = [
+  { id: "topic-aero", title: "临近空间乘波体前缘" },
+  { id: "topic-thermal", title: "热流试验数据复核" },
+]
+
 export const DEMO_TOPICS: ResearchTopic[] = [
   {
     id: "topic-aero",
     title: "临近空间乘波体前缘",
     summary: "钝化能不能兼顾热防护和升阻比。",
+    sessions: [...surveySessions, ...ideaSessions, ...experimentSessions],
     nodes: [
       {
         id: "node-survey",
@@ -120,8 +126,6 @@ export const DEMO_TOPICS: ResearchTopic[] = [
         title: "乘波体前缘文献调研",
         kind: "survey",
         state: "done",
-        sessionCount: surveySessions.length,
-        sessions: surveySessions,
       },
       {
         id: "node-idea",
@@ -129,8 +133,6 @@ export const DEMO_TOPICS: ResearchTopic[] = [
         title: "小半径钝化猜想",
         kind: "idea",
         state: "attention",
-        sessionCount: ideaSessions.length,
-        sessions: ideaSessions,
       },
       {
         id: "node-experiment",
@@ -138,10 +140,14 @@ export const DEMO_TOPICS: ResearchTopic[] = [
         title: "马赫 6 风洞对照",
         kind: "experiment",
         state: "running",
-        sessionCount: experimentSessions.length,
-        sessions: experimentSessions,
       },
     ],
+  },
+  {
+    id: "topic-thermal",
+    title: "热流试验数据复核",
+    summary: "比对测量重复性并整理阶段数据。",
+    nodes: [],
   },
   {
     id: "topic-empty",
@@ -155,7 +161,8 @@ export const DEMO_EDGES: ResearchEdge[] = [
   { id: "edge-derives", source: "node-survey", target: "node-idea", kind: "derives" },
   { id: "edge-evidences", source: "node-survey", target: "node-experiment", kind: "evidences" },
   { id: "edge-tests", source: "node-experiment", target: "node-idea", kind: "tests" },
-  { id: "edge-topic-inspires", source: "topic-aero", target: "topic-empty", kind: "inspires" },
+  { id: "edge-cross-inspires", source: "node-idea", target: "node-dataset", kind: "inspires" },
+  { id: "edge-topic-inspires", source: "topic-aero", target: "topic-thermal", kind: "inspires", label: "共享 1 项 · 启发 1 项", objectIds: ["node-survey", "node-idea", "node-dataset"] },
 ]
 
 export const DEMO_GRAPH_NODES: ResearchGraphNode[] = [
@@ -176,7 +183,7 @@ export const DEMO_GRAPH_NODES: ResearchGraphNode[] = [
     kind: "topic",
     state: "idle",
     sessionCount: 0,
-    x: 460,
+    x: 840,
     y: 80,
   },
   {
@@ -185,7 +192,8 @@ export const DEMO_GRAPH_NODES: ResearchGraphNode[] = [
     title: "乘波体前缘文献调研",
     kind: "survey",
     state: "done",
-    sessionCount: 1,
+    placementRevision: 0,
+    sharedTopics: SHARED_SURVEY_TOPICS,
     x: 80,
     y: 60,
   },
@@ -195,7 +203,7 @@ export const DEMO_GRAPH_NODES: ResearchGraphNode[] = [
     title: "小半径钝化猜想",
     kind: "idea",
     state: "attention",
-    sessionCount: 1,
+    placementRevision: 0,
     x: 320,
     y: 40,
   },
@@ -205,10 +213,15 @@ export const DEMO_GRAPH_NODES: ResearchGraphNode[] = [
     title: "马赫 6 风洞对照",
     kind: "experiment",
     state: "running",
-    sessionCount: 2,
+    placementRevision: 0,
     x: 200,
     y: 220,
   },
+  { id: "topic-thermal", topicId: "topic-thermal", title: "热流试验数据复核", kind: "topic", state: "idle", x: 480, y: 170 },
+  { id: "node-survey", topicId: "topic-thermal", title: "乘波体前缘文献调研", kind: "survey", state: "done", x: 260, y: 60, sharedTopics: SHARED_SURVEY_TOPICS, placementRevision: 0 },
+  { id: "node-dataset", topicId: "topic-thermal", title: "前缘温升重复试验数据", kind: "dataset", state: "done", x: 300, y: 220, placementRevision: 0, preview: { summary: "同一工况三次重复试验的温升记录。" } },
+  { id: "node-dataset", topicId: "topic-aero", title: "前缘温升重复试验数据", kind: "dataset", state: "done", x: 565, y: 220, ghost: { topicId: "topic-thermal", topicTitle: "热流试验数据复核" }, preview: { summary: "同一工况三次重复试验的温升记录。" } },
+  { id: "node-idea", topicId: "topic-thermal", title: "小半径钝化猜想", kind: "idea", state: "attention", x: 0, y: 210, ghost: { topicId: "topic-aero", topicTitle: "临近空间乘波体前缘" }, preview: { markdown: "先缩小局部钝化半径，再验证温升和测量重复性。" } },
 ]
 
 export const DEMO_QUICK_ACTIONS: ResearchQuickAction[] = [

@@ -25,13 +25,48 @@ export type ResearchSkin = "studio" | "caffeine" | "mono"
 export type ResearchColorMode = "light" | "dark"
 export type ResearchDensity = "compact" | "default" | "comfortable"
 export type ResearchAgentKind = "auto" | "specialist" | "custom"
-export type ResearchNodeKind =
-  | "survey"
-  | "idea"
-  | "experiment"
-  | "manuscript"
-  | "patent"
-  | "deck"
+export const RESEARCH_OBJECT_KINDS = [
+  "survey", "idea", "experiment", "dataset", "figure", "manuscript", "patent", "deck",
+] as const
+export type ResearchNodeKind = (typeof RESEARCH_OBJECT_KINDS)[number]
+
+export interface ResearchObjectReference {
+  objectId: string
+  kind: ResearchNodeKind
+  address: string
+  title: string
+}
+
+export interface ResearchObjectPreview {
+  markdown?: string
+  summary?: string
+}
+
+export interface ResearchGhostSource {
+  topicId: string
+  topicTitle: string
+}
+
+export interface ResearchPosition {
+  x: number
+  y: number
+}
+
+export interface ResearchCreateObjectInput {
+  kind: ResearchNodeKind
+  title: string
+  position: ResearchPosition
+}
+
+interface ResearchCanvasActions {
+  onCreateTopic?: () => void
+  onShareObject?: (topicId: string, objectId: string) => void | Promise<void>
+  onAskWithReference?: (topicId: string, reference: ResearchObjectReference) => void
+  onReadObjectPreview?: (reference: ResearchObjectReference) => Promise<ResearchObjectPreview>
+  onExportTopic?: (topicId: string) => void | Promise<void>
+  onMoveObject?: (topicId: string, objectId: string, position: ResearchPosition, expectedRevision: number) => void | Promise<void>
+  onCreateObject?: (topicId: string, input: ResearchCreateObjectInput) => void | Promise<void>
+}
 export type ResearchNodeState = "idle" | "running" | "attention" | "done" | "failed"
 export type ResearchEdgeKind =
   | "derives"
@@ -68,8 +103,6 @@ export interface ResearchNode {
   title: string
   kind: ResearchNodeKind
   state: ResearchNodeState
-  sessionCount: number
-  sessions: ResearchSession[]
 }
 
 export interface ResearchTopic {
@@ -77,6 +110,7 @@ export interface ResearchTopic {
   title: string
   summary: string
   nodes: ResearchNode[]
+  sessions?: ResearchSession[]
 }
 
 export interface ResearchEdge {
@@ -84,6 +118,11 @@ export interface ResearchEdge {
   source: string
   target: string
   kind: ResearchEdgeKind
+  label?: string
+  objectIds?: string[]
+  /** The displaying topic when an edge belongs to a specific topic projection. */
+  topicId?: string
+  crossTopic?: boolean
 }
 
 export interface ResearchQuickAction {
@@ -149,6 +188,9 @@ export interface ResearchDetailTab {
   address?: string
   sourceLabel?: string
   version?: number
+  /** 外部投影用独立只读页签，避免调用可编辑的宿主详情渲染器。 */
+  ghost?: ResearchGhostSource
+  previewTopicId?: string
   /** Original report source; takes precedence over legacy plain paragraphs. */
   markdown?: string
   paragraphs?: string[]
@@ -261,7 +303,12 @@ export interface ResearchGraphNode {
   title: string
   kind: ResearchNodeKind | "topic"
   state: ResearchNodeState
-  sessionCount: number
+  /** Legacy count, only displayed on topic containers. */
+  sessionCount?: number
+  ghost?: ResearchGhostSource
+  sharedTopics?: { id: string; title: string }[]
+  placementRevision?: number
+  preview?: ResearchObjectPreview
   x: number
   y: number
 }
@@ -485,16 +532,16 @@ export interface ResearchDossierProps {
   topics: ResearchTopic[]
 }
 
-export interface ResearchCanvasViewProps {
+export interface ResearchCanvasViewProps extends ResearchCanvasActions {
   topics: ResearchTopic[]
   edges: ResearchEdge[]
   graphNodes: ResearchGraphNode[]
   scope: "global" | "topic"
   activeTopicId?: string
   onScopeChange: (scope: "global" | "topic") => void
-  onOpenNode: (nodeId: string) => void
-  /** 总览里点课题节点：进入该课题的单课题画布。 */
-  onEnterTopic?: (topicId: string) => void
+  onOpenNode: (node: ResearchGraphNode) => void
+  onEnterTopic?: (topicId: string, focusObjectId?: string) => void
+  focusObject?: { topicId: string; objectId: string }
   onStartConversation: () => void
   className?: string
 }
@@ -538,6 +585,8 @@ export interface ResearchDetailProps {
   onWidthChange: (width: number) => void
   /** 页签条末端的 `+`：打开或聚焦「开始」页签。 */
   onOpenGuide: () => void
+  renderActiveHeader?: (tab: ResearchDetailTab) => ReactNode
+  renderGhostPreview?: (tab: ResearchDetailTab) => ReactNode
   /** 在 `replaceTabId` 的位置打开某个种类。 */
   onPickGuide: (guide: ResearchDetailGuide, replaceTabId: string | undefined) => void
   /** 正文里的出处、文件等链接。 */
@@ -596,7 +645,7 @@ export interface ResearchSkillHubProps {
   className?: string
 }
 
-export interface ResearchWorkbenchProps {
+export interface ResearchWorkbenchProps extends ResearchCanvasActions {
   className?: string
   userName?: string
   userRole?: string

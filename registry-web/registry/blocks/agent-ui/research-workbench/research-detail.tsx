@@ -579,6 +579,8 @@ export function ResearchDetail({
   onPickGuide,
   onOpenAddress,
   renderBody,
+  renderActiveHeader,
+  renderGhostPreview,
   workspaceEntries = [],
   workspaceDegraded,
   topics = [],
@@ -687,6 +689,7 @@ export function ResearchDetail({
         />
       )
     }
+    if (tab.ghost) return renderGhostPreview?.(tab) ?? <ReadingBody tab={tab} onOpenAddress={undefined} />
     if (
       tab.kind === "survey" ||
       tab.kind === "paper" ||
@@ -838,6 +841,7 @@ export function ResearchDetail({
         className="flex min-h-0 flex-1 flex-col overflow-y-auto"
       >
         <React.Fragment key={activeTab?.id ?? "guide"}>
+          {activeTab ? renderActiveHeader?.(activeTab) : null}
           {renderActive(activeTab)}
         </React.Fragment>
       </div>

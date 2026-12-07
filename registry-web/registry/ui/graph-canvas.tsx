@@ -2,6 +2,8 @@
 
 import * as React from "react"
 import {
+  ChartNoAxesCombinedIcon,
+  DatabaseIcon,
   FileSearchIcon,
   FlaskConicalIcon,
   FolderKanbanIcon,
@@ -29,6 +31,8 @@ type GraphCanvasNodeKind =
   | "survey"
   | "idea"
   | "experiment"
+  | "dataset"
+  | "figure"
   | "manuscript"
   | "patent"
   | "deck"
@@ -53,7 +57,10 @@ interface GraphCanvasNode {
   title: string
   kind: GraphCanvasNodeKind
   state: GraphCanvasNodeState
-  sessionCount: number
+  sessionCount?: number
+  ghost?: { topicTitle: string }
+  sharedTopics?: { id: string; title: string }[]
+  placementRevision?: number
   x: number
   y: number
 }
@@ -62,6 +69,9 @@ interface GraphCanvasEdge {
   id: string
   source: string
   target: string
+  label?: string
+  objectIds?: string[]
+  crossTopic?: boolean
   kind: GraphCanvasEdgeKind
 }
 
@@ -70,6 +80,11 @@ interface GraphCanvasProps {
   edges: GraphCanvasEdge[]
   scope: "global" | "topic"
   selectedId?: string
+  focusId?: string
+  highlightedIds?: readonly string[]
+  selectedEdgeId?: string
+  onEdgeSelect?: (id: string) => void
+  onMove?: (id: string, position: Point, expectedRevision: number) => void
   /** 单击：选中。 */
   onSelect?: (id: string) => void
   /** 单击与回车：打开详情。 */
@@ -96,7 +111,10 @@ interface EdgeGeometry {
   id: string
   kind: GraphCanvasEdgeKind
   path: string
-  label: Point
+  labelPoint: Point
+  label?: string
+  external: boolean
+  aggregate: boolean
 }
 
 const NODE_WIDTH = 224
@@ -122,6 +140,10 @@ function nodeKindLabel(kind: GraphCanvasNodeKind): string {
       return "想法"
     case "experiment":
       return "实验"
+    case "dataset":
+      return "数据集"
+    case "figure":
+      return "图表"
     case "manuscript":
       return "论文"
     case "patent":
@@ -145,6 +167,10 @@ function nodeKindIcon(kind: GraphCanvasNodeKind): LucideIcon {
       return LightbulbIcon
     case "experiment":
       return FlaskConicalIcon
+    case "dataset":
+      return DatabaseIcon
+    case "figure":
+      return ChartNoAxesCombinedIcon
     case "manuscript":
       return PenLineIcon
     case "patent":
@@ -169,6 +195,10 @@ function nodeKindBar(kind: GraphCanvasNodeKind): string {
       return "bg-chart-2"
     case "experiment":
       return "bg-chart-3"
+    case "dataset":
+      return "bg-chart-1"
+    case "figure":
+      return "bg-chart-2"
     case "manuscript":
       return "bg-chart-4"
     case "patent":
@@ -314,8 +344,11 @@ function buildEdgeGeometry(
       result.push({
         id: edge.id,
         kind: edge.kind,
+        ...(edge.label !== undefined ? { label: edge.label } : {}),
+        external: Boolean(edge.crossTopic || source.ghost || target.ghost),
+        aggregate: source.kind === "topic" && target.kind === "topic" && edge.objectIds !== undefined,
         path: `M ${start.x} ${start.y} Q ${control.x} ${control.y} ${end.x} ${end.y}`,
-        label: {
+        labelPoint: {
           x: 0.25 * start.x + 0.5 * control.x + 0.25 * end.x,
           y: 0.25 * start.y + 0.5 * control.y + 0.25 * end.y,
         },
@@ -331,6 +364,11 @@ function GraphCanvas({
   edges,
   scope,
   selectedId,
+  focusId,
+  highlightedIds,
+  selectedEdgeId,
+  onEdgeSelect,
+  onMove,
   onSelect,
   onOpen,
   onDrill,
@@ -349,10 +387,25 @@ function GraphCanvas({
     originY: number
   } | null>(null)
   const [zoomPercent, setZoomPercent] = React.useState(100)
+  const nodeDrag = React.useRef<{
+    id: string
+    pointerId: number
+    revision: number
+    origin: Point
+    start: Point
+    scale: number
+    moved: boolean
+  } | null>(null)
+  const suppressNodeClick = React.useRef<string | null>(null)
+  const [movingNode, setMovingNode] = React.useState<(Point & { id: string }) | null>(null)
+  const nodeButtons = React.useRef(new Map<string, HTMLButtonElement>())
+  const drawnNodes = React.useMemo(() => movingNode
+    ? nodes.map((node) => node.id === movingNode.id ? { ...node, x: movingNode.x, y: movingNode.y } : node)
+    : nodes, [movingNode, nodes])
 
   const geometry = React.useMemo(
-    () => buildEdgeGeometry(nodes, edges),
-    [nodes, edges]
+    () => buildEdgeGeometry(drawnNodes, edges),
+    [drawnNodes, edges]
   )
   const signature = nodes.map((node) => `${node.id}:${node.x}:${node.y}`).join("|")
 
@@ -421,9 +474,18 @@ function GraphCanvas({
   )
 
   React.useLayoutEffect(() => {
-    fit(false)
-    // Re-fit only when the node set or its positions change, not on every render.
-  }, [viewport, signature])
+    if (!viewport) return
+    const focusNode = nodes.find((node) => node.id === focusId)
+    if (!focusNode) {
+      fit(false)
+      return
+    }
+    const { width, height } = viewport.getBoundingClientRect()
+    const k = clamp(Math.min(width / (NODE_WIDTH + 32), height / (NODE_HEIGHT + 32), 1), MIN_SCALE, 1)
+    applyView({ x: width / 2 - focusNode.x * k, y: height / 2 - focusNode.y * k, k }, false)
+    nodeButtons.current.get(focusNode.id)?.focus({ preventScroll: true })
+    // React to placement changes or explicit focus requests, not data refreshes.
+  }, [viewport, signature, focusId])
 
   React.useEffect(() => {
     if (!viewport) return
@@ -482,6 +544,29 @@ function GraphCanvas({
     if (event.currentTarget.hasPointerCapture(event.pointerId)) {
       event.currentTarget.releasePointerCapture(event.pointerId)
     }
+  }
+
+  function handleNodeDrag(event: React.PointerEvent<HTMLButtonElement>) {
+    const drag = nodeDrag.current
+    if (!drag || drag.pointerId !== event.pointerId) return
+    const dx = event.clientX - drag.start.x
+    const dy = event.clientY - drag.start.y
+    if (!drag.moved && Math.hypot(dx, dy) < 5) return
+    drag.moved = true
+    setMovingNode({ id: drag.id, x: drag.origin.x + dx / drag.scale, y: drag.origin.y + dy / drag.scale })
+  }
+
+  function finishNodeDrag(event: React.PointerEvent<HTMLButtonElement>, commit: boolean) {
+    const drag = nodeDrag.current
+    if (!drag || drag.pointerId !== event.pointerId) return
+    nodeDrag.current = null
+    setMovingNode(null)
+    if (!commit || !drag.moved) return
+    suppressNodeClick.current = drag.id
+    onMove?.(drag.id, {
+      x: drag.origin.x + (event.clientX - drag.start.x) / drag.scale,
+      y: drag.origin.y + (event.clientY - drag.start.y) / drag.scale,
+    }, drag.revision)
   }
 
   if (nodes.length === 0) {
@@ -564,15 +649,16 @@ function GraphCanvas({
                   d={edge.path}
                   fill="none"
                   strokeWidth={1.5}
-                  markerEnd={`url(#${markerId})`}
+                  markerEnd={edge.aggregate ? undefined : `url(#${markerId})`}
                   className={cn(
                     "pointer-events-none stroke-muted-foreground/70",
-                    edgeKindDash(edge.kind)
+                    edge.external ? "[stroke-dasharray:6_4]" : edgeKindDash(edge.kind),
+                    edge.id === selectedEdgeId && "stroke-primary"
                   )}
                 />
-                <text
-                  x={edge.label.x}
-                  y={edge.label.y}
+                {(edge.label === undefined || !onEdgeSelect) ? <text
+                  x={edge.labelPoint.x}
+                  y={edge.labelPoint.y}
                   textAnchor="middle"
                   dominantBaseline="central"
                   paintOrder="stroke"
@@ -580,23 +666,49 @@ function GraphCanvas({
                   strokeLinejoin="round"
                   className="pointer-events-none fill-muted-foreground stroke-background text-xs"
                 >
-                  {edgeKindLabel(edge.kind)}
-                </text>
+                  {edge.label ?? edgeKindLabel(edge.kind)}
+                </text> : null}
               </g>
             ))}
           </svg>
-          {nodes.map((node) => {
+          {onEdgeSelect ? geometry.filter((edge) => edge.label !== undefined).map((edge) => (
+            <button
+              key={edge.id}
+              type="button"
+              data-slot="graph-canvas-edge"
+              aria-pressed={edge.id === selectedEdgeId}
+              style={{ left: edge.labelPoint.x, top: edge.labelPoint.y }}
+              className="absolute z-10 -translate-x-1/2 -translate-y-1/2 cursor-pointer whitespace-nowrap rounded-md border bg-background px-2 py-0.5 text-xs text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-pressed:border-primary aria-pressed:text-primary"
+              onClick={() => onEdgeSelect(edge.id)}
+            >
+              {edge.label}
+            </button>
+          )) : null}
+          {drawnNodes.map((node) => {
             const selected = node.id === selectedId
+            const highlighted = highlightedIds?.includes(node.id) ?? false
+            const shared = node.sharedTopics && node.sharedTopics.length > 1 ? node.sharedTopics : undefined
+            const draggable = !!onMove && !node.ghost && node.kind !== "topic" && node.placementRevision !== undefined
             const KindIcon = nodeKindIcon(node.kind)
             return (
               <button
                 key={node.id}
                 type="button"
+                ref={(element) => {
+                  if (element) nodeButtons.current.set(node.id, element)
+                  else nodeButtons.current.delete(node.id)
+                }}
                 data-slot="graph-canvas-node"
+                data-ghost={node.ghost ? "true" : undefined}
+                data-highlighted={highlighted ? "true" : undefined}
                 data-kind={node.kind}
                 data-state={node.state}
                 aria-pressed={selected}
-                aria-label={`${node.title}，${nodeKindLabel(node.kind)}，${nodeStateLabel(node.state)}，${node.sessionCount} 个会话`}
+                aria-label={[node.title, nodeKindLabel(node.kind), nodeStateLabel(node.state),
+                  node.ghost ? `来自：${node.ghost.topicTitle}，只读预览` : undefined,
+                  shared ? `共享 ×${shared.length}：${shared.map((topic) => topic.title).join("、")}` : undefined,
+                  node.kind === "topic" && node.sessionCount !== undefined ? `${node.sessionCount} 个会话` : undefined,
+                ].filter(Boolean).join("，")}
                 style={{
                   left: node.x - NODE_WIDTH / 2,
                   top: node.y - NODE_HEIGHT / 2,
@@ -605,9 +717,30 @@ function GraphCanvas({
                 }}
                 className={cn(
                   "absolute flex cursor-pointer flex-col justify-between gap-1 overflow-hidden rounded-lg border bg-card py-3 pr-3 pl-4 text-left text-card-foreground shadow-xs transition-colors outline-none hover:bg-accent focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50",
-                  selected && "border-ring ring-[3px] ring-ring/30"
+                  node.ghost && "border-dashed bg-card/65",
+                  draggable && "active:cursor-grabbing",
+                  (selected || highlighted) && "border-ring ring-[3px] ring-ring/30"
                 )}
-                onClick={() => {
+                onPointerDown={(event) => {
+                  suppressNodeClick.current = null
+                  if (!draggable || node.placementRevision === undefined || event.button !== 0 || !event.isPrimary) return
+                  event.currentTarget.setPointerCapture(event.pointerId)
+                  nodeDrag.current = {
+                    id: node.id, pointerId: event.pointerId, revision: node.placementRevision,
+                    origin: { x: node.x, y: node.y }, start: { x: event.clientX, y: event.clientY },
+                    scale: viewRef.current.k, moved: false,
+                  }
+                }}
+                onPointerMove={handleNodeDrag}
+                onPointerUp={(event) => finishNodeDrag(event, true)}
+                onPointerCancel={(event) => finishNodeDrag(event, false)}
+                onLostPointerCapture={(event) => finishNodeDrag(event, false)}
+                onClick={(event) => {
+                  if (suppressNodeClick.current === node.id) {
+                    suppressNodeClick.current = null
+                    return
+                  }
+                  if (event.detail > 1 && onDrill) return
                   onSelect?.(node.id)
                   onOpen?.(node.id)
                 }}
@@ -616,7 +749,8 @@ function GraphCanvas({
                   if (event.key !== "Enter") return
                   event.preventDefault()
                   onSelect?.(node.id)
-                  onOpen?.(node.id)
+                  if (event.shiftKey && onDrill) onDrill(node.id)
+                  else onOpen?.(node.id)
                 }}
               >
                 <span
@@ -624,9 +758,21 @@ function GraphCanvas({
                   data-slot="graph-canvas-node-bar"
                   className={cn("absolute inset-y-0 left-0 w-1", nodeKindBar(node.kind))}
                 />
-                <span className="line-clamp-2 text-sm leading-snug font-medium">
-                  {node.title}
+                <span className="flex w-full min-w-0 items-start gap-1.5">
+                  <span className={cn("min-w-0 flex-1 text-sm leading-snug font-medium", node.ghost ? "truncate" : "line-clamp-2")}>
+                    {node.title}
+                  </span>
+                  {shared ? (
+                    <span title={shared.map((topic) => topic.title).join("、")} className="shrink-0 rounded-md bg-secondary px-1.5 text-xs text-secondary-foreground tabular-nums">
+                      共享 ×{shared.length}
+                    </span>
+                  ) : null}
                 </span>
+                {node.ghost ? (
+                  <span className="max-w-full truncate rounded-full bg-muted px-1.5 text-xs text-muted-foreground" title={node.ghost.topicTitle}>
+                    来自：{node.ghost.topicTitle}
+                  </span>
+                ) : null}
                 <span className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
                   <KindIcon aria-hidden="true" className="size-3.5 shrink-0" />
                   <span className="shrink-0">{nodeKindLabel(node.kind)}</span>
@@ -643,9 +789,9 @@ function GraphCanvas({
                     />
                     <span className="truncate">{nodeStateLabel(node.state)}</span>
                   </span>
-                  <span className="ml-auto shrink-0 tabular-nums">
-                    {node.sessionCount} 会话
-                  </span>
+                  {node.kind === "topic" && node.sessionCount !== undefined ? (
+                    <span className="ml-auto shrink-0 tabular-nums">{node.sessionCount} 会话</span>
+                  ) : null}
                 </span>
               </button>
             )

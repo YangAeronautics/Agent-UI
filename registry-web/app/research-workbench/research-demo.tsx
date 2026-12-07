@@ -350,6 +350,7 @@ export function ResearchWorkbenchDemo({ className }: { className?: string }) {
   )
   const [topics, setTopics] = React.useState<ResearchTopic[]>(DEMO_TOPICS)
   const [graphNodes, setGraphNodes] = React.useState<ResearchGraphNode[]>(DEMO_GRAPH_NODES)
+  const createdObjectSequence = React.useRef(0)
   const [activeTopicId, setActiveTopicId] = React.useState<string | undefined>(undefined)
   const [tabs, setTabs] = React.useState<ResearchDetailTab[]>([])
   const [activeTabId, setActiveTabId] = React.useState<string | undefined>(undefined)
@@ -619,6 +620,48 @@ export function ResearchWorkbenchDemo({ className }: { className?: string }) {
       threadActivityKey={activeMessages.length}
       onNewSession={handleNewSession}
       onCreateTopic={handleCreateTopic}
+      onAskWithReference={(_topicId, reference) => setDraft(`@${reference.address} `)}
+      onShareObject={(targetTopicId, objectId) => {
+        setGraphNodes((current) => {
+          const external = current.find((node) => node.id === objectId && node.topicId === targetTopicId && node.ghost)
+          const source = external?.ghost && current.find((node) => node.id === objectId && node.topicId === external.ghost?.topicId && !node.ghost)
+          if (!external || !source) return current
+          const sharedTopics = topics.filter((topic) => topic.id === targetTopicId || current.some((node) => node.id === objectId && node.topicId === topic.id && !node.ghost))
+            .map(({ id, title }) => ({ id, title }))
+          return current.map((node) => {
+            if (node === external) {
+              const placement = { ...node }
+              delete placement.ghost
+              return { ...placement, sharedTopics, placementRevision: 0 }
+            }
+            return node.id === objectId && !node.ghost ? { ...node, sharedTopics } : node
+          })
+        })
+      }}
+      onMoveObject={(targetTopicId, objectId, position, expectedRevision) => {
+        setGraphNodes((current) => current.map((node) => node.id === objectId && node.topicId === targetTopicId && node.placementRevision === expectedRevision
+          ? { ...node, ...position, placementRevision: expectedRevision + 1 }
+          : node))
+      }}
+      onCreateObject={(targetTopicId, input) => {
+        const id = `demo-object-${++createdObjectSequence.current}`
+        setGraphNodes((current) => [...current, {
+          id, topicId: targetTopicId, kind: input.kind, title: input.title,
+          ...input.position, state: "idle", placementRevision: 0,
+        }])
+      }}
+      onExportTopic={(targetTopicId) => {
+        const topic = topics.find((item) => item.id === targetTopicId)
+        if (!topic) return
+        const objects = graphNodes.filter((node) => node.kind !== "topic" && !node.ghost && node.topicId === targetTopicId)
+        const markdown = [`# ${topic.title}`, topic.summary, ...objects.map((node) => `## ${node.title}\n\n${node.preview?.markdown ?? node.preview?.summary ?? ""}`)].join("\n\n")
+        const url = URL.createObjectURL(new Blob([markdown], { type: "text/markdown;charset=utf-8" }))
+        const link = document.createElement("a")
+        link.href = url
+        link.download = `${targetTopicId}-demo.md`
+        link.click()
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+      }}
     />
   )
 }
