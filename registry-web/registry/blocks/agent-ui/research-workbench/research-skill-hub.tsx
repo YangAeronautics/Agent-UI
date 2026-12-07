@@ -68,6 +68,7 @@ function ResearchSkillHub({
   onViewChange,
   hideHeader = false,
   onToggleSkill,
+  onOpenSkill,
   onOpenCapabilities,
   className,
 }: ResearchSkillHubProps) {
@@ -229,7 +230,20 @@ function ResearchSkillHub({
                     <li
                       key={item.id}
                       data-slot="research-skill-card"
-                      className="flex min-w-0 flex-col gap-3 rounded-2xl border bg-card p-4 text-card-foreground shadow-xs"
+                      role={onOpenSkill ? "button" : undefined}
+                      tabIndex={onOpenSkill ? 0 : undefined}
+                      onClick={() => onOpenSkill?.(item.id)}
+                      onKeyDown={(event) => {
+                        if (!onOpenSkill) return
+                        if (event.key === "Enter" || event.key === " ") {
+                          event.preventDefault()
+                          onOpenSkill(item.id)
+                        }
+                      }}
+                      className={cn(
+                        "flex min-w-0 flex-col gap-3 rounded-2xl border bg-card p-4 text-card-foreground shadow-xs outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
+                        onOpenSkill ? "cursor-pointer transition-colors hover:bg-accent/40" : undefined,
+                      )}
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="flex min-w-0 items-center gap-2.5">
@@ -252,11 +266,13 @@ function ResearchSkillHub({
                             </div>
                           </div>
                         </div>
-                        <Switch
-                          checked={enabled}
-                          onCheckedChange={(checked) => toggle(item, checked)}
-                          aria-label={`启用或停用 ${item.name}`}
-                        />
+                        <span onClick={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()}>
+                          <Switch
+                            checked={enabled}
+                            onCheckedChange={(checked) => toggle(item, checked)}
+                            aria-label={`启用或停用 ${item.name}`}
+                          />
+                        </span>
                       </div>
                       <p className="line-clamp-2 text-xs/relaxed text-muted-foreground">
                         {item.summary}

@@ -3504,6 +3504,29 @@
           "target": "components/blocks/agent-ui/workspace/workspace-data.ts"
         }
       ]
+    },
+    {
+      "name": "block-skill-detail-dialog",
+      "type": "registry:block",
+      "title": "block-skill-detail-dialog",
+      "dependencies": [
+        "lucide-react",
+        "radix-ui"
+      ],
+      "registryDependencies": [
+        "badge",
+        "button",
+        "switch",
+        "portal-container",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/research-workbench/skill-detail-dialog.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/research-workbench/skill-detail-dialog.tsx"
+        }
+      ]
     }
   ]
 }

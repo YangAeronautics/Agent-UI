@@ -77,6 +77,8 @@ export interface ResearchAgentHubProps {
   onAction?: (action: HubAction, id: string) => void
   onRun?: (run: HubRun) => void
   onSkill?: (id: string) => void
+  /** Open the full skill dialog directly when a mounted skill chip is clicked. */
+  onSkillOpen?: (id: string) => void
   onConfigure?: (id: string) => void
   onReviewPermissions?: (id: string) => void
   pendingRuns?: HubPendingRun[]
@@ -384,6 +386,7 @@ function CapabilityInput({
   label,
   change,
   detail,
+  activate,
 }: {
   ids: string[]
   rows: Row[]
@@ -391,6 +394,7 @@ function CapabilityInput({
   label: string
   change: (ids: string[]) => void
   detail: (id: string, close: () => void) => React.ReactNode
+  activate?: (id: string) => void
 }) {
   const [draft, setDraft] = React.useState<TokenInputValue>([])
   const [active, setActive] = React.useState<{
@@ -451,6 +455,10 @@ function CapabilityInput({
           placeholder={`搜索${label}，回车挂载…`}
           menuClassName="pointer-events-auto"
           onTokenClick={(token, el) => {
+            if (activate) {
+              activate(token.value)
+              return
+            }
             anchor.current = el
             setActive({ id: token.value, el })
           }}
@@ -848,6 +856,7 @@ function Editor({
           ids={a.skills}
           rows={skillRows}
           change={(skills) => change({ skills })}
+          activate={p.onSkillOpen}
           detail={(id, close) => {
             const s = p.skills.find((x) => x.id === id)
             return (

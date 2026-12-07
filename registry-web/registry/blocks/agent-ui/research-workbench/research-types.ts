@@ -590,6 +590,8 @@ export interface ResearchSkillHubProps {
   /** 为 true 时隐藏重复的 H2 标题行，只保留统一 h-11 分类工具条。 */
   hideHeader?: boolean
   onToggleSkill?: (skillId: string, enabled: boolean) => void
+  /** 点击能力库卡片时打开完整技能弹窗。 */
+  onOpenSkill?: (skillId: string) => void
   onOpenCapabilities?: () => void
   className?: string
 }
