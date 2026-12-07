@@ -659,6 +659,7 @@ export function ResearchDetail({
   }
 
   const renderActive = (tab: ResearchDetailTab | undefined): React.ReactNode => {
+    if (tab?.ghost) return renderGhostPreview?.(tab) ?? <ReadingBody tab={tab} onOpenAddress={undefined} />
     // 没有页签时也显示「开始」，取代原先干巴巴的空态。
     if (tab === undefined || tab.kind === "guide") {
       if (guides.length === 0) {
@@ -689,7 +690,6 @@ export function ResearchDetail({
         />
       )
     }
-    if (tab.ghost) return renderGhostPreview?.(tab) ?? <ReadingBody tab={tab} onOpenAddress={undefined} />
     if (
       tab.kind === "survey" ||
       tab.kind === "paper" ||

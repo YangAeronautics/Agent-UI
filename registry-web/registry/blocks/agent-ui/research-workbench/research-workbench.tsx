@@ -52,6 +52,7 @@ import type {
   ResearchDetailGuide,
   ResearchDetailTab,
   ResearchGraphNode,
+  ResearchNodeKind,
   ResearchObjectReference,
   ResearchObjectPreview,
   ResearchScreen,
@@ -124,6 +125,27 @@ function useWindowsTitlebar() {
   return active
 }
 
+function detailKindFor(kind: ResearchNodeKind | "topic"): ResearchDetailTab["kind"] {
+  return kind === "survey" ? "survey" : "idea"
+}
+
+/** `(kind, address)` 相同视为同一内容；没有地址时退回 id。 */
+function sameContent(a: ResearchDetailTab, b: ResearchDetailTab) {
+  if (a.address !== undefined && b.address !== undefined) {
+    return a.kind === b.kind && a.address === b.address && a.previewTopicId === b.previewTopicId
+  }
+  return a.id === b.id
+}
+
+let guideSeq = 0
+function newGuideTab(): ResearchDetailTab {
+  guideSeq += 1
+  return { id: `guide-${guideSeq}`, kind: "guide", title: "开始" }
+}
+
+const MAIN_SCREENS: ResearchScreen[] = ["home", "stream", "canvas"]
+const DETAIL_SCREENS: ResearchScreen[] = ["home", "stream", "canvas", "library"]
+
 function objectReference(node: ResearchGraphNode): ResearchObjectReference | undefined {
   if (node.kind === "topic") return undefined
   return { objectId: node.id, kind: node.kind, address: `werden:${node.kind}/${node.id}`, title: node.title }
@@ -160,23 +182,6 @@ function GhostPreview({ reference, preview, read }: {
     </section>
   )
 }
-
-/** `(kind, address)` 相同视为同一内容；没有地址时退回 id。 */
-function sameContent(a: ResearchDetailTab, b: ResearchDetailTab) {
-  if (a.address !== undefined && b.address !== undefined) {
-    return a.kind === b.kind && a.address === b.address && a.previewTopicId === b.previewTopicId
-  }
-  return a.id === b.id
-}
-
-let guideSeq = 0
-function newGuideTab(): ResearchDetailTab {
-  guideSeq += 1
-  return { id: `guide-${guideSeq}`, kind: "guide", title: "开始" }
-}
-
-const MAIN_SCREENS: ResearchScreen[] = ["home", "stream", "canvas"]
-const DETAIL_SCREENS: ResearchScreen[] = ["home", "stream", "canvas", "library"]
 
 export function ResearchWorkbench({
   className,
@@ -455,7 +460,7 @@ export function ResearchWorkbench({
     openTab({
       ...supplied,
       id: node.ghost ? `ghost:${node.topicId}:${node.id}` : `object:${node.id}`,
-      kind: supplied?.kind ?? (node.kind === "survey" ? "survey" : "idea"),
+      kind: supplied?.kind ?? detailKindFor(node.kind),
       address: reference.address,
       title: reference.title,
       ...(node.ghost ? { ghost: node.ghost, previewTopicId: node.topicId } : {}),
