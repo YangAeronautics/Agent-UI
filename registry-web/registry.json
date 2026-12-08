@@ -3507,8 +3507,7 @@
       "registryDependencies": [
         "block-document-pdf",
         "block-research-types",
-        "button",
-        "utils"
+        "button"
       ],
       "files": [
         {

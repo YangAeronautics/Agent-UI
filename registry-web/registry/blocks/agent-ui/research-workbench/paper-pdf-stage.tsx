@@ -4,7 +4,6 @@ import * as React from "react"
 import { ArrowLeftIcon, ChevronLeftIcon, ChevronRightIcon, FileWarningIcon } from "lucide-react"
 import type { PDFDocumentProxy, RenderTask } from "pdfjs-dist"
 
-import { cn } from "@/registry/lib/utils"
 import { Button } from "@/registry/ui/button"
 
 import { loadPdfjs } from "./document-pdf"
@@ -103,7 +102,7 @@ export function PaperPdfStage({
       </div>
       {phase === "ready" && payload !== undefined ? (
         <PdfViewport data={payload} />
-      ) : (
+      ) : phase === "ready" ? null : (
         <StageNotice phase={phase} message={message} />
       )}
     </section>
