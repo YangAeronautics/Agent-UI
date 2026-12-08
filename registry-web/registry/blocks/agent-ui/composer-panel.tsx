@@ -52,7 +52,6 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/registry/ui/popover"
-import { ScrollArea } from "@/registry/ui/scroll-area"
 import { Separator } from "@/registry/ui/separator"
 import { Slider } from "@/registry/ui/slider"
 import { Switch } from "@/registry/ui/switch"
@@ -1248,6 +1247,157 @@ function findProviderAndModel(
   }
 }
 
+const CATALOG_SECTION_MARK = " · "
+
+interface CatalogModelRow {
+  provider: ComposerModelProvider
+  model: ComposerModelOption
+}
+
+interface CatalogModelEntry extends CatalogModelRow {
+  label: string
+  section: string | null
+}
+
+interface CatalogModelGroup {
+  key: string
+  provider: ComposerModelProvider
+  section: string | null
+  entries: CatalogModelEntry[]
+}
+
+function splitCatalogModelName(name: string): { label: string; section: string | null } {
+  const index = name.lastIndexOf(CATALOG_SECTION_MARK)
+  if (index <= 0) return { label: name, section: null }
+  const label = name.slice(0, index).trim()
+  const section = name.slice(index + CATALOG_SECTION_MARK.length).trim()
+  if (label.length === 0 || section.length === 0) return { label: name, section: null }
+  return { label, section }
+}
+
+function catalogModelEntries(rows: readonly CatalogModelRow[]): CatalogModelEntry[] {
+  const parsed = rows.map((row) => ({
+    ...row,
+    ...splitCatalogModelName(row.model.name),
+  }))
+  const sectionCount = new Map<string, number>()
+  const sectionsByLabel = new Map<string, Set<string>>()
+  for (const row of parsed) {
+    if (row.section === null) continue
+    sectionCount.set(row.section, (sectionCount.get(row.section) ?? 0) + 1)
+    const sections = sectionsByLabel.get(row.label) ?? new Set<string>()
+    sections.add(row.section)
+    sectionsByLabel.set(row.label, sections)
+  }
+  return parsed.map((row) => {
+    const sharedSection = row.section !== null && (sectionCount.get(row.section) ?? 0) >= 2
+    const sharedLabel = row.section !== null && (sectionsByLabel.get(row.label)?.size ?? 0) >= 2
+    if (row.section === null || (!sharedSection && !sharedLabel)) {
+      return { provider: row.provider, model: row.model, label: row.model.name, section: null }
+    }
+    return row
+  })
+}
+
+function groupCatalogModels(rows: readonly CatalogModelRow[], searching: boolean): CatalogModelGroup[] {
+  const groups: CatalogModelGroup[] = []
+  const index = new Map<string, CatalogModelGroup>()
+  for (const entry of catalogModelEntries(rows)) {
+    const key = searching ? `${entry.provider.id}\0${entry.section ?? ""}` : `\0${entry.section ?? ""}`
+    let group = index.get(key)
+    if (group === undefined) {
+      group = { key, provider: entry.provider, section: entry.section, entries: [] }
+      index.set(key, group)
+      groups.push(group)
+    }
+    group.entries.push(entry)
+  }
+  return groups
+}
+
+function catalogGroupHeading(group: CatalogModelGroup, searching: boolean): string | null {
+  if (searching) {
+    return group.section === null ? group.provider.name : `${group.provider.name}${CATALOG_SECTION_MARK}${group.section}`
+  }
+  return group.section
+}
+
+function useDragToScroll(ref: React.RefObject<HTMLDivElement | null>) {
+  React.useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    let pointerId = -1
+    let startY = 0
+    let startScroll = 0
+    let dragging = false
+    let suppressClick = false
+    let clearSuppress = 0
+    const onPointerDown = (event: PointerEvent) => {
+      if (event.button !== 0 || event.pointerType === "touch") return
+      const bounds = el.getBoundingClientRect()
+      if (event.clientX >= bounds.left + el.clientWidth) return
+      pointerId = event.pointerId
+      startY = event.clientY
+      startScroll = el.scrollTop
+      dragging = false
+    }
+    const onPointerMove = (event: PointerEvent) => {
+      if (event.pointerId !== pointerId) return
+      const delta = event.clientY - startY
+      if (!dragging) {
+        if (Math.abs(delta) < 6) return
+        dragging = true
+        suppressClick = true
+        if (typeof el.setPointerCapture === "function") el.setPointerCapture(event.pointerId)
+      }
+      el.scrollTop = startScroll - delta
+      event.preventDefault()
+    }
+    const endDrag = (event: PointerEvent) => {
+      if (event.pointerId !== pointerId) return
+      if (dragging && typeof el.hasPointerCapture === "function" && el.hasPointerCapture(event.pointerId) && typeof el.releasePointerCapture === "function") {
+        el.releasePointerCapture(event.pointerId)
+      }
+      const didDrag = dragging
+      pointerId = -1
+      dragging = false
+      if (didDrag) {
+        window.clearTimeout(clearSuppress)
+        clearSuppress = window.setTimeout(() => { suppressClick = false }, 0)
+      }
+    }
+    const onClick = (event: MouseEvent) => {
+      if (!suppressClick) return
+      suppressClick = false
+      event.preventDefault()
+      event.stopPropagation()
+    }
+    el.addEventListener("pointerdown", onPointerDown)
+    el.addEventListener("pointermove", onPointerMove)
+    el.addEventListener("pointerup", endDrag)
+    el.addEventListener("pointercancel", endDrag)
+    el.addEventListener("click", onClick, true)
+    return () => {
+      window.clearTimeout(clearSuppress)
+      el.removeEventListener("pointerdown", onPointerDown)
+      el.removeEventListener("pointermove", onPointerMove)
+      el.removeEventListener("pointerup", endDrag)
+      el.removeEventListener("pointercancel", endDrag)
+      el.removeEventListener("click", onClick, true)
+    }
+  }, [ref])
+}
+
+function ComposerMenuScroll({ className, children, ...props }: React.ComponentProps<"div">) {
+  const ref = React.useRef<HTMLDivElement>(null)
+  useDragToScroll(ref)
+  return (
+    <div ref={ref} className={cn("min-h-0 overflow-y-auto overscroll-contain", className)} {...props}>
+      {children}
+    </div>
+  )
+}
+
 export function ComposerModelPicker({
   providers = DEFAULT_MODEL_PROVIDERS,
   providerFailures = [],
@@ -1363,6 +1513,11 @@ export function ComposerModelPicker({
     )
   }, [activeProvider, isSearching, providers, searchQuery])
 
+  const modelGroups = React.useMemo(
+    () => groupCatalogModels(filteredModels, isSearching),
+    [filteredModels, isSearching]
+  )
+
   const triggerText =
     loading && providers.length === 0
       ? "正在加载模型…"
@@ -1453,11 +1608,11 @@ export function ComposerModelPicker({
         className="flex h-72 w-[360px] max-w-[calc(100vw-2rem)] gap-2 overflow-hidden rounded-2xl p-2"
       >
         {/* 左栏：40px 竖向厂商图标轨 */}
-        <div
+        <ComposerMenuScroll
           role="tablist"
           aria-label="模型服务商"
           aria-orientation="vertical"
-          className="flex w-10 shrink-0 flex-col items-center gap-1 overflow-y-auto rounded-xl bg-muted/60 p-1"
+          className="flex h-full w-10 shrink-0 flex-col items-center gap-1 rounded-xl bg-muted/60 p-1"
         >
           {providers.map((provider) => {
             const active =
@@ -1488,10 +1643,10 @@ export function ComposerModelPicker({
               </button>
             )
           })}
-        </div>
+        </ComposerMenuScroll>
 
         {/* 右栏：顶部搜索切换 + 模型列表 + 选中项二级推理等级 */}
-        <div className="flex min-w-0 flex-1 flex-col">
+        <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
           <div className="flex h-7 shrink-0 items-center justify-between gap-1.5 border-b px-1.5 pb-1">
             {isSearching ? (
               <>
@@ -1536,21 +1691,38 @@ export function ComposerModelPicker({
             )}
           </div>
 
-          <ScrollArea className="mt-1.5 flex-1 pr-1">
-            <div className="flex flex-col gap-1">
+          <ComposerMenuScroll data-slot="composer-model-list" aria-label="模型列表" className="mt-1.5 flex-1 pr-1">
+            <div className="flex flex-col gap-2">
               {filteredModels.length === 0 ? (
                 <div className="py-10 text-center text-xs text-muted-foreground">
                   {providers.length === 0 ? "暂无可用模型" : "没有匹配的模型。"}
                 </div>
               ) : (
-                filteredModels.map(({ provider, model }) => {
+                modelGroups.map((group) => {
+                  const heading = catalogGroupHeading(group, isSearching)
+                  return (
+                    <div
+                      key={group.key}
+                      role={heading ? "group" : undefined}
+                      aria-label={heading ?? undefined}
+                    >
+                      {heading !== null ? (
+                        <div
+                          data-slot="composer-model-group"
+                          className="sticky top-0 z-10 bg-popover px-2 py-1 text-xs font-medium text-muted-foreground"
+                        >
+                          {heading}
+                        </div>
+                      ) : null}
+                      <div className="flex flex-col gap-1">
+                        {group.entries.map(({ provider, model, label }) => {
                   const checked = model.id === currentModelId
                   const hasModelReasoning =
                     Boolean(model.reasoning) &&
                     (model.reasoning?.efforts.length ?? 0) > 0
                   return (
                     <div
-                      key={model.id}
+                      key={`${provider.id}:${model.id}`}
                       className={cn(
                         "flex items-center justify-between gap-1.5 rounded-xl px-2 py-1.5 transition-colors",
                         checked ? "bg-accent" : "hover:bg-muted/60"
@@ -1558,6 +1730,7 @@ export function ComposerModelPicker({
                     >
                       <button
                         type="button"
+                        title={label === model.name ? undefined : model.name}
                         onClick={() => {
                           setEffortOpen(false)
                           setInternalModel(model.id)
@@ -1570,7 +1743,7 @@ export function ComposerModelPicker({
                       >
                         <span className="flex items-center gap-1.5">
                           <span className="truncate text-xs font-medium text-foreground">
-                            {model.name}
+                            {label}
                           </span>
                           {model.tag && !checked && (
                             <Badge
@@ -1581,11 +1754,6 @@ export function ComposerModelPicker({
                             </Badge>
                           )}
                         </span>
-                        {isSearching && (
-                          <span className="truncate text-xs text-muted-foreground">
-                            {provider.name}
-                          </span>
-                        )}
                       </button>
 
                       {/* 选中模型行专属：真实目录模式展示适配器公布的推理等级或勾选标；画廊演示模式展示 6 档滑块 */}
@@ -1764,6 +1932,10 @@ export function ComposerModelPicker({
                       ) : null}
                     </div>
                   )
+                        })}
+                      </div>
+                    </div>
+                  )
                 })
               )}
 
@@ -1777,7 +1949,7 @@ export function ComposerModelPicker({
                 </div>
               ) : null}
             </div>
-          </ScrollArea>
+          </ComposerMenuScroll>
         </div>
       </PopoverContent>
     </Popover>
