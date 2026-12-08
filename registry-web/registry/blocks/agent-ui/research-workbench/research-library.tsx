@@ -27,6 +27,7 @@ import {
 import { Masonry } from "@/registry/ui/masonry"
 import { ExperimentLibraryPanel } from "./experiment-library-panel"
 import { LibraryAutoOrganizeBar } from "./library-auto-organize-bar"
+import { PaperPdfStage } from "./paper-pdf-stage"
 import { PaperReaderPanel } from "./paper-reader-panel"
 import {
   FIGURE_TAXONOMY_OPTIONS,
@@ -318,6 +319,7 @@ export function ResearchLibrary({
   onCompareWithAi,
   onAttachToPpt,
   onLoadPaperReader,
+  onLoadPaperPdf,
   onCuratePaperText,
   onSelectSentence,
   onCreateExperiment,
@@ -362,6 +364,34 @@ export function ResearchLibrary({
   }
   const activeTopicTitle = topics.find((t) => t.id === activeTopicId)?.title
   const selectedPaper = selectedPaperId ? papers.find((p) => p.id === selectedPaperId) : undefined
+  const [paperSurface, setPaperSurface] = React.useState<"sentences" | "pdf">("sentences")
+  const sentenceTimer = React.useRef<number | null>(null)
+  React.useEffect(() => {
+    if (selectedPaperId === undefined) setPaperSurface("sentences")
+  }, [selectedPaperId])
+  React.useEffect(() => () => {
+    if (sentenceTimer.current !== null) window.clearTimeout(sentenceTimer.current)
+  }, [])
+  const openSentences = (paperId: string) => {
+    setPaperSurface("sentences")
+    setSelectedPaperId(paperId)
+    onOpenPaper?.(paperId)
+  }
+  const openPdf = (paperId: string) => {
+    if (sentenceTimer.current !== null) {
+      window.clearTimeout(sentenceTimer.current)
+      sentenceTimer.current = null
+    }
+    setPaperSurface("pdf")
+    setSelectedPaperId(paperId)
+  }
+  const scheduleSentences = (paperId: string) => {
+    if (sentenceTimer.current !== null) window.clearTimeout(sentenceTimer.current)
+    sentenceTimer.current = window.setTimeout(() => {
+      sentenceTimer.current = null
+      openSentences(paperId)
+    }, 200)
+  }
 
   const [queries, setQueries] = React.useState<Partial<Record<LibraryView, string>>>({})
   const query = queries[view] ?? ""
@@ -666,6 +696,7 @@ export function ResearchLibrary({
                 data-slot="recent-survey-open"
                 onClick={() => {
                   setView("papers")
+                  setPaperSurface("sentences")
                   setSelectedPaperId(s.id)
                   onOpenPaper?.(s.id)
                 }}
@@ -747,7 +778,7 @@ export function ResearchLibrary({
         </div>
       ) : null}
 
-      <div className="min-h-0 flex-1 overflow-y-auto p-5">
+      <div className={cn("min-h-0 flex-1 p-5", view === "papers" && selectedPaper !== undefined && paperSurface === "pdf" ? "flex flex-col overflow-hidden" : "overflow-y-auto")}>
         {libraryData.renderView?.(view, query) ?? (libraryData.loading ? (
           <div aria-label="正在加载素材" role="status"><Skeleton className="h-20 w-full" /></div>
         ) : view === "sentences" || (view === "experiments" && ((!providedLibrary || experiments.length > 0 || experimentLandscape !== undefined || onCreateExperiment !== undefined || onCompareExperiments !== undefined || onUpdateExperimentTags !== undefined) ? (query.trim() !== "" && libraryData.experiments !== undefined) : true)) ? (
@@ -912,14 +943,25 @@ export function ResearchLibrary({
         ) : (
           <div data-slot="research-library-papers" className="flex min-w-0 flex-col gap-3">
             {selectedPaper ? (
-              <PaperReaderPanel
-                paper={selectedPaper}
-                initialTextMaterials={textMaterials}
-                onBack={() => setSelectedPaperId(undefined)}
-                {...(onLoadPaperReader ? { onLoadReader: onLoadPaperReader } : {})}
-                {...(onCuratePaperText ? { onCuratePaperText } : {})}
-                {...(onSelectSentence ? { onSelectSentence } : {})}
-              />
+              paperSurface === "pdf" ? (
+                <PaperPdfStage
+                  paper={selectedPaper}
+                  onBack={() => {
+                    setPaperSurface("sentences")
+                    setSelectedPaperId(undefined)
+                  }}
+                  {...(onLoadPaperPdf ? { onLoad: onLoadPaperPdf } : {})}
+                />
+              ) : (
+                <PaperReaderPanel
+                  paper={selectedPaper}
+                  initialTextMaterials={textMaterials}
+                  onBack={() => setSelectedPaperId(undefined)}
+                  {...(onLoadPaperReader ? { onLoadReader: onLoadPaperReader } : {})}
+                  {...(onCuratePaperText ? { onCuratePaperText } : {})}
+                  {...(onSelectSentence ? { onSelectSentence } : {})}
+                />
+              )
             ) : (
             <>
             <LibraryAutoOrganizeBar
@@ -953,16 +995,18 @@ export function ResearchLibrary({
                   </thead>
                   <tbody>
                     {shownPapers.map((paper: ResearchPaper) => (
-                      <tr key={paper.id} className="border-t">
+                      <tr
+                        key={paper.id}
+                        data-slot="research-library-paper-row"
+                        className="border-t"
+                        onDoubleClick={() => openPdf(paper.id)}
+                      >
                         <td className="max-w-64 px-3 py-2">
                           <button
                             type="button"
                             data-slot="research-library-paper"
-                            title={paper.title}
-                            onClick={() => {
-                              setSelectedPaperId(paper.id)
-                              onOpenPaper?.(paper.id)
-                            }}
+                            title={`${paper.title}。单击打开解析稿，双击打开原文 PDF。`}
+                            onClick={() => scheduleSentences(paper.id)}
                             className="block w-full cursor-pointer truncate text-left font-medium outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/50"
                           >
                             {paper.title}

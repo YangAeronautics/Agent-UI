@@ -305,6 +305,7 @@ export function ResearchWorkbench({
   onDistillMaterialQa,
   onAttachToPpt,
   onLoadPaperReader,
+  onLoadPaperPdf,
   onCuratePaperText,
   onRecallTextMaterials,
   onLoadWritingDraft,
@@ -916,6 +917,7 @@ export function ResearchWorkbench({
             {...(onDistillMaterialQa ? { onDistillMaterialQa } : {})}
             onAttachToPpt={handleAttachToPpt}
             {...(onLoadPaperReader ? { onLoadPaperReader } : {})}
+            {...(onLoadPaperPdf ? { onLoadPaperPdf } : {})}
             {...(onCuratePaperText ? { onCuratePaperText } : {})}
             onSelectSentence={openSentenceDetail}
             {...(onCreateExperiment ? { onCreateExperiment } : {})}

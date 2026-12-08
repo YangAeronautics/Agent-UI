@@ -661,6 +661,13 @@ export interface ResearchManuscriptDraft {
   updatedAt: number
 }
 
+export type ResearchPaperPdfReason = "missing" | "too-large" | "unavailable"
+
+/** 只读原页载荷。失败原因留给舞台写明，不把缺文件画成空白页。 */
+export type ResearchPaperPdfPayload =
+  | { readonly ok: true; readonly data: Uint8Array }
+  | { readonly ok: false; readonly reason: ResearchPaperPdfReason; readonly message: string }
+
 export interface ResearchPaperReaderData {
   paper: ResearchPaper
   stage: ResearchPaperStage
@@ -1234,6 +1241,8 @@ export interface ResearchLibraryProps {
   onCompareWithAi?: (materials: ResearchMaterial[]) => void
   onAttachToPpt?: (materialId: string, manualTags: string[]) => void
   onLoadPaperReader?: (paperId: string) => Promise<ResearchPaperReaderData>
+  /** 双击论文条目时读取不可变原文 PDF。缺省时舞台写明尚未接通。 */
+  onLoadPaperPdf?: (paperId: string, signal: AbortSignal) => Promise<ResearchPaperPdfPayload>
   onCuratePaperText?: (paperId: string) => Promise<readonly ResearchTextMaterialEntry[]>
   onSelectSentence?: (payload: ResearchSentenceDetailPayload) => void
   onCreateExperiment?: (input: ResearchExperimentCreateInput) => Promise<ResearchExperimentEntry>
@@ -1411,6 +1420,7 @@ export interface ResearchWorkbenchProps extends ResearchCanvasActions {
   autoOrganize?: ResearchAutoOrganizeStatus
   onTriggerAutoOrganize?: (paperId?: string) => Promise<ResearchAutoOrganizeStatus | void> | void
   onLoadPaperReader?: (paperId: string) => Promise<ResearchPaperReaderData>
+  onLoadPaperPdf?: (paperId: string, signal: AbortSignal) => Promise<ResearchPaperPdfPayload>
   onCuratePaperText?: (paperId: string) => Promise<readonly ResearchTextMaterialEntry[]>
   onRecallTextMaterials?: (query: {
     sectionTag?: ResearchTextSectionTag | "all"
