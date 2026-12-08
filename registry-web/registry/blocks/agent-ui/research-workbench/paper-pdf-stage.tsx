@@ -42,6 +42,13 @@ export function PaperPdfStage({
     setPhase("loading")
     setMessage("")
     setPayload(undefined)
+    if (paper.stage === "needs-fulltext") {
+      setPhase("missing")
+      setMessage("题录已经登记。导入获授权的 PDF 后再看原页。")
+      return () => {
+        active = false
+      }
+    }
     if (onLoad === undefined) {
       setPhase("unavailable")
       setMessage("原文 PDF 尚未接通。")
@@ -70,7 +77,7 @@ export function PaperPdfStage({
       active = false
       controller.abort()
     }
-  }, [onLoad, paper.id])
+  }, [onLoad, paper.id, paper.stage])
 
   return (
     <section
