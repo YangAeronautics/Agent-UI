@@ -125,6 +125,10 @@ export interface ResearchSession {
   id: string
   title: string
   updatedLabel: string
+  /** 分身 Preset，用来画会话卡片上的标识。 */
+  agentId?: string
+  /** 这条会话当前是否还在跑。缺省视为空闲。 */
+  running?: boolean
 }
 
 export interface ResearchNode {
@@ -687,6 +691,13 @@ export interface ResearchManuscriptDraft {
   updatedAt: number
 }
 
+export type ResearchPaperPdfReason = "missing" | "too-large" | "unavailable"
+
+/** 只读原页载荷。失败原因留给舞台写明，不把缺文件画成空白页。 */
+export type ResearchPaperPdfPayload =
+  | { readonly ok: true; readonly data: Uint8Array }
+  | { readonly ok: false; readonly reason: ResearchPaperPdfReason; readonly message: string }
+
 export interface ResearchPaperReaderData {
   paper: ResearchPaper
   stage: ResearchPaperStage
@@ -1074,7 +1085,7 @@ export interface ResearchHeaderViewOption {
 
 /** 主舞台统一头部（对齐 Accordee Agent 模板双行语法）：
  * Row 1 (h-11)：左侧图标 + 页面/课题名（或子会话回总控面包屑） | 正中统一模式药丸 | 右侧页面动作 + 演示标记 + 右栏展开；
- * Row 2 (h-11，主工作屏)：多智能体 Preset 页签条 + 分隔线 + 添加 + 新会话。
+ * Row 2 (h-11，主工作屏)：多智能体 Preset 页签条 + 分隔线 + 添加 + 会话历史（或新会话）。
  */
 export interface ResearchAgentRowProps {
   agents: ResearchAgent[]
@@ -1111,6 +1122,8 @@ export interface ResearchAgentRowProps {
   headerActions?: ReactNode
   onScreenChange: (screen: ResearchScreen) => void
   onNewSession?: (agentId: string) => void
+  /** 取代右上角「新会话」按钮的会话历史菜单。 */
+  sessionMenu?: ReactNode
   className?: string
 }
 
@@ -1121,8 +1134,12 @@ export interface ResearchHomeProps {
   quickActions: ResearchQuickAction[]
   topics: ResearchTopic[]
   inspirations: ResearchInspiration[]
+  /** 用来给会话卡片上的标识取色。缺省时标识用第一档色。 */
+  agents?: ResearchAgent[]
   onQuickPrompt: (prompt: string) => void
   onTopicChange: (topicId: string) => void
+  /** 打开一条历史会话。同时会先切到该会话所属课题。 */
+  onOpenSession?: (sessionId: string) => void
   className?: string
 }
 
@@ -1300,6 +1317,8 @@ export interface ResearchLibraryProps {
   onCompareWithAi?: (materials: ResearchMaterial[]) => void
   onAttachToPpt?: (materialId: string, manualTags: string[]) => void
   onLoadPaperReader?: (paperId: string) => Promise<ResearchPaperReaderData>
+  /** 双击论文条目时读取不可变原文 PDF。缺省时舞台写明尚未接通。 */
+  onLoadPaperPdf?: (paperId: string, signal: AbortSignal) => Promise<ResearchPaperPdfPayload>
   onCuratePaperText?: (paperId: string) => Promise<readonly ResearchTextMaterialEntry[]>
   onSelectSentence?: (payload: ResearchSentenceDetailPayload) => void
   onCreateExperiment?: (input: ResearchExperimentCreateInput) => Promise<ResearchExperimentEntry>
@@ -1360,7 +1379,7 @@ export interface ResearchSkillHubProps {
 
 export interface ResearchWorkbenchProps extends ResearchCanvasActions {
   shellVariant?: "inset" | "unified-host"
-  tavotto?: Pick<import("./tavotto-panel").TavottoDetailPaneProps, "real" | "request" | "previewUrl">
+  tavotto?: Pick<import("./tavotto-panel.tsx").TavottoDetailPaneProps, "real" | "request" | "previewUrl">
   libraryData?: LibraryData
   modelSettings?: ModelSettingsData
   className?: string
@@ -1387,6 +1406,20 @@ export interface ResearchWorkbenchProps extends ResearchCanvasActions {
   agentHub?: ReactNode
   /** 当宿主希望把「团队配置 | 科研办公室」胶囊统一抬升至工作台顶栏正中时使用。 */
   renderAgentHub?: (view: "team" | "office") => ReactNode
+  /** 当宿主希望提供自定义的科学问题演进画布（保留多课题总览与单课题切换）时使用。 */
+  renderCanvas?: (props: {
+    scope: "global" | "topic"
+    onScopeChange: (scope: "global" | "topic") => void
+    activeTopicId?: string
+    focusObject?: { topicId: string; objectId: string }
+    onOpenNode: (node: ResearchGraphNode) => void
+    onEnterTopic: (topicId: string, objectId?: string) => void
+    onStartConversation: () => void
+    onCreateTopic?: () => void
+    onExportTopic?: (topicId: string) => void | Promise<void>
+    onMoveObject?: (topicId: string, objectId: string, position: { x: number; y: number }, expectedRevision: number) => void | Promise<void>
+    onCreateObject?: (topicId: string, input: { kind: ResearchNodeKind; title: string; position: { x: number; y: number } }) => void | Promise<void>
+  }) => ReactNode
   agentHubView?: "team" | "office"
   onAgentHubViewChange?: (view: "team" | "office") => void
   agentHubCount?: number
@@ -1455,6 +1488,8 @@ export interface ResearchWorkbenchProps extends ResearchCanvasActions {
   /** 后台有子会话在跑的 Preset，在第二行亮脉冲点。 */
   runningAgentIds?: string[]
   onNewSession?: (agentId: string) => void
+  /** 放在智能体条右上角，替代「新会话」按钮。 */
+  sessionMenu?: ReactNode
   onCreateTopic?: () => void
   onImitateMaterial?: (materialId: string) => void
   onPinMaterial?: (materialId: string) => void
@@ -1481,6 +1516,7 @@ export interface ResearchWorkbenchProps extends ResearchCanvasActions {
   autoOrganize?: ResearchAutoOrganizeStatus
   onTriggerAutoOrganize?: (paperId?: string) => Promise<ResearchAutoOrganizeStatus | void> | void
   onLoadPaperReader?: (paperId: string) => Promise<ResearchPaperReaderData>
+  onLoadPaperPdf?: (paperId: string, signal: AbortSignal) => Promise<ResearchPaperPdfPayload>
   onCuratePaperText?: (paperId: string) => Promise<readonly ResearchTextMaterialEntry[]>
   onRecallTextMaterials?: (query: {
     sectionTag?: ResearchTextSectionTag | "all"
