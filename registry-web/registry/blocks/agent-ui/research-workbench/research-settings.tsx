@@ -49,7 +49,6 @@ import type {
   ResearchDossierAgentUsage,
   ResearchDossierMetrics,
   ResearchDossierRun,
-  ResearcherProfileData,
   ResearchPreferences,
   ResearchSettingsProps,
   ResearchSettingsTab,
