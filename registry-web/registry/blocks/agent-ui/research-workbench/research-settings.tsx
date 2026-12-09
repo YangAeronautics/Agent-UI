@@ -53,7 +53,6 @@ import type {
   ResearchPreferences,
   ResearchSettingsProps,
   ResearchSettingsTab,
-  ResearchTopic,
 } from "./research-types"
 
 const NAV_GROUPS: Array<{
@@ -90,13 +89,6 @@ const DEFAULT_PREFERENCES: ResearchPreferences = {
   auditBeforeReportWrite: true,
   defaultPageCitations: true,
   autoBindCanvasNode: true,
-}
-
-function formatCompactCount(value: number | null): string {
-  if (value === null) return "未统计"
-  if (value < 1_000) return String(value)
-  if (value < 1_000_000) return `${(value / 1_000).toFixed(1).replace(/\.0$/, "")}K`
-  return `${(value / 1_000_000).toFixed(2).replace(/\.00$/, "")}M`
 }
 
 function SectionLabel({ children }: { children: React.ReactNode }) {
