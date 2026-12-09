@@ -1664,7 +1664,7 @@ export function AIProfileShell({
             ) : null}
             <AiProfilePage
               profile={resolvedProfile}
-              onSaveProfile={onSaveProfile}
+              {...(onSaveProfile ? { onSaveProfile } : {})}
               metrics={resolvedMetrics}
               topics={topics}
             />
