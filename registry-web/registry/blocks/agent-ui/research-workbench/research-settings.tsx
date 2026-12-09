@@ -3,22 +3,16 @@
 import * as React from "react"
 import {
   ArrowUpRightIcon,
-  BookCheckIcon,
   BotIcon,
   CheckCircle2Icon,
   CheckIcon,
-  ClockIcon,
   DatabaseIcon,
-  FileCheck2Icon,
   FolderTreeIcon,
   PaletteIcon,
-  PencilLineIcon,
-  PlusIcon,
   PuzzleIcon,
   SettingsIcon,
   ShieldAlertIcon,
   SparklesIcon,
-  UserRoundIcon,
   XIcon,
   type LucideIcon,
 } from "lucide-react"
@@ -28,18 +22,10 @@ import { cn } from "@/registry/lib/utils"
 import { Badge } from "@/registry/ui/badge"
 import { Button } from "@/registry/ui/button"
 import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyTitle,
-} from "@/registry/ui/empty"
-import { Input } from "@/registry/ui/input"
-import {
   SegmentedControl,
   SegmentedControlItem,
 } from "@/registry/ui/segmented-control"
 import { Switch } from "@/registry/ui/switch"
-import { Textarea } from "@/registry/ui/textarea"
 
 import { researchContributionViews } from "./research-types"
 import type {
