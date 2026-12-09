@@ -25,7 +25,7 @@ import type {
   ResearchAgentTone,
   ResearchHeaderViewOption,
   ResearchScreen,
-} from "./research-types"
+} from "@/registry/blocks/agent-ui/research-workbench/research-types"
 
 const DEFAULT_MAIN_VIEWS: ResearchHeaderViewOption[] = [
   { id: "stream", label: "对话" },
@@ -117,7 +117,7 @@ function AgentMark({
  *   左：折叠展开键 + 屏幕图标与标题（或子会话「回总控」面包屑）
  *   中：统一居中模式切换药丸（对话|画布、团队配置|科研办公室、素材瀑布流|论文库、能力目录|外部收编）
  *   右：页面轻量操作 + 细竖线 + 演示标记 + 右侧详情栏展开键
- * - Row 2（固定 h-11，主工作屏）：Accordee 风格智能体 Preset 页签条 + 细竖线 + 添加 + 新会话
+ * - Row 2（固定 h-11，主工作屏）：Accordee 风格智能体 Preset 页签条 + 细竖线 + 添加 + 会话历史（或新会话）
  */
 function ResearchAgentRow({
   agents,
@@ -150,6 +150,7 @@ function ResearchAgentRow({
   headerActions,
   onScreenChange,
   onNewSession,
+  sessionMenu,
   className,
 }: ResearchAgentRowProps) {
   const running = new Set(runningAgentIds)
@@ -389,12 +390,12 @@ function ResearchAgentRow({
                     data-running={isRunning ? "" : undefined}
                     onClick={() => onActiveAgentChange(agent)}
                     className={cn(
-                      "relative inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-md border px-2.5 text-xs whitespace-nowrap outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 motion-reduce:transition-none",
+                      "relative inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-md px-2 text-sm whitespace-nowrap outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 motion-reduce:transition-none",
                       selected
-                        ? "border-border/80 bg-card font-medium text-card-foreground shadow-2xs"
+                        ? "font-medium text-foreground"
                         : isRunning
-                          ? "border-transparent text-foreground hover:bg-accent/60"
-                          : "border-transparent text-muted-foreground hover:bg-accent/60 hover:text-foreground"
+                          ? "text-foreground hover:bg-accent/60"
+                          : "text-muted-foreground hover:bg-accent/60 hover:text-foreground"
                     )}
                   >
                     <AgentMark tone={tone} running={isRunning} className="size-4" />
@@ -423,20 +424,22 @@ function ResearchAgentRow({
             />
           </div>
 
-          {onNewSession ? (
+          {sessionMenu || onNewSession ? (
             <div className="flex shrink-0 items-center gap-1.5">
               <span aria-hidden className="h-4 w-px bg-border/80" />
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                data-slot="research-agent-new-session"
-                title="用当前选中的智能体新开一个会话"
-                onClick={() => onNewSession(activeAgentId)}
-              >
-                <PlusIcon aria-hidden />
-                新会话
-              </Button>
+              {sessionMenu ?? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  data-slot="research-agent-new-session"
+                  title="用当前选中的智能体新开一个会话"
+                  onClick={() => onNewSession?.(activeAgentId)}
+                >
+                  <PlusIcon aria-hidden />
+                  新会话
+                </Button>
+              )}
             </div>
           ) : null}
         </div>
