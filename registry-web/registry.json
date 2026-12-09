@@ -2857,13 +2857,17 @@
         "motion"
       ],
       "registryDependencies": [
-        "block-agents-chart-card",
-        "block-ai-profile-card",
+        "badge",
         "block-dashboard-sidebar",
-        "block-tokens-chart-card",
+        "block-research-data",
+        "block-research-types",
+        "button",
         "direction",
+        "empty",
         "icon-button",
+        "input",
         "template-copy",
+        "textarea",
         "utils"
       ],
       "files": [
@@ -3518,6 +3522,27 @@
       ]
     },
     {
+      "name": "block-paper-pdf-stage",
+      "type": "registry:block",
+      "title": "block-paper-pdf-stage",
+      "dependencies": [
+        "lucide-react",
+        "pdfjs-dist"
+      ],
+      "registryDependencies": [
+        "block-document-pdf",
+        "block-research-types",
+        "button"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/research-workbench/paper-pdf-stage.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/research-workbench/paper-pdf-stage.tsx"
+        }
+      ]
+    },
+    {
       "name": "block-paper-reader-panel",
       "type": "registry:block",
       "title": "block-paper-reader-panel",
@@ -3751,6 +3776,7 @@
         "lucide-react"
       ],
       "registryDependencies": [
+        "badge",
         "block-research-types",
         "empty",
         "utils"
@@ -3796,6 +3822,7 @@
         "block-ingest-queue",
         "block-library-auto-organize-bar",
         "block-library-contract",
+        "block-paper-pdf-stage",
         "block-paper-reader-panel",
         "block-research-types",
         "button",
@@ -4155,6 +4182,7 @@
       ],
       "registryDependencies": [
         "badge",
+        "block-ai-profile-shell",
         "block-document-source",
         "block-figure-library-helpers",
         "block-library-contract",

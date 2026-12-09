@@ -19,10 +19,10 @@ import {
   removePendingPptFigure,
   subscribePendingPptFigures,
   type PendingPptFigure,
-} from "./ppt-queue"
-import { TavottoDetailPane, extractOpenStemFromAddress } from "./tavotto-panel"
-import { SentenceDetailView } from "./sentence-detail-view"
-import { WritingProvenancePanel } from "./writing-provenance-panel"
+} from "@/registry/blocks/agent-ui/research-workbench/ppt-queue"
+import { TavottoDetailPane, extractOpenStemFromAddress } from "@/registry/blocks/agent-ui/research-workbench/tavotto-panel"
+import { SentenceDetailView } from "@/registry/blocks/agent-ui/research-workbench/sentence-detail-view"
+import { WritingProvenancePanel } from "@/registry/blocks/agent-ui/research-workbench/writing-provenance-panel"
 
 import {
   DEMO_AGENTS,
@@ -49,24 +49,25 @@ import {
   DEMO_USER_ROLE,
   DEMO_WORKSPACE_DEGRADED,
   DEMO_WORKSPACE_ENTRIES,
-} from "./research-data"
-import { ResearchAgentRow } from "./research-agent-row"
-import { ResearchCanvasView } from "./research-canvas-view"
-import { ResearchCapabilities } from "./research-capabilities"
-import { ResearchDetail } from "./research-detail"
-import { ResearchDock } from "./research-dock"
-import { ResearchDossier } from "./research-dossier"
-import { ResearchHome } from "./research-home"
-import { buildCompareAiPrompt } from "./figure-library-helpers"
-import { libraryViews, type LibraryView } from "./library-contract"
-import { ResearchLibrary } from "./research-library"
-import { ResearchOnboarding } from "./research-onboarding"
-import { ResearchSettings } from "./research-settings"
-import { ResearchTopbar } from "./research-topbar"
-import { ResearchSidebar } from "./research-sidebar"
-import { ResearchSkillHub } from "./research-skill-hub"
-import { fileAddress, filePath, splitFileLocation } from "./document-source"
-import { focusPaperTab, researchContributionViews, upsertDetailTab } from "./research-types"
+} from "@/registry/blocks/agent-ui/research-workbench/research-data"
+import { ResearchAgentRow } from "@/registry/blocks/agent-ui/research-workbench/research-agent-row"
+import { ResearchCanvasView } from "@/registry/blocks/agent-ui/research-workbench/research-canvas-view"
+import { ResearchCapabilities } from "@/registry/blocks/agent-ui/research-workbench/research-capabilities"
+import { ResearchDetail } from "@/registry/blocks/agent-ui/research-workbench/research-detail"
+import { ResearchDock } from "@/registry/blocks/agent-ui/research-workbench/research-dock"
+import { ResearchDossier } from "@/registry/blocks/agent-ui/research-workbench/research-dossier"
+import { ResearchHome } from "@/registry/blocks/agent-ui/research-workbench/research-home"
+import { buildCompareAiPrompt } from "@/registry/blocks/agent-ui/research-workbench/figure-library-helpers"
+import { libraryViews, type LibraryView } from "@/registry/blocks/agent-ui/research-workbench/library-contract"
+import { ResearchLibrary } from "@/registry/blocks/agent-ui/research-workbench/research-library"
+import { ResearchOnboarding } from "@/registry/blocks/agent-ui/research-workbench/research-onboarding"
+import { AIProfileShell } from "@/registry/blocks/agent-ui/ai-profile/ai-profile-shell"
+import { ResearchSettings } from "@/registry/blocks/agent-ui/research-workbench/research-settings"
+import { ResearchTopbar } from "@/registry/blocks/agent-ui/research-workbench/research-topbar"
+import { ResearchSidebar } from "@/registry/blocks/agent-ui/research-workbench/research-sidebar"
+import { ResearchSkillHub } from "@/registry/blocks/agent-ui/research-workbench/research-skill-hub"
+import { fileAddress, filePath, splitFileLocation } from "@/registry/blocks/agent-ui/research-workbench/document-source"
+import { focusPaperTab, researchContributionViews, upsertDetailTab } from "@/registry/blocks/agent-ui/research-workbench/research-types"
 import type {
   ResearchAgent,
   ResearchDetailGuide,
@@ -78,7 +79,7 @@ import type {
   ResearchScreen,
   ResearchSettingsTab,
   ResearchWorkbenchProps,
-} from "./research-types"
+} from "@/registry/blocks/agent-ui/research-workbench/research-types"
 
 /** 内置的「开始」入口。插件经 `detailGuides` 追加，按 `order` 混排。 */
 const BUILTIN_GUIDES: ResearchDetailGuide[] = [
@@ -241,6 +242,7 @@ export function ResearchWorkbench({
   workspaceDegraded = DEMO_WORKSPACE_DEGRADED,
   agentHub,
   renderAgentHub,
+  renderCanvas,
   agentHubView: agentHubViewProp,
   onAgentHubViewChange,
   agentHubCount,
@@ -290,6 +292,7 @@ export function ResearchWorkbench({
   onQuickPrompt,
   onToggleSidebar,
   onNewSession,
+  sessionMenu,
   onCreateTopic,
   onShareObject,
   onAskWithReference,
@@ -307,6 +310,7 @@ export function ResearchWorkbench({
   onDistillMaterialQa,
   onAttachToPpt,
   onLoadPaperReader,
+  onLoadPaperPdf,
   onCuratePaperText,
   onRecallTextMaterials,
   onLoadWritingDraft,
@@ -366,7 +370,7 @@ export function ResearchWorkbench({
   const [focusObject, setFocusObject] = React.useState<{ topicId: string; objectId: string }>()
   const [objectAction, setObjectAction] = React.useState<{ key: string; status: "pending" | "done" | "error" }>()
   const [settingsOpen, setSettingsOpen] = React.useState(false)
-  const [settingsTab, setSettingsTab] = React.useState<ResearchSettingsTab>("profile")
+  const [settingsTab, setSettingsTab] = React.useState<ResearchSettingsTab>("general")
   // 独立预览页没有宿主替它保管折叠状态，自己保管。
   const [localCollapsed, setLocalCollapsed] = React.useState(false)
   const [portalEl, setPortalEl] = React.useState<HTMLElement | null>(null)
@@ -497,6 +501,12 @@ export function ResearchWorkbench({
   }
 
   function openSettingsModal(tab: ResearchSettingsTab = "general") {
+    if (tab === "profile") {
+      // AI 贡献档案是独立复合块，进舞台 profile 屏而不是设置模态窗。
+      setScreen("profile")
+      setNavOpen(false)
+      return
+    }
     setSettingsTab(tab)
     setSettingsOpen(true)
     setNavOpen(false)
@@ -736,7 +746,7 @@ export function ResearchWorkbench({
     setSelectedPaperId(paperId)
   }
 
-  function openSentenceDetail(payload: import("./research-types").ResearchSentenceDetailPayload) {
+  function openSentenceDetail(payload: import("./research-types.ts").ResearchSentenceDetailPayload) {
     openTab({
       id: "text-sentence-active",
       kind: "text-sentence",
@@ -855,8 +865,13 @@ export function ResearchWorkbench({
             quickActions={quickActions}
             topics={topics}
             inspirations={inspirations}
+            agents={agents}
             onQuickPrompt={(prompt) => onQuickPrompt?.(prompt)}
             onTopicChange={setTopic}
+            onOpenSession={(sessionId) => {
+              onOpenSession?.(sessionId)
+              setScreen("stream")
+            }}
           />
         )
       case "stream":
@@ -876,26 +891,45 @@ export function ResearchWorkbench({
             className="h-full min-h-0"
             style={dockInset !== undefined ? { paddingBottom: dockInset } : undefined}
           >
-            <ResearchCanvasView
-              topics={topics}
-              edges={edges}
-              graphNodes={graphNodes}
-              scope={canvasScope}
-              {...(topicId !== undefined ? { activeTopicId: topicId } : {})}
-              onScopeChange={(scope) => {
-                setCanvasScopeState(scope)
-                onCanvasScopeChange?.(scope)
-              }}
-              onOpenNode={openNode}
-              onEnterTopic={enterCanvasTopic}
-              onStartConversation={() => setScreen("stream")}
-              {...(focusObject ? { focusObject } : {})}
-              {...(onCreateTopic ? { onCreateTopic } : {})}
-              {...(onExportTopic ? { onExportTopic } : {})}
-              {...(onMoveObject ? { onMoveObject } : {})}
-              {...(onCreateObject ? { onCreateObject } : {})}
-              className="h-full"
-            />
+            {renderCanvas !== undefined ? (
+              renderCanvas({
+                scope: canvasScope,
+                onScopeChange: (scope) => {
+                  setCanvasScopeState(scope)
+                  onCanvasScopeChange?.(scope)
+                },
+                ...(topicId !== undefined ? { activeTopicId: topicId } : {}),
+                ...(focusObject ? { focusObject } : {}),
+                onOpenNode: openNode,
+                onEnterTopic: enterCanvasTopic,
+                onStartConversation: () => setScreen("stream"),
+                ...(onCreateTopic ? { onCreateTopic } : {}),
+                ...(onExportTopic ? { onExportTopic } : {}),
+                ...(onMoveObject ? { onMoveObject } : {}),
+                ...(onCreateObject ? { onCreateObject } : {}),
+              })
+            ) : (
+              <ResearchCanvasView
+                topics={topics}
+                edges={edges}
+                graphNodes={graphNodes}
+                scope={canvasScope}
+                {...(topicId !== undefined ? { activeTopicId: topicId } : {})}
+                onScopeChange={(scope) => {
+                  setCanvasScopeState(scope)
+                  onCanvasScopeChange?.(scope)
+                }}
+                onOpenNode={openNode}
+                onEnterTopic={enterCanvasTopic}
+                onStartConversation={() => setScreen("stream")}
+                {...(focusObject ? { focusObject } : {})}
+                {...(onCreateTopic ? { onCreateTopic } : {})}
+                {...(onExportTopic ? { onExportTopic } : {})}
+                {...(onMoveObject ? { onMoveObject } : {})}
+                {...(onCreateObject ? { onCreateObject } : {})}
+                className="h-full"
+              />
+            )}
           </div>
         )
       case "library":
@@ -928,6 +962,7 @@ export function ResearchWorkbench({
             {...(onDistillMaterialQa ? { onDistillMaterialQa } : {})}
             onAttachToPpt={handleAttachToPpt}
             {...(onLoadPaperReader ? { onLoadPaperReader } : {})}
+            {...(onLoadPaperPdf ? { onLoadPaperPdf } : {})}
             {...(onCuratePaperText ? { onCuratePaperText } : {})}
             onSelectSentence={openSentenceDetail}
             {...(onCreateExperiment ? { onCreateExperiment } : {})}
@@ -1039,31 +1074,13 @@ export function ResearchWorkbench({
         )
       case "profile":
         return (
-          <ResearchSettings
-            {...(modelSettings !== undefined ? { modelSettings } : {})}
-            settingsSections={settingsSections}
+          <AIProfileShell
             embedded
-            initialTab="profile"
-            skin={skin}
-            colorMode={colorMode}
-            density={density}
-            {...(preferences !== undefined ? { preferences } : {})}
-            {...(onPreferencesChange ? { onPreferencesChange } : {})}
-            {...(storageRoot !== undefined ? { storageRoot } : {})}
-            checks={checks}
             {...(researcherProfile !== undefined ? { profile: researcherProfile } : {})}
             {...(onSaveResearcherProfile ? { onSaveProfile: onSaveResearcherProfile } : {})}
-            {...(dossierMetrics !== undefined ? { dossierMetrics } : {})}
-            userName={userName}
-            userRole={userRole}
-            dossierHeadline={dossierHeadline}
-            dossierInterests={dossierInterests}
+            {...(dossierMetrics !== undefined ? { metrics: dossierMetrics } : {})}
             topics={topics}
-            agents={agents}
-            onOpenCapabilities={() => setScreen("capabilities")}
-            onSkinChange={handleSkinChange}
-            onColorModeChange={handleColorModeChange}
-            onDensityChange={handleDensityChange}
+            className="h-full"
           />
         )
       case "dossier":
@@ -1332,6 +1349,7 @@ export function ResearchWorkbench({
           {...(headerActions !== undefined ? { headerActions } : {})}
           onScreenChange={setScreen}
           {...(onNewSession ? { onNewSession } : {})}
+          {...(sessionMenu ? { sessionMenu } : {})}
         />
         <div className="min-h-0 min-w-0 flex-1">{stageBody}</div>
         {showSideDock ? dockNode : null}

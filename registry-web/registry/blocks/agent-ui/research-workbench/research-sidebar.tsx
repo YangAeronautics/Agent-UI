@@ -6,7 +6,6 @@ import {
   BotIcon,
   CompassIcon,
   CornerUpLeftIcon,
-  FlaskConicalIcon,
   ImagesIcon,
   LogOutIcon,
   MessageSquareIcon,
@@ -31,7 +30,7 @@ import type {
   ResearchScreen,
   ResearchSettingsTab,
   ResearchSidebarProps,
-} from "./research-types"
+} from "@/registry/blocks/agent-ui/research-workbench/research-types"
 
 interface NavEntry {
   screen: ResearchScreen
@@ -74,7 +73,6 @@ function ResearchSidebar({
   onColorModeChange,
   onToggleSidebar,
   showHeaderToggle = false,
-  hideCollapseButton = false,
   className,
 }: ResearchSidebarProps) {
   const [menuOpen, setMenuOpen] = React.useState(false)
@@ -141,17 +139,17 @@ function ResearchSidebar({
       )}
     >
       {showHeaderToggle ? (
-        <div className="flex h-11 shrink-0 items-center justify-between gap-2 px-3.5 pt-1">
+        <div className="flex h-12 shrink-0 items-center justify-between gap-2 px-3.5">
           <span className="flex min-w-0 items-center gap-2.5 text-sm font-semibold tracking-tight text-sidebar-foreground">
             <span
               aria-hidden
-              className="flex size-7 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-2xs"
+              className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary text-xs font-semibold text-primary-foreground"
             >
-              <FlaskConicalIcon className="size-3.5" />
+              W
             </span>
-            <span className="truncate">科研工作台</span>
+            <span className="truncate">Werden Science</span>
           </span>
-          {onToggleSidebar && !hideCollapseButton ? (
+          {onToggleSidebar ? (
             <button
               type="button"
               aria-label="收起左栏"
@@ -166,8 +164,8 @@ function ResearchSidebar({
         </div>
       ) : null}
 
-      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-2.5 py-2">
-        <ul className="flex w-full min-w-0 flex-col gap-1">
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-2 py-2">
+        <ul className="flex w-full min-w-0 flex-col gap-0.5">
           {MAIN_ENTRIES.map((entry) => {
             const Icon = entry.icon
             const isChat = entry.screen === "home"
@@ -184,30 +182,15 @@ function ResearchSidebar({
                   data-active={active ? "" : undefined}
                   onClick={() => onScreenChange(entry.screen)}
                   className={cn(
-                    "group flex h-10 w-full min-w-0 cursor-pointer items-center gap-2.5 overflow-hidden rounded-xl px-2.5 text-left text-sm outline-none transition-all focus-visible:ring-2 focus-visible:ring-sidebar-ring/50 motion-reduce:transition-none",
+                    "group flex h-8 w-full min-w-0 cursor-pointer items-center gap-2 overflow-hidden rounded-md p-2 text-left text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-sidebar-ring/50 motion-reduce:transition-none",
                     active
-                      ? "bg-card/95 font-medium text-card-foreground shadow-xs ring-1 ring-sidebar-border/85 dark:bg-sidebar-accent dark:text-sidebar-accent-foreground"
-                      : "text-sidebar-foreground/80 hover:bg-sidebar-accent/70 hover:text-sidebar-accent-foreground"
+                      ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground"
+                      : "text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
                   )}
                 >
-                  <span
-                    aria-hidden
-                    className={cn(
-                      "flex size-6.5 shrink-0 items-center justify-center rounded-lg transition-colors motion-reduce:transition-none",
-                      active
-                        ? "bg-primary/12 text-primary dark:bg-primary/20"
-                        : "bg-sidebar-accent/65 text-muted-foreground group-hover:bg-sidebar-accent group-hover:text-sidebar-foreground"
-                    )}
-                  >
-                    <Icon className="size-4" />
-                  </span>
+                  <Icon aria-hidden className="size-4 shrink-0" />
                   <span className="truncate">{entry.label}</span>
-                  {entry.screen === "library" && ingest?.running ? <span data-slot="ingest-nav-indicator" className="ml-auto flex items-center gap-1 text-xs tabular-nums"><span aria-hidden className="size-3 rounded-full border border-primary border-r-transparent motion-safe:animate-spin"/>{ingest.done}/{ingest.total}</span> : active ? (
-                    <span
-                      aria-hidden
-                      className="ml-auto size-1.5 shrink-0 rounded-full bg-primary/80"
-                    />
-                  ) : null}
+                  {entry.screen === "library" && ingest?.running ? <span data-slot="ingest-nav-indicator" className="ml-auto flex items-center gap-1 text-xs tabular-nums"><span aria-hidden className="size-3 rounded-full border border-primary border-r-transparent motion-safe:animate-spin"/>{ingest.done}/{ingest.total}</span> : null}
                 </button>
               </li>
             )
