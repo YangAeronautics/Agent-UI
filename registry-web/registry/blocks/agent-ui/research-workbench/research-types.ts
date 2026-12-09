@@ -998,6 +998,53 @@ export interface ResearcherProfileData {
   revision?: number
 }
 
+/** 单个智能体在一个账本日内的用量切片（`tokens` 为 `null` 表示宿主未统计）。 */
+export interface ResearchDossierDaySlice {
+  agentId: string
+  runs: number
+  tokens: number | null
+}
+
+/** 账本日：真实聚合的每日运行；当日没有运行的日期不会出现在账本里。 */
+export interface ResearchDossierDay {
+  date: string
+  runs: number
+  tokens: number | null
+  byAgent?: ResearchDossierDaySlice[]
+}
+
+/** 单个智能体在统计窗口内的用量与派活结构。 */
+export interface ResearchDossierAgentUsage {
+  agentId: string
+  name: string
+  runs: number
+  completed: number
+  tokens: number | null
+  avgDurationMs: number | null
+  /** 派发给子分身运行的次数（子分身链路见 `children`）。 */
+  dispatched: number
+  children: Array<{ agentId: string; name: string; runs: number; tokens: number | null }>
+  /** 模型级用量（费用 / 首字 / 速度）：宿主提供后点亮，缺省即如实显示「—」。 */
+  cost?: number | null
+  avgTtftSeconds?: number | null
+  tokensPerSecond?: number | null
+  tone?: ResearchAgentTone
+}
+
+/** 账本里的一次真实智能体运行（对应运行账本表的一行）。 */
+export interface ResearchDossierRun {
+  runId: string
+  agentId: string
+  agentName: string
+  status: "completed" | "failed" | "interrupted" | "waiting_approval" | "pending" | "running"
+  summary: string
+  startedAt: string
+  endedAt: string | null
+  tokens: number | null
+  durationMs: number | null
+  objectTitle: string | null
+}
+
 /** 真实聚合的科研贡献与证据核验账本（`null` 表示宿主未统计，绝不伪造 0 或随机数）。 */
 export interface ResearchDossierMetrics {
   isDemoSample?: boolean
@@ -1012,18 +1059,10 @@ export interface ResearchDossierMetrics {
   }
   totalTokens: number | null
   totalSessions: number | null
-  activityDays?: Array<{
-    date: string
-    runs: number
-    verifiedCitations?: number
-  }>
-  agentUsage?: Array<{
-    agentId: string
-    name: string
-    runs: number
-    tokens: number | null
-    tone?: ResearchAgentTone
-  }>
+  totalDurationMs?: number | null
+  activityDays?: ResearchDossierDay[]
+  agentUsage?: ResearchDossierAgentUsage[]
+  recentRuns?: ResearchDossierRun[]
 }
 
 /** 统一居中分段药丸的单个选项（供对话/画布、团队/办公室、素材/论文、目录/收编复用）。 */
