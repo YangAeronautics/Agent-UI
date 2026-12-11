@@ -104,7 +104,7 @@ function groupItems(items: SessionListItem[], groupBy: SessionGroupBy): SessionG
   return Array.from(map.values())
 }
 
-function SessionListRow({ item, selected, onSelect }: { item: SessionListItem; selected: boolean; onSelect?: (id: string) => void }) {
+function SessionListRow({ item, selected, onSelect }: { item: SessionListItem; selected: boolean; onSelect?: ((id: string) => void) | undefined }) {
   const interactive = typeof onSelect === "function"
   const state = STATE[item.status]
   const context =
