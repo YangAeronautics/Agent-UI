@@ -1182,6 +1182,26 @@
       ]
     },
     {
+      "name": "dialog",
+      "type": "registry:ui",
+      "title": "dialog",
+      "dependencies": [
+        "class-variance-authority",
+        "lucide-react",
+        "radix-ui"
+      ],
+      "registryDependencies": [
+        "portal-container",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/dialog.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "direction",
       "type": "registry:ui",
       "title": "direction",
