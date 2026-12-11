@@ -38,6 +38,7 @@ function MessageScrollerProvider({
   const [isAtTop, setIsAtTop] = React.useState(true)
   const [isOverflowing, setIsOverflowing] = React.useState(false)
   const stickToBottomRef = React.useRef(true)
+  const scrollIntentRef = React.useRef<'follow' | 'reading'>('follow')
   const followBeforeResizeRef = React.useRef(true)
 
   const syncScrollState = React.useCallback(() => {
@@ -51,6 +52,7 @@ function MessageScrollerProvider({
     const atTop = el.scrollTop <= threshold
 
     stickToBottomRef.current = atBottom
+    scrollIntentRef.current = atBottom ? "follow" : "reading"
     followBeforeResizeRef.current = atBottom
     setIsOverflowing(overflowing)
     setIsAtBottom(atBottom)
@@ -62,6 +64,7 @@ function MessageScrollerProvider({
       const el = viewportRef.current
       if (!el) return
       stickToBottomRef.current = true
+      scrollIntentRef.current = "follow"
       el.scrollTo({ top: el.scrollHeight, behavior })
     },
     []
@@ -87,7 +90,7 @@ function MessageScrollerProvider({
     syncScrollState()
     const onScroll = () => {
       syncScrollState()
-      followBeforeResizeRef.current = stickToBottomRef.current
+      followBeforeResizeRef.current = scrollIntentRef.current === "follow"
     }
     viewport.addEventListener("scroll", onScroll, { passive: true })
 
@@ -96,7 +99,7 @@ function MessageScrollerProvider({
     const observer = new ResizeObserver(() => {
       const heightChanged = viewport.scrollHeight !== lastHeight || viewport.clientHeight !== lastClientHeight
       if (heightChanged) {
-        followBeforeResizeRef.current = stickToBottomRef.current
+        followBeforeResizeRef.current = scrollIntentRef.current === "follow"
         lastHeight = viewport.scrollHeight
         lastClientHeight = viewport.clientHeight
       }

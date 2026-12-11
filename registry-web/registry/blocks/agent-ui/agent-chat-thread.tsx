@@ -1385,7 +1385,7 @@ export function AgentChatThread({
                                           onOpenSession: () => onOpenSubagentSession(session),
                                         }
                                       : {}),
-                                    ...(part.literatureHits === undefined ? {} : { literatureNote: part.literatureNote ?? 'Found library matches' }),
+                                    literatureNote: part.literatureNote ?? 'Found library matches',
                                     ...(part.literatureHits && (onSelectPaper || onOpenSource)
                                       ? {
                                           onOpenLiterature: (hit: ToolCallLiteratureHit) => {
