@@ -51,6 +51,11 @@ export interface TopicCreateWizardProps {
   /** Opens the session library in select mode. */
   onPickSessions?: () => void
   onRemoveSession?: (id: string) => void
+  /**
+   * 自定义已关联会话的展示。产品可以传入真实会话卡（如 block-session-row），
+   * 缺省仍用 Chip 摘要；回调不参与会话选择逻辑。
+   */
+  renderSession?: (session: DraftSession) => React.ReactNode
   /** Product-side work (reading folders, older sessions). Resolves when the card can be edited. */
   onOrganize?: () => void | Promise<void>
   onSave?: (draft: TopicDraft) => void
@@ -77,6 +82,7 @@ export function TopicCreateWizard({
   sessions = DEFAULT_SESSIONS,
   onPickSessions,
   onRemoveSession,
+  renderSession,
   onOrganize,
   onSave,
   organizingHint = "正在整理所选会话与资料目录…",
@@ -188,7 +194,16 @@ export function TopicCreateWizard({
               <Field>
                 <FieldLabel>关联已有会话</FieldLabel>
                 {sessions.length > 0 ? (
-                  <div className="flex flex-wrap gap-1.5">
+                  renderSession ? (
+                    <div className="flex flex-col gap-1.5">
+                      {sessions.map((session) => (
+                        <React.Fragment key={session.id}>
+                          {renderSession(session)}
+                        </React.Fragment>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="flex flex-wrap gap-1.5">
                     {sessions.map((session) => (
                       <Chip key={session.id} color="blue" variant="subtle">
                         <span className="inline-flex items-center gap-1">
@@ -207,7 +222,8 @@ export function TopicCreateWizard({
                         </span>
                       </Chip>
                     ))}
-                  </div>
+                    </div>
+                  )
                 ) : null}
                 {onPickSessions ? (
                   <Button variant="outline" size="sm" onClick={onPickSessions}>
