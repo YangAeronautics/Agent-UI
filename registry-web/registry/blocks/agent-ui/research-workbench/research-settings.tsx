@@ -1900,7 +1900,7 @@ function ResearchSettings({
         className="absolute inset-0 bg-foreground/35 backdrop-blur-xs"
       />
       <div className="relative z-10 flex h-full w-full items-center justify-center">{modalPortal ? <PortalContainerProvider container={modalPortal}>{modalBody}</PortalContainerProvider> : modalBody}</div>
-      <div ref={setModalPortal} data-werden-portal className="pointer-events-none absolute inset-0 z-20" />
+      <div ref={setModalPortal} data-werden-portal className="pointer-events-none absolute inset-0 z-20 [&_[data-slot=popover-content]]:pointer-events-auto [&_[data-slot=select-content]]:pointer-events-auto [&_[data-slot=dropdown-menu-content]]:pointer-events-auto" />
     </div>
   )
 }
