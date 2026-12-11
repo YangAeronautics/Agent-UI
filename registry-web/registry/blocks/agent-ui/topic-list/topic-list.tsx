@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { ArrowRight, Clock, FolderOpen, Search } from "lucide-react"
+import { ArrowRight, ArrowUpDown, Clock, FolderOpen, Search } from "lucide-react"
 
 import { cn } from "@/registry/lib/utils"
 import { Badge } from "@/registry/ui/badge"
@@ -22,13 +22,6 @@ import {
   ItemFooter,
   ItemTitle,
 } from "@/registry/ui/item"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/registry/ui/select"
 import { Skeleton } from "@/registry/ui/skeleton"
 
 import { DEFAULT_TOPICS, type TopicSummary } from "./topic-list-data"
@@ -140,15 +133,15 @@ export function TopicList({
             className="pl-9"
           />
         </div>
-        <Select value={sort} onValueChange={(value) => setSort(value as SortId)}>
-          <SelectTrigger className="w-32" aria-label="课题排序">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="recent">{SORT_LABEL.recent}</SelectItem>
-            <SelectItem value="name">{SORT_LABEL.name}</SelectItem>
-          </SelectContent>
-        </Select>
+        <Button
+          variant="outline"
+          size="sm"
+          aria-label={`课题排序：${SORT_LABEL[sort]}`}
+          onClick={() => setSort(sort === "recent" ? "name" : "recent")}
+        >
+          <ArrowUpDown className="size-3.5" aria-hidden="true" />
+          {SORT_LABEL[sort]}
+        </Button>
       </div>
 
       <div className="flex items-center justify-between">
