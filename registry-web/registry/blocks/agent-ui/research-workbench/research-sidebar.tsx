@@ -89,6 +89,18 @@ function ResearchSidebar({
   className,
 }: ResearchSidebarProps) {
   const [menuOpen, setMenuOpen] = React.useState(false)
+  /*
+   * The host puts our whole overlay layer at z-index 20, while its drawer chrome sits much higher
+   * (sidebar column 71, mask 70) — measured on rc.5 at 713px with the drawer open: the popover
+   * shipped to `shell.overlay` was hit-tested to the sidebar's own scroll container, i.e. the menu
+   * was behind the drawer and 设置 could not be clicked at all. Portalling the menu into this
+   * column instead keeps it inside the host's sidebar stacking context, above the mask.
+   */
+  const rootRef = React.useRef<HTMLElement | null>(null)
+  const [portalEl, setPortalEl] = React.useState<HTMLElement | null>(null)
+  React.useLayoutEffect(() => {
+    setPortalEl(rootRef.current)
+  })
   const [status, setStatus] = React.useState<UserStatusId>("online")
   const currentStatus =
     USER_STATUSES.find((item) => item.id === status) ?? USER_STATUSES[0]
@@ -108,6 +120,7 @@ function ResearchSidebar({
   if (collapsed) {
     return (
       <nav
+        ref={rootRef}
         data-slot="research-sidebar"
         data-collapsed=""
         aria-label="科研工作台导航（已收起）"
@@ -146,6 +159,7 @@ function ResearchSidebar({
 
   return (
     <nav
+      ref={rootRef}
       data-slot="research-sidebar"
       aria-label="科研工作台导航"
       className={cn(
@@ -307,6 +321,7 @@ function ResearchSidebar({
             side="top"
             align="start"
             sideOffset={8}
+            {...(portalEl ? { container: portalEl } : {})}
             data-slot="research-user-menu"
             className="pointer-events-auto w-60 rounded-2xl border bg-card p-2 text-card-foreground shadow-lg"
           >
