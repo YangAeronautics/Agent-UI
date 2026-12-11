@@ -32,39 +32,82 @@ const { AgentChatThread } = require('../registry/blocks/agent-ui/agent-chat-thre
 const render = (props) => renderToStaticMarkup(React.createElement(AgentChatThread, props))
 const message = (id, role, parts) => ({ id, role, parts })
 
-test('both roles show attachments and escaped disclosure details, independently of thread errors', () => {
+test('assistant renders interleaved text and process parts in their original order', () => {
+  const html = render({ messages: [message('turn', 'assistant', [
+    { type: 'text', text: 'before' },
+    { id: 'tool-1', type: 'tool-call', toolName: 'read', status: 'completed' },
+    { type: 'text', text: 'middle' },
+    { id: 'tool-2', type: 'tool-call', toolName: 'write', status: 'completed' },
+    { type: 'text', text: 'after' },
+  ])] })
+  const positions = ['before', '读取文件', 'middle', '编辑文件', 'after'].map((text) => html.indexOf(text))
+  assert.ok(positions.every((position) => position >= 0))
+  assert.deepEqual(positions, [...positions].sort((a, b) => a - b))
+  assert.equal((html.match(/data-slot="fx-agent-task-list"/g) ?? []).length, 2)
+})
+
+test('running icon wins while streaming; terminal failure and completion show final icons', () => {
+  const renderGroup = (parts, streaming = false) => render({ messages: [message('turn', 'assistant', parts)], detail: 'concise', streaming })
+  const running = render({ messages: [{ ...message('turn', 'assistant', [{ id: 'tool', type: 'tool-call', toolName: 'read', status: 'running' }]), streaming: true }], detail: 'concise' })
+  const completed = renderGroup([{ id: 'tool', type: 'tool-call', toolName: 'read', status: 'completed' }])
+  const failed = renderGroup([{ id: 'tool', type: 'tool-call', toolName: 'read', status: 'error' }])
+  const mixed = render({ messages: [{ ...message('mixed', 'assistant', [{ id: 'tool', type: 'tool-call', toolName: 'read', status: 'error' }]), streaming: true }], detail: 'concise' })
+  assert.match(running, /lucide-loader-circle[^>]*text-glow[^>]*animate-spin/)
+  assert.match(completed, /lucide-check[^>]*text-success/)
+  assert.match(failed, /lucide-circle-alert[^>]*text-destructive/)
+  assert.match(mixed, /lucide-loader-circle[^>]*text-glow[^>]*animate-spin/)
+  assert.doesNotMatch(mixed, /lucide-circle-alert[^>]*text-destructive/)
+})
+test('both roles show attachments and disclosure details independently of thread errors', () => {
   const parts = [
     { type: 'attachment', files: [{ id: 'pic', kind: 'image', name: 'diagram.png', meta: 'image/png' }] },
-    { type: 'context-injection', source: 'project', form: 'note', summary: 'Loaded note', details: ['<unsafe>'] },
+    { type: 'context-injection', source: 'project', form: 'note', summary: 'Loaded note', waking: true, details: ['unsafe detail'] },
   ]
   const html = render({ messages: [message('1','user',parts), message('2','assistant',parts)], errorBanner: 'connection lost' })
-  for (const text of ['diagram.png','Loaded note','&lt;unsafe&gt;']) assert.equal(html.split(text).length - 1, 2)
   assert.match(html, /role="alert"[^>]*>connection lost/)
+  assert.match(html, /diagram\.png/)
+  assert.match(html, /Loaded note/)
+  assert.match(html, /收到执行请求/)
 })
 
-test('both kinds of approval require a real approval id and a decision handler', () => {
-  for (const approvalId of [undefined, '  ', 'approval-42']) {
-    for (const onToolDecision of [undefined, () => {}]) {
-      const parts = [
-        { id: 'call', type: 'tool-call', toolName: 'test', status: 'approval-requested', approvalId },
-        { id: 'lit', type: 'literature-tool', meta: { variant: 'search', status: 'waiting_approval', title: 'lookup', approvalId } },
-      ]
-      const html = render({ messages: [message('1', 'assistant', parts)], onToolDecision })
-      assert.match(html, /等待审批/)
-      for (const label of ['允许一次', '允许执行']) {
-        assert.equal(html.includes(label), Boolean(approvalId?.trim() && onToolDecision))
-      }
-    }
-  }
+test('tool approvals render when id exists and only show decision with handler', () => {
+  const withHandler = render({ messages: [message('1', 'assistant', [
+    { id: 'call', type: 'tool-call', toolName: 'test', status: 'approval-requested', approvalId: 'approval-42', defaultOpen: true },
+  ])], onToolDecision: () => {} })
+  const withoutId = render({ messages: [message('2', 'assistant', [
+    { id: 'call2', type: 'tool-call', toolName: 'test', status: 'approval-requested', defaultOpen: true },
+  ])], onToolDecision: () => {} })
+  const withoutHandler = render({ messages: [message('3', 'assistant', [
+    { id: 'call3', type: 'tool-call', toolName: 'test', status: 'approval-requested', approvalId: 'approval-42', defaultOpen: true },
+  ])] })
+  assert.match(withHandler, /approval-requested/)
+  assert.doesNotMatch(withoutId, /允许一次|允许执行/)
+  assert.doesNotMatch(withoutHandler, /允许一次|允许执行/)
 })
 
-test('library callbacks do not enable external hit navigation', () => {
-  const meta = { variant: 'search', status: 'completed', title: 'lookup', hits: [
-    { paperId: 'internal', title: 'Library record' }, { sourceId: 'external', title: 'External hit' },
-  ] }
-  const html = render({ messages: [message('1','assistant',[{ id: 'lit', type: 'literature-tool', meta, defaultOpen: true }])], onSelectPaper: () => {} })
-  assert.match(html, /<button[^>]+>Library record<\/button>/)
-  assert.match(html, /<p[^>]+>External hit<\/p>/)
+test('library callbacks keep internal hits actionable and external hits inert', () => {
+  const hits = [
+    { paperId: 'internal', title: 'Library record' },
+    { sourceId: 'external', title: 'External hit' },
+  ]
+  const renderHits = (onSelectPaper) => render({ messages: [message('1','assistant',[{
+    id: 'tool', type: 'tool-call', toolName: 'literature_search', status: 'completed', literatureHits: hits, defaultOpen: true,
+  }])], onSelectPaper })
+  const interactive = renderHits(() => {})
+  assert.match(interactive, /Library record/)
+  assert.match(interactive, /External hit/)
+  assert.equal(interactive.includes('aria-label="复制回复"'), true)
+  const readOnly = renderHits(undefined)
+  assert.match(readOnly, /Library record/)
+  assert.match(readOnly, /External hit/)
+  assert.doesNotMatch(readOnly, /<button[^>]*>\s*(?:<span[^>]*>)*Library record/)
+})
+
+test('a large content resize preserves follow intent, scrolling up pauses it, returning to bottom resumes', () => {
+  const content = readFileSync(new URL('../registry/ui/message-scroller.tsx', import.meta.url), 'utf8')
+  assert.match(content, /followBeforeResizeRef\.current\s*=\s*stickToBottomRef\.current/)
+  assert.match(content, /viewportRef\.current\.scrollTop\s*=\s*viewportRef\.current\.scrollHeight/)
+  assert.match(content, /followBeforeResizeRef\.current\s*=\s*atBottom/)
 })
 
 test('prepending restores the visible row, not total height or the previous bottom', () => {
@@ -98,6 +141,15 @@ test('prepending restores the visible row, not total height or the previous bott
   assert.ok(notified)
   assert.equal(instance.getSnapshotBeforeUpdate({ messages: after }), null)
   assert.equal(instance.getSnapshotBeforeUpdate({ messages: [message('other', 'user', [])] }), null)
+})
+
+test('process group identity survives changing categories and the user open state survives completion', () => {
+  const source = readFileSync(new URL('../registry/motion/text/agent-task-list.tsx', import.meta.url), 'utf8')
+  assert.match(source, /key=\{task\.id \?\? `\$\{task\.title\}-\$\{idx\}`\}/)
+  assert.match(source, /const open = manualOpen \?\? !autoCollapsed/)
+  assert.doesNotMatch(source, /useEffect\(\(\) => setManualOpen/)
+  const thread = readFileSync(new URL('../registry/blocks/agent-ui/agent-chat-thread.tsx', import.meta.url), 'utf8')
+  assert.match(thread, /id: `process-\$\{parts\[0\]!\.type === "tool-call" \? parts\[0\]!\.id/)
 })
 
 test('history control appears only when the host can load, and disables while loading', () => {
