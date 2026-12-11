@@ -932,8 +932,8 @@ function ProcessGroup({
 
   const failed = parts.some((part) => part.type === "tool-call" && part.status === "error")
   const running = streaming || parts.some(partIsLive)
-  const StatusIcon = failed ? CircleAlertIcon : running ? LoaderCircleIcon : CheckIcon
-  const processStatus = failed ? "error" : running ? "running" : "completed"
+  const StatusIcon = failed && !running ? CircleAlertIcon : running ? LoaderCircleIcon : CheckIcon
+  const processStatus = failed && !running ? "error" : running ? "running" : "completed"
 
   return (
     <AgentTaskList
@@ -944,6 +944,7 @@ function ProcessGroup({
       tasks={[
         {
           title,
+          id: `process-${parts[0]!.type === "tool-call" ? parts[0]!.id : partKey(parts[0]!, parts.indexOf(parts[0]!))}`,
           active: running,
           icon: StatusIcon,
           processStatus,
@@ -1384,6 +1385,7 @@ export function AgentChatThread({
                                           onOpenSession: () => onOpenSubagentSession(session),
                                         }
                                       : {}),
+                                    ...(part.literatureHits === undefined ? {} : { literatureNote: part.literatureNote ?? 'Found library matches' }),
                                     ...(part.literatureHits && (onSelectPaper || onOpenSource)
                                       ? {
                                           onOpenLiterature: (hit: ToolCallLiteratureHit) => {

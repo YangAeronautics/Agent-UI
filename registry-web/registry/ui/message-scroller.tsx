@@ -38,6 +38,7 @@ function MessageScrollerProvider({
   const [isAtTop, setIsAtTop] = React.useState(true)
   const [isOverflowing, setIsOverflowing] = React.useState(false)
   const stickToBottomRef = React.useRef(true)
+  const followBeforeResizeRef = React.useRef(true)
 
   const syncScrollState = React.useCallback(() => {
     const el = viewportRef.current
@@ -50,6 +51,7 @@ function MessageScrollerProvider({
     const atTop = el.scrollTop <= threshold
 
     stickToBottomRef.current = atBottom
+    followBeforeResizeRef.current = atBottom
     setIsOverflowing(overflowing)
     setIsAtBottom(atBottom)
     setIsAtTop(atTop)
@@ -83,26 +85,32 @@ function MessageScrollerProvider({
       viewport.scrollTop = viewport.scrollHeight
     }
     syncScrollState()
-    const onScroll = () => syncScrollState()
+    const onScroll = () => {
+      syncScrollState()
+      followBeforeResizeRef.current = stickToBottomRef.current
+    }
     viewport.addEventListener("scroll", onScroll, { passive: true })
 
-    const followIfNearBottom = () => {
-      if (!stickToBottomRef.current || !viewportRef.current) return
-      const viewport = viewportRef.current
-      const distance = viewport.scrollHeight - viewport.scrollTop - viewport.clientHeight
-      if (distance <= 24) viewport.scrollTop = viewport.scrollHeight
-      else stickToBottomRef.current = false
-    }
-    const ro = new ResizeObserver(() => {
-      followIfNearBottom()
+    let lastHeight = viewport.scrollHeight
+    let lastClientHeight = viewport.clientHeight
+    const observer = new ResizeObserver(() => {
+      const heightChanged = viewport.scrollHeight !== lastHeight || viewport.clientHeight !== lastClientHeight
+      if (heightChanged) {
+        followBeforeResizeRef.current = stickToBottomRef.current
+        lastHeight = viewport.scrollHeight
+        lastClientHeight = viewport.clientHeight
+      }
+      if (followBeforeResizeRef.current && viewportRef.current) {
+        viewportRef.current.scrollTop = viewportRef.current.scrollHeight
+      }
       syncScrollState()
     })
-    ro.observe(viewport)
-    if (content) ro.observe(content)
+    observer.observe(viewport)
+    if (content) observer.observe(content)
 
     return () => {
       viewport.removeEventListener("scroll", onScroll)
-      ro.disconnect()
+      observer.disconnect()
     }
   }, [syncScrollState])
 

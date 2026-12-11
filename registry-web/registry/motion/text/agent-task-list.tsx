@@ -48,6 +48,8 @@ export interface AgentTaskStep {
 }
 
 export interface AgentTaskGroup {
+  /** Stable identity for an ongoing group, independent of its changing category summary. */
+  id?: string
   /** 全部步骤落地后的完成态标题，如 "已检索并定位 3 个上下文文件" */
   title: string
   /** 步骤仍在流式到达时的运行态标题，如 "正在扫描代码仓库上下文…" */
@@ -521,7 +523,8 @@ function TaskGroupSection({
           <Icon
             className={cn(
               "size-4 shrink-0",
-              statusIconClass
+              statusIconClass,
+              processStatus === "running" && "animate-spin motion-reduce:animate-none"
             )}
           />
         ) : (
@@ -650,7 +653,7 @@ export function AgentTaskList({
       {spans.map(({ task, headIndex, endIndex }, idx) =>
         revealed <= headIndex ? null : (
           <TaskGroupSection
-            key={`${task.title}-${idx}`}
+            key={task.id ?? `${task.title}-${idx}`}
             task={processStatus ? { ...task, processStatus } : task}
             headIndex={headIndex}
             endIndex={endIndex}
