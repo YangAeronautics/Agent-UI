@@ -1,0 +1,19 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "block-session-status-badge",
+  "title": "会话状态徽标",
+  "description": "running / waiting / idle / verifying 四态徽标，运行中可带脉冲点，颜色全部走语义令牌。",
+  "dependencies": [],
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "registry/blocks/session/session-status-badge.tsx",
+      "content": "import * as React from \"react\"\n\nimport { cn } from \"@/registry/lib/utils\"\n\n/** 会话四态：运行中 / 等待输入 / 空闲 / 校验中 */\nexport type SessionState = \"running\" | \"waiting\" | \"idle\" | \"verifying\"\n\nexport interface SessionStatusBadgeProps\n  extends Omit<React.ComponentProps<\"span\">, \"children\"> {\n  status: SessionState\n  /** 覆盖默认文案，用于多语言或更具体的说明 */\n  label?: string\n  /** 运行中默认带脉冲点；显式传 false 可关闭 */\n  pulse?: boolean\n  size?: \"sm\" | \"default\"\n}\n\ninterface StateMeta {\n  label: string\n  dot: string\n  shell: string\n}\n\n/**\n * 四态各自一套「文字 + 底色 + 边框」组合，全部走语义令牌，\n * 因此亮色/暗色皮肤切换时不需要额外分支。\n */\nconst STATE_META: Record<SessionState, StateMeta> = {\n  running: {\n    label: \"运行中\",\n    dot: \"bg-success\",\n    shell: \"border-success/30 bg-success/15 text-success\",\n  },\n  waiting: {\n    label: \"等待输入\",\n    dot: \"bg-warning\",\n    shell: \"border-warning/30 bg-warning/15 text-warning\",\n  },\n  idle: {\n    label: \"空闲\",\n    dot: \"bg-muted-foreground\",\n    shell: \"border-border bg-muted text-muted-foreground\",\n  },\n  verifying: {\n    label: \"校验中\",\n    dot: \"bg-primary\",\n    shell: \"border-primary/30 bg-primary/15 text-primary\",\n  },\n}\n\n/**\n * 会话状态徽标：状态色只作辅助，文案本身已能说清状态，\n * 所以读屏依赖文案而不是颜色。\n */\nexport function SessionStatusBadge({\n  status,\n  label,\n  pulse,\n  size = \"default\",\n  className,\n  ...props\n}: SessionStatusBadgeProps) {\n  const meta = STATE_META[status]\n  const text = label ?? meta.label\n  const showPulse = pulse ?? status === \"running\"\n\n  return (\n    <span\n      {...props}\n      data-slot=\"block-session-status-badge\"\n      data-status={status}\n      className={cn(\n        \"inline-flex w-fit shrink-0 items-center gap-1.5 rounded-full border font-medium whitespace-nowrap\",\n        size === \"sm\" ? \"px-1.5 py-0.5 text-xs\" : \"px-2 py-0.5 text-xs\",\n        meta.shell,\n        className\n      )}\n    >\n      <span aria-hidden=\"true\" className=\"relative flex size-1.5 shrink-0\">\n        {showPulse ? (\n          // 脉冲只提示「还在动」，减少动效时保留静态点即可\n          <span\n            className={cn(\n              \"absolute inset-0 rounded-full opacity-60 motion-safe:animate-ping motion-reduce:hidden\",\n              meta.dot\n            )}\n          />\n        ) : null}\n        <span className={cn(\"relative size-1.5 rounded-full\", meta.dot)} />\n      </span>\n      <span className=\"truncate\">{text}</span>\n      <span className=\"sr-only\">（会话状态）</span>\n    </span>\n  )\n}\n\n/** 状态文案字典：列表/详情需要纯文字时复用，避免各自再写一份 map */\nexport const SESSION_STATE_LABEL: Record<SessionState, string> = {\n  running: STATE_META.running.label,\n  waiting: STATE_META.waiting.label,\n  idle: STATE_META.idle.label,\n  verifying: STATE_META.verifying.label,\n}\n",
+      "type": "registry:block",
+      "target": "components/blocks/session/session-status-badge.tsx"
+    }
+  ],
+  "type": "registry:block"
+}

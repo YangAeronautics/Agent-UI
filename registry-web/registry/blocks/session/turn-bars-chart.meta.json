@@ -1,0 +1,1 @@
+{"title":"每轮堆叠柱","description":"按轮次堆叠 input/output/推理/缓存写四类 token，子 Agent 部分淡化叠加并标出压缩点。"}

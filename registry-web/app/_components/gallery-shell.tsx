@@ -5,10 +5,11 @@ import {
   BlocksIcon,
   CheckIcon,
   Code2Icon,
-  ComponentIcon,
+  CompassIcon,
   CopyIcon,
   EyeIcon,
   LayersIcon,
+  LibraryIcon,
   MonitorIcon,
   MoonIcon,
   PaletteIcon,
@@ -481,9 +482,14 @@ export function PreviewBooth({
 }
 
 /* ============================================================================
- * 5. 顶栏双走廊导航外壳 (① 单一组件走廊 4 列墙 | ② 组合组件走廊 | ③ 视觉令牌)
+ * 5. 顶栏四入口导航外壳
+ *    ① 按用途找（任务分组） ② 全部资产（306 项元数据）
+ *    ③ 组合案例（全宽展位） ④ 设计底座（令牌与主题）
  * ============================================================================ */
-export type CorridorView = "singles" | "compounds" | "tokens"
+export type GalleryView = "purpose" | "assets" | "booths" | "tokens"
+
+/** 旧命名别名：页面已在 PR3 切换到 GalleryView，保留以免外部引用断裂 */
+export type CorridorView = GalleryView
 
 export function GalleryShell({
   activeView,
@@ -496,8 +502,8 @@ export function GalleryShell({
   subToolbar,
   children,
 }: {
-  activeView: CorridorView
-  onViewChange: (view: CorridorView) => void
+  activeView: GalleryView
+  onViewChange: (view: GalleryView) => void
   singleCount: number
   compoundCount: number
   totalRegistryCount: number
@@ -532,32 +538,44 @@ export function GalleryShell({
                 className="hidden data-[orientation=vertical]:h-5 sm:block"
               />
 
-              {/* 核心视图切换器 */}
+              {/* 核心视图切换器：按用途找 → 全部资产 → 组合案例 → 设计底座 */}
               <nav
-                aria-label="组件走廊分类视图"
+                aria-label="组件画廊入口"
                 className="flex items-center rounded-xl border bg-muted/40 p-0.5"
               >
                 <Button
-                  variant={activeView === "singles" ? "default" : "ghost"}
+                  variant={activeView === "purpose" ? "default" : "ghost"}
                   size="xs"
-                  onClick={() => onViewChange("singles")}
-                  className="gap-1.5 rounded-lg"
+                  onClick={() => onViewChange("purpose")}
+                  title="按「我要做什么」查找组件"
                 >
-                  <ComponentIcon className="size-3.5" />
-                  <span>单一组件</span>
-                  <span className="font-mono text-[11px] opacity-80 tabular-nums">
+                  <CompassIcon className="size-3.5" />
+                  <span>按用途找</span>
+                  <span className="font-mono text-xs opacity-80 tabular-nums">
                     ({singleCount})
                   </span>
                 </Button>
                 <Button
-                  variant={activeView === "compounds" ? "default" : "ghost"}
+                  variant={activeView === "assets" ? "default" : "ghost"}
                   size="xs"
-                  onClick={() => onViewChange("compounds")}
-                  className="gap-1.5 rounded-lg"
+                  onClick={() => onViewChange("assets")}
+                  title="全部注册资产的元数据、源码路径与安装命令"
+                >
+                  <LibraryIcon className="size-3.5" />
+                  <span>全部资产</span>
+                  <span className="font-mono text-xs opacity-80 tabular-nums">
+                    ({totalRegistryCount})
+                  </span>
+                </Button>
+                <Button
+                  variant={activeView === "booths" ? "default" : "ghost"}
+                  size="xs"
+                  onClick={() => onViewChange("booths")}
+                  title="整块页面与复合业务块的全宽预览"
                 >
                   <BlocksIcon className="size-3.5" />
-                  <span>组合组件</span>
-                  <span className="font-mono text-[11px] opacity-80 tabular-nums">
+                  <span>组合案例</span>
+                  <span className="font-mono text-xs opacity-80 tabular-nums">
                     ({compoundCount})
                   </span>
                 </Button>
@@ -565,10 +583,10 @@ export function GalleryShell({
                   variant={activeView === "tokens" ? "default" : "ghost"}
                   size="xs"
                   onClick={() => onViewChange("tokens")}
-                  className="gap-1.5 rounded-lg"
+                  title="L0 令牌、中文混排与多皮肤主题"
                 >
                   <PaletteIcon className="size-3.5" />
-                  <span>视觉令牌</span>
+                  <span>设计底座</span>
                 </Button>
               </nav>
             </div>

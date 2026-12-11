@@ -1131,6 +1131,19 @@ export function AgentChatThread({
   )
   const [activeTurnId, setActiveTurnId] = React.useState<string | undefined>(turns[0]?.id)
   const latestAssistantId = [...messages].reverse().find((message) => message.role === "assistant")?.id
+  // A turn is still in flight while the host reports a pending label or any message
+  // is streaming. The per-message footer must wait for that turn to end, otherwise it
+  // lands between a finished paragraph and the next running step ("正在分析请求").
+  const latestUserId = [...messages].reverse().find((message) => message.role === "user")?.id
+  const turnInFlight =
+    Boolean(pendingLabel) || messages.some((message) => message.streaming)
+  const inFlightTurn = (id: string) => {
+    if (!turnInFlight) return false
+    if (!latestUserId) return true
+    const turnStart = messages.findIndex((message) => message.id === latestUserId)
+    const target = messages.findIndex((message) => message.id === id)
+    return turnStart >= 0 && target > turnStart
+  }
 
   function syncActiveTurn(viewport: HTMLElement) {
     const edge = viewport.getBoundingClientRect().top + 24
@@ -1471,8 +1484,8 @@ export function AgentChatThread({
                         {...(msg.metricsLabel === undefined
                           ? {}
                           : { metricsLabel: msg.metricsLabel })}
-                        hidden={msg.streaming || !hasFinalAnswer}
-                        pinned={msg.id === latestAssistantId && !msg.streaming}
+                        hidden={msg.streaming || !hasFinalAnswer || inFlightTurn(msg.id)}
+                        pinned={msg.id === latestAssistantId && !msg.streaming && !turnInFlight}
                         {...(onRegenerate
                           ? { onRegenerate: () => onRegenerate(msg.id) }
                           : {})}

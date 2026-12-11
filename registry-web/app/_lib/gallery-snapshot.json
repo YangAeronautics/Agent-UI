@@ -1,0 +1,5503 @@
+{
+  "version": 1,
+  "generatedBy": "scripts/gallery-index.mjs --write",
+  "stats": {
+    "registry": {
+      "total": 306,
+      "byType": {
+        "registry:block": 157,
+        "registry:hook": 5,
+        "registry:lib": 17,
+        "registry:theme": 3,
+        "registry:ui": 124
+      }
+    },
+    "placements": {
+      "total": 178,
+      "uniqueAssets": 177,
+      "bySurface": {
+        "batch": 72,
+        "page": 106
+      }
+    },
+    "coverage": {
+      "previewed": 177,
+      "internal": 120,
+      "leaf": 7,
+      "theme": 2
+    }
+  },
+  "coverageByType": {
+    "registry:block": {
+      "previewed": 75,
+      "internal": 78,
+      "leaf": 4,
+      "theme": 0
+    },
+    "registry:hook": {
+      "previewed": 0,
+      "internal": 5,
+      "leaf": 0,
+      "theme": 0
+    },
+    "registry:lib": {
+      "previewed": 0,
+      "internal": 17,
+      "leaf": 0,
+      "theme": 0
+    },
+    "registry:theme": {
+      "previewed": 1,
+      "internal": 0,
+      "leaf": 0,
+      "theme": 2
+    },
+    "registry:ui": {
+      "previewed": 101,
+      "internal": 20,
+      "leaf": 3,
+      "theme": 0
+    }
+  },
+  "slices": [
+    {
+      "id": "compounds",
+      "surface": "page",
+      "label": "组合组件",
+      "hint": "全宽多视口展位：对话舱、工作台、接管卡与整页模板",
+      "order": 10,
+      "kind": "booths",
+      "files": [
+        "agent-blocks.demo.tsx"
+      ],
+      "placements": [
+        "block-create-card-schemes",
+        "block-settings-modal",
+        "block-upload-documents",
+        "block-sign-in-showcase",
+        "block-kpi-row",
+        "block-investigation-panel",
+        "block-research-question-canvas",
+        "block-research-agent-hub",
+        "block-auth-card",
+        "block-tex-visual",
+        "block-paper-detail-drawer",
+        "block-agent-workspace",
+        "block-research-workbench",
+        "block-composer-takeovers",
+        "block-agent-chat-thread",
+        "block-composer-panel",
+        "block-ai-profile",
+        "block-agent-creator",
+        "block-agent-limits-card",
+        "block-agent-progress"
+      ]
+    },
+    {
+      "id": "singles",
+      "surface": "page",
+      "label": "单一组件",
+      "hint": "一行四列卡片墙：智能体、动效原语、表单粘合剂、状态反馈与浮层",
+      "order": 20,
+      "kind": "cards",
+      "files": [
+        "single-components.demo.tsx"
+      ],
+      "placements": [
+        "single-canvas-question-node",
+        "single-canvas-artifact-node",
+        "single-canvas-version-pill",
+        "single-canvas-context-wing",
+        "single-canvas-selection-bar",
+        "single-canvas-proposal-card",
+        "single-canvas-advisor-popover",
+        "single-canvas-viewport-hud",
+        "single-citation-badge",
+        "single-deliverable-card",
+        "single-token-input",
+        "single-steps",
+        "single-stepper",
+        "single-masonry",
+        "single-chip",
+        "single-command-palette",
+        "single-context-menu",
+        "single-combobox",
+        "single-input-otp",
+        "single-tree-view",
+        "single-markdown-view",
+        "single-theme-panel",
+        "single-user-menu",
+        "single-account-switcher",
+        "single-connect-app-dialog",
+        "single-memory-index",
+        "single-data-table",
+        "single-fx-agent-task-list",
+        "single-tool-call-card",
+        "single-turn-rail",
+        "single-turn-trigger",
+        "single-thread-notice",
+        "single-queue-dock",
+        "single-todo-strip",
+        "single-approval-panel",
+        "single-question-panel",
+        "single-branched-menu",
+        "single-file-upload",
+        "single-social-button",
+        "single-carousel",
+        "single-fx-agent-thinking",
+        "single-alert",
+        "single-input-group",
+        "single-pagination",
+        "single-popover",
+        "single-progress",
+        "single-radio-group",
+        "single-message",
+        "single-bubble",
+        "single-code-block",
+        "single-attachment",
+        "single-marker",
+        "single-message-scroller",
+        "single-fx-dither",
+        "single-fx-star-border",
+        "single-fx-spotlight-card",
+        "single-fx-count-up",
+        "single-fx-trend-sparkline",
+        "single-button",
+        "single-button-group",
+        "single-field",
+        "single-select",
+        "single-switch",
+        "single-slider",
+        "single-checkbox",
+        "single-input",
+        "single-textarea",
+        "single-label",
+        "single-badge",
+        "single-item",
+        "single-empty",
+        "single-card",
+        "single-avatar",
+        "single-kbd",
+        "single-spinner",
+        "single-skeleton",
+        "single-separator",
+        "single-tabs",
+        "single-dropdown-menu",
+        "single-tooltip",
+        "single-collapsible",
+        "single-sheet",
+        "single-resizable",
+        "single-scroll-area",
+        "single-sidebar"
+      ]
+    },
+    {
+      "id": "tokens",
+      "surface": "page",
+      "label": "视觉令牌",
+      "hint": "L0 设计底座：字体梯度、中文混排与间距密度",
+      "order": 30,
+      "kind": "booths",
+      "files": [
+        "tokens.demo.tsx"
+      ],
+      "placements": [
+        "tokens-typography"
+      ]
+    },
+    {
+      "id": "q1",
+      "surface": "batch",
+      "label": "配额卡组",
+      "hint": "单账户卡 / 密集表 / 历史折线 / 重置额度 / 窗口条",
+      "order": 100,
+      "kind": "booths",
+      "files": [
+        "batch-q1.demo.tsx"
+      ],
+      "placements": [
+        "block-quota-card",
+        "block-quota-table",
+        "block-quota-history-chart",
+        "block-reset-credit-list",
+        "block-quota-window-bars"
+      ]
+    },
+    {
+      "id": "q2",
+      "surface": "batch",
+      "label": "计划与预算",
+      "hint": "档位价值 / 余额 / 花费上限 / 供应商预算 / 告警横幅",
+      "order": 110,
+      "kind": "booths",
+      "files": [
+        "batch-q2.demo.tsx"
+      ],
+      "placements": [
+        "block-plan-value-card",
+        "block-balance-card",
+        "block-spend-cap-row",
+        "block-budget-meter",
+        "block-quota-alert-banner"
+      ]
+    },
+    {
+      "id": "u1",
+      "surface": "batch",
+      "label": "用量图表",
+      "hint": "token 堆叠 / 日历热图 / 小时热图 / 占比环 / 模型排行",
+      "order": 120,
+      "kind": "booths",
+      "files": [
+        "batch-u1.demo.tsx"
+      ],
+      "placements": [
+        "block-token-usage-chart",
+        "block-usage-heatmap",
+        "block-hour-heatmap",
+        "block-agent-breakdown-donut",
+        "block-model-usage-list"
+      ]
+    },
+    {
+      "id": "u2",
+      "surface": "batch",
+      "label": "用量总览",
+      "hint": "筛选条 / 成本卡 / 缓存命中 / 趋势卡 / 覆盖说明",
+      "order": 130,
+      "kind": "booths",
+      "files": [
+        "batch-u2.demo.tsx"
+      ],
+      "placements": [
+        "block-usage-filter-bar",
+        "block-cost-summary-card",
+        "block-cache-hit-stat",
+        "block-usage-trend-card",
+        "block-coverage-notice"
+      ]
+    },
+    {
+      "id": "s1",
+      "surface": "batch",
+      "label": "会话列表",
+      "hint": "分组列表 / 单行 / 控件 / 状态徽标 / 今日汇总",
+      "order": 140,
+      "kind": "booths",
+      "files": [
+        "batch-s1.demo.tsx"
+      ],
+      "placements": [
+        "block-session-list",
+        "block-session-row",
+        "block-session-list-controls",
+        "block-session-status-badge",
+        "block-today-summary-card"
+      ]
+    },
+    {
+      "id": "s2",
+      "surface": "batch",
+      "label": "会话详情",
+      "hint": "头部 / 指标格 / 轮次柱 / 上下文折线 / 调用表 / 历史正文",
+      "order": 150,
+      "kind": "booths",
+      "files": [
+        "batch-s2.demo.tsx"
+      ],
+      "placements": [
+        "block-session-detail-header",
+        "block-session-stat-grid",
+        "block-turn-bars-chart",
+        "block-context-window-chart",
+        "block-turn-calls-table",
+        "block-session-transcript"
+      ]
+    },
+    {
+      "id": "a1",
+      "surface": "batch",
+      "label": "子 Agent 与活动",
+      "hint": "时间线 / 份额卡 / 事件流 / 速度排行 / 状态灯",
+      "order": 160,
+      "kind": "booths",
+      "files": [
+        "batch-a1.demo.tsx"
+      ],
+      "placements": [
+        "block-subagent-timeline",
+        "block-worker-share-card",
+        "block-agent-activity-feed",
+        "block-agent-speed-rank",
+        "block-agent-status-strip"
+      ]
+    },
+    {
+      "id": "a2",
+      "surface": "batch",
+      "label": "Agent 配置",
+      "hint": "切换行 / 模型选择 / 账户卡 / 供应商额度 / 权限档位",
+      "order": 170,
+      "kind": "booths",
+      "files": [
+        "batch-a2.demo.tsx"
+      ],
+      "placements": [
+        "block-agent-switch-row",
+        "block-model-picker-row",
+        "block-account-card",
+        "block-provider-allowance-row",
+        "block-agent-permission-row"
+      ]
+    },
+    {
+      "id": "r1",
+      "surface": "batch",
+      "label": "请求账本",
+      "hint": "账本表 / 单行 / 状态 chip / 详情卡 / 筛选条",
+      "order": 180,
+      "kind": "booths",
+      "files": [
+        "batch-r1.demo.tsx"
+      ],
+      "placements": [
+        "block-request-ledger-table",
+        "block-request-row",
+        "block-request-status-chip",
+        "block-request-detail-card",
+        "block-request-filter-bar"
+      ]
+    },
+    {
+      "id": "r2",
+      "surface": "batch",
+      "label": "请求分析",
+      "hint": "延迟分布 / token 拆分 / 错误率 / MCP 排行 / 用途占比",
+      "order": 190,
+      "kind": "booths",
+      "files": [
+        "batch-r2.demo.tsx"
+      ],
+      "placements": [
+        "block-request-latency-chart",
+        "block-request-token-breakdown",
+        "block-error-rate-card",
+        "block-mcp-tool-usage",
+        "block-purpose-breakdown"
+      ]
+    },
+    {
+      "id": "session-mgmt",
+      "surface": "batch",
+      "label": "会话历史管理",
+      "hint": "按 Agent 的历史页 / 全文检索 / 会话家族树 / 回收站",
+      "order": 200,
+      "kind": "booths",
+      "files": [
+        "batch-session-agent.demo.tsx",
+        "batch-session-tree.demo.tsx"
+      ],
+      "placements": [
+        "block-agent-session-history",
+        "block-session-search",
+        "block-session-family-tree",
+        "block-session-trash"
+      ]
+    },
+    {
+      "id": "m1",
+      "surface": "batch",
+      "label": "指标动效原语",
+      "hint": "fx-delta-badge / mini-bars / progress-ring / legend-list / stat-tile",
+      "order": 210,
+      "kind": "cards",
+      "files": [
+        "batch-m1.demo.tsx"
+      ],
+      "placements": [
+        "single-fx-delta-badge",
+        "single-fx-mini-bars",
+        "single-fx-progress-ring",
+        "single-fx-legend-list",
+        "single-fx-stat-tile"
+      ]
+    },
+    {
+      "id": "m2",
+      "surface": "batch",
+      "label": "状态与骨架原子",
+      "hint": "metric-skeleton / data-empty-state / inline-error / freshness-label / section-heading",
+      "order": 220,
+      "kind": "cards",
+      "files": [
+        "batch-m2.demo.tsx"
+      ],
+      "placements": [
+        "single-metric-skeleton",
+        "single-data-empty-state",
+        "single-inline-error",
+        "single-freshness-label",
+        "single-section-heading"
+      ]
+    },
+    {
+      "id": "brand",
+      "surface": "batch",
+      "label": "Agent Logo 库",
+      "hint": "36 个客户端品牌 · 官方打包标记（署名与移除方式见 docs/brand-icons-notice.md），未知 id 回退几何 monogram · 标记 / 头像 / 叠层 / 网格 / chip / 行 / 看板",
+      "order": 230,
+      "kind": "mixed",
+      "files": [
+        "batch-brand.demo.tsx"
+      ],
+      "placements": [
+        "agent-mark",
+        "agent-brand-avatar",
+        "agent-logo-stack",
+        "agent-logo-grid",
+        "agent-brand-chip",
+        "agent-brand-row",
+        "block-agent-brand-board"
+      ]
+    }
+  ],
+  "assets": [
+    {
+      "name": "account-switcher",
+      "type": "registry:ui",
+      "title": "account-switcher",
+      "description": "",
+      "path": "registry/ui/account-switcher.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-account-switcher"
+      ]
+    },
+    {
+      "name": "agent-avatar",
+      "type": "registry:ui",
+      "title": "agent-avatar",
+      "description": "",
+      "path": "registry/ui/agent-avatar.tsx",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "agent-brand-avatar",
+      "type": "registry:ui",
+      "title": "agent-brand-avatar",
+      "description": "",
+      "path": "registry/ui/agent-brand-avatar.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "agent-brand-avatar"
+      ]
+    },
+    {
+      "name": "agent-brand-chip",
+      "type": "registry:ui",
+      "title": "agent-brand-chip",
+      "description": "",
+      "path": "registry/ui/agent-brand-chip.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "agent-brand-chip"
+      ]
+    },
+    {
+      "name": "agent-brand-marks",
+      "type": "registry:lib",
+      "title": "agent-brand-marks",
+      "description": "",
+      "path": "registry/lib/agent-brand-marks.ts",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "agent-brand-row",
+      "type": "registry:ui",
+      "title": "agent-brand-row",
+      "description": "",
+      "path": "registry/ui/agent-brand-row.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "agent-brand-row"
+      ]
+    },
+    {
+      "name": "agent-brands",
+      "type": "registry:lib",
+      "title": "agent-brands",
+      "description": "",
+      "path": "registry/lib/agent-brands.ts",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "agent-hub-model",
+      "type": "registry:lib",
+      "title": "agent-hub-model",
+      "description": "",
+      "path": "registry/lib/agent-hub-model.ts",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "agent-logo-grid",
+      "type": "registry:ui",
+      "title": "agent-logo-grid",
+      "description": "",
+      "path": "registry/ui/agent-logo-grid.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "agent-logo-grid"
+      ]
+    },
+    {
+      "name": "agent-logo-stack",
+      "type": "registry:ui",
+      "title": "agent-logo-stack",
+      "description": "",
+      "path": "registry/ui/agent-logo-stack.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "agent-logo-stack"
+      ]
+    },
+    {
+      "name": "agent-mark",
+      "type": "registry:ui",
+      "title": "agent-mark",
+      "description": "",
+      "path": "registry/ui/agent-mark.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "agent-mark"
+      ]
+    },
+    {
+      "name": "agent-switcher",
+      "type": "registry:ui",
+      "title": "agent-switcher",
+      "description": "",
+      "path": "registry/ui/agent-switcher.tsx",
+      "pathExists": true,
+      "coverage": "leaf",
+      "placements": []
+    },
+    {
+      "name": "alert",
+      "type": "registry:ui",
+      "title": "alert",
+      "description": "",
+      "path": "registry/ui/alert.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-alert"
+      ]
+    },
+    {
+      "name": "approval-panel",
+      "type": "registry:ui",
+      "title": "approval-panel",
+      "description": "",
+      "path": "registry/ui/approval-panel.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "block-composer-takeovers",
+        "single-approval-panel"
+      ]
+    },
+    {
+      "name": "artifact-card",
+      "type": "registry:ui",
+      "title": "artifact-card",
+      "description": "",
+      "path": "registry/ui/artifact-card.tsx",
+      "pathExists": true,
+      "coverage": "leaf",
+      "placements": []
+    },
+    {
+      "name": "attachment",
+      "type": "registry:ui",
+      "title": "attachment",
+      "description": "",
+      "path": "registry/ui/attachment.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-attachment"
+      ]
+    },
+    {
+      "name": "avatar",
+      "type": "registry:ui",
+      "title": "avatar",
+      "description": "",
+      "path": "registry/ui/avatar.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-avatar"
+      ]
+    },
+    {
+      "name": "badge",
+      "type": "registry:ui",
+      "title": "badge",
+      "description": "",
+      "path": "registry/ui/badge.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-badge"
+      ]
+    },
+    {
+      "name": "block-accent",
+      "type": "registry:block",
+      "title": "block-accent",
+      "description": "",
+      "path": "registry/blocks/agent-ui/agent-creator/accent.ts",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "block-accent-gloss",
+      "type": "registry:block",
+      "title": "block-accent-gloss",
+      "description": "",
+      "path": "registry/blocks/agent-ui/agent-creator/accent-gloss.tsx",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "block-account-card",
+      "type": "registry:block",
+      "title": "账户卡",
+      "description": "账户身份卡：头像位、名称、套餐、状态徽标，以及余额与配额窗口摘要。",
+      "path": "registry/blocks/agent/account-card.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "block-account-card"
+      ]
+    },
+    {
+      "name": "block-agent-activity-feed",
+      "type": "registry:block",
+      "title": "Agent 活动流",
+      "description": "权限、提问、计划与完成事件的时间流，带会话标识与状态点。",
+      "path": "registry/blocks/agent/agent-activity-feed.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "block-agent-activity-feed"
+      ]
+    },
+    {
+      "name": "block-agent-brand-board",
+      "type": "registry:block",
+      "title": "客户端品牌板",
+      "description": "36 个智能体客户端的检索与分类面板：搜索、分类胶囊、网格/列表切换与计数；标记为随库分发的官方图形（LobeHub MIT / 各所有者，见 docs/brand-icons-notice.md），logoSrc 仍可覆盖，未收录 id 退回自绘单字。",
+      "path": "registry/blocks/agent/agent-brand-board.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "block-agent-brand-board"
+      ]
+    },
+    {
+      "name": "block-agent-breakdown-donut",
+      "type": "registry:block",
+      "title": "Agent 占比环",
+      "description": "Agent 用量环形占比加图例列表，中心显示合计，可选中某一份额查看明细。",
+      "path": "registry/blocks/usage/agent-breakdown-donut.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "block-agent-breakdown-donut"
+      ]
+    },
+    {
+      "name": "block-agent-chat-thread",
+      "type": "registry:block",
+      "title": "轻重双轨智能体对话流 (Agent Chat Thread)",
+      "description": "面向生产级智能体软件的多态 parts[] 会话流区块：内置吸底滚动器、可自动收拢思考链、弧形生长只读任务树与叠放溯源、行级 Diff / 终端 / 三态安全审批重型工具卡片、段落级柔光显影正文及悬停零位移操作栏。",
+      "path": "registry/blocks/agent-ui/agent-chat-thread.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "block-agent-chat-thread"
+      ]
+    },
+    {
+      "name": "block-agent-editor",
+      "type": "registry:block",
+      "title": "block-agent-editor",
+      "description": "",
+      "path": "registry/blocks/agent-ui/agent-creator/agent-editor.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "block-agent-creator"
+      ]
+    },
+    {
+      "name": "block-agent-limits-card",
+      "type": "registry:block",
+      "title": "block-agent-limits-card",
+      "description": "",
+      "path": "registry/blocks/agent-ui/agent-limits-card.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "block-agent-limits-card"
+      ]
+    },
+    {
+      "name": "block-agent-permission-row",
+      "type": "registry:block",
+      "title": "权限档位行",
+      "description": "只读/自动/完全三档受控切换，随档位解释具体风险与是否需要逐次批准。",
+      "path": "registry/blocks/agent/agent-permission-row.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "block-agent-permission-row"
+      ]
+    },
+    {
+      "name": "block-agent-preferences",
+      "type": "registry:block",
+      "title": "block-agent-preferences",
+      "description": "",
+      "path": "registry/blocks/agent-ui/agent-creator/agent-preferences.tsx",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "block-agent-progress",
+      "type": "registry:block",
+      "title": "block-agent-progress",
+      "description": "",
+      "path": "registry/blocks/agent-ui/agent-progress.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "block-agent-progress"
+      ]
+    },
+    {
+      "name": "block-agent-session-history",
+      "type": "registry:block",
+      "title": "单 Agent 会话历史",
+      "description": "品牌头 + 会话/运行中/tokens/成本汇总 + 受控筛选，按目录折叠分组的会话列表，行内可恢复或删除。",
+      "path": "registry/blocks/session/agent-session-history.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "block-agent-session-history"
+      ]
+    },
+    {
+      "name": "block-agent-speed-rank",
+      "type": "registry:block",
+      "title": "模型速度排行",
+      "description": "按输出速度或首字延迟排列模型，并列 TTFT、tokens/s 与样本数。",
+      "path": "registry/blocks/agent/agent-speed-rank.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "block-agent-speed-rank"
+      ]
+    },
+    {
+      "name": "block-agent-status-strip",
+      "type": "registry:block",
+      "title": "Agent 状态条",
+      "description": "一排 Agent 状态灯配项目色块，快速看清谁在干活、谁在等待或受阻。",
+      "path": "registry/blocks/agent/agent-status-strip.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "block-agent-status-strip"
+      ]
+    },
+    {
+      "name": "block-agent-switch-row",
+      "type": "registry:block",
+      "title": "Agent 切换行",
+      "description": "一行交代 Agent 的头像、当前模型、effort 与运行状态，右侧留切换操作槽。",
+      "path": "registry/blocks/agent/agent-switch-row.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "block-agent-switch-row"
+      ]
+    },
+    {
+      "name": "block-agent-workspace",
+      "type": "registry:block",
+      "title": "Agent 工作台",
+      "description": "侧栏、智能体首页和仪表盘外壳。对话流与输入舱由旗舰块 AgentChatThread、ComposerPanel 填入。",
+      "path": "registry/blocks/agent-ui/workspace/agent-workspace.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "block-agent-workspace"
+      ]
+    },
+    {
+      "name": "block-agents-chart-card",
+      "type": "registry:block",
+      "title": "block-agents-chart-card",
+      "description": "",
+      "path": "registry/blocks/agent-ui/ai-profile/agents-chart-card.tsx",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "block-ai-profile-card",
+      "type": "registry:block",
+      "title": "block-ai-profile-card",
+      "description": "",
+      "path": "registry/blocks/agent-ui/ai-profile/ai-profile-card.tsx",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "block-ai-profile-data",
+      "type": "registry:block",
+      "title": "block-ai-profile-data",
+      "description": "",
+      "path": "registry/blocks/agent-ui/ai-profile/ai-profile-data.ts",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "block-ai-profile-shell",
+      "type": "registry:block",
+      "title": "block-ai-profile-shell",
+      "description": "",
+      "path": "registry/blocks/agent-ui/ai-profile/ai-profile-shell.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "block-ai-profile"
+      ]
+    },
+    {
+      "name": "block-auth-card",
+      "type": "registry:block",
+      "title": "block-auth-card",
+      "description": "",
+      "path": "registry/blocks/agent-ui/auth-card.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "block-auth-card"
+      ]
+    },
+    {
+      "name": "block-balance-card",
+      "type": "registry:block",
+      "title": "余额卡",
+      "description": "供应商 API 余额或手填余额：金额币种、本期倒扣进度、更新新鲜度与可用天数估算。",
+      "path": "registry/blocks/quota/balance-card.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "block-balance-card"
+      ]
+    },
+    {
+      "name": "block-budget-meter",
+      "type": "registry:block",
+      "title": "预算计量条",
+      "description": "同一供应商的日 / 周 / 月预算分段计量，含剩余金额、最紧张周期与重置规则说明。",
+      "path": "registry/blocks/quota/budget-meter.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "block-budget-meter"
+      ]
+    },
+    {
+      "name": "block-cache-hit-stat",
+      "type": "registry:block",
+      "title": "缓存命中指标",
+      "description": "命中率大数字配语义进度条，拆分读/写缓存 token 并估算节省成本。",
+      "path": "registry/blocks/usage/cache-hit-stat.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "block-cache-hit-stat"
+      ]
+    },
+    {
+      "name": "block-composer-panel",
+      "type": "registry:block",
+      "title": "旗舰级 AI 对话输入舱 (Composer Panel)",
+      "description": "双层立体 AI 对话与智能体指令输入舱：首页保留工作区耳标；对话中收起耳标，上下文环与发送按钮同行。上传中的附件用星光描边。另有 @ / 菜单、MCP、权限、模型与 Effort。",
+      "path": "registry/blocks/agent-ui/composer-panel.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "block-composer-panel"
+      ]
+    },
+    {
+      "name": "block-context-window-chart",
+      "type": "registry:block",
+      "title": "上下文窗口图",
+      "description": "逐轮上下文占用折线、模型窗口虚线与压缩断点标记，纯 SVG 自绘并按容器宽度重算。",
+      "path": "registry/blocks/session/context-window-chart.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "block-context-window-chart"
+      ]
+    },
+    {
+      "name": "block-contributions-card",
+      "type": "registry:block",
+      "title": "block-contributions-card",
+      "description": "",
+      "path": "registry/blocks/agent-ui/ai-profile/contributions-card.tsx",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "block-cost-summary-card",
+      "type": "registry:block",
+      "title": "成本汇总卡",
+      "description": "多币种成本合计、按模型拆分占比，并对未定价 token 明确提示口径缺口。",
+      "path": "registry/blocks/usage/cost-summary-card.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "block-cost-summary-card"
+      ]
+    },
+    {
+      "name": "block-coverage-notice",
+      "type": "registry:block",
+      "title": "数据覆盖提示",
+      "description": "complete/partial/unavailable 三档覆盖状态，附待读数据源与最后观测时间。",
+      "path": "registry/blocks/usage/coverage-notice.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "block-coverage-notice"
+      ]
+    },
+    {
+      "name": "block-create-card-schemes",
+      "type": "registry:block",
+      "title": "block-create-card-schemes",
+      "description": "",
+      "path": "registry/blocks/agent-ui/screens/create-card-schemes.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "block-create-card-schemes"
+      ]
+    },
+    {
+      "name": "block-custom-color-picker",
+      "type": "registry:block",
+      "title": "block-custom-color-picker",
+      "description": "",
+      "path": "registry/blocks/agent-ui/agent-creator/custom-color-picker.tsx",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "block-dashboard-sidebar",
+      "type": "registry:block",
+      "title": "block-dashboard-sidebar",
+      "description": "",
+      "path": "registry/blocks/agent-ui/ai-profile/dashboard-sidebar.tsx",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "block-data",
+      "type": "registry:block",
+      "title": "block-data",
+      "description": "",
+      "path": "registry/blocks/agent-ui/agent-creator/data.ts",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "block-date-picker-shared",
+      "type": "registry:block",
+      "title": "block-date-picker-shared",
+      "description": "",
+      "path": "registry/blocks/agent-ui/ai-profile/date-picker-shared.tsx",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "block-derived-library",
+      "type": "registry:block",
+      "title": "block-derived-library",
+      "description": "",
+      "path": "registry/blocks/agent-ui/research-workbench/derived-library.tsx",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "block-document-pdf",
+      "type": "registry:block",
+      "title": "block-document-pdf",
+      "description": "",
+      "path": "registry/blocks/agent-ui/research-workbench/document-pdf.tsx",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "block-document-preview",
+      "type": "registry:block",
+      "title": "block-document-preview",
+      "description": "",
+      "path": "registry/blocks/agent-ui/research-workbench/document-preview.tsx",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "block-document-sheet",
+      "type": "registry:block",
+      "title": "block-document-sheet",
+      "description": "",
+      "path": "registry/blocks/agent-ui/research-workbench/document-sheet.tsx",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "block-document-source",
+      "type": "registry:block",
+      "title": "block-document-source",
+      "description": "",
+      "path": "registry/blocks/agent-ui/research-workbench/document-source.ts",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "block-emotion-picker",
+      "type": "registry:block",
+      "title": "block-emotion-picker",
+      "description": "",
+      "path": "registry/blocks/agent-ui/agent-creator/emotion-picker.tsx",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "block-error-rate-card",
+      "type": "registry:block",
+      "title": "错误率卡",
+      "description": "错误率主数字配重试率、循环次数与可选趋势折线。",
+      "path": "registry/blocks/request/error-rate-card.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "block-error-rate-card"
+      ]
+    },
+    {
+      "name": "block-experiment-library-panel",
+      "type": "registry:block",
+      "title": "block-experiment-library-panel",
+      "description": "",
+      "path": "registry/blocks/agent-ui/research-workbench/experiment-library-panel.tsx",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "block-face",
+      "type": "registry:block",
+      "title": "block-face",
+      "description": "",
+      "path": "registry/blocks/agent-ui/agent-creator/face.ts",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "block-figure-library-helpers",
+      "type": "registry:block",
+      "title": "block-figure-library-helpers",
+      "description": "",
+      "path": "registry/blocks/agent-ui/research-workbench/figure-library-helpers.ts",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "block-figure-lightbox",
+      "type": "registry:block",
+      "title": "block-figure-lightbox",
+      "description": "",
+      "path": "registry/blocks/agent-ui/research-workbench/figure-lightbox.tsx",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "block-figure-lightbox-sections",
+      "type": "registry:block",
+      "title": "block-figure-lightbox-sections",
+      "description": "",
+      "path": "registry/blocks/agent-ui/research-workbench/figure-lightbox-sections.tsx",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "block-figure-ocr-overlay",
+      "type": "registry:block",
+      "title": "block-figure-ocr-overlay",
+      "description": "",
+      "path": "registry/blocks/agent-ui/research-workbench/figure-ocr-overlay.tsx",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "block-figure-tag-modal",
+      "type": "registry:block",
+      "title": "block-figure-tag-modal",
+      "description": "",
+      "path": "registry/blocks/agent-ui/research-workbench/figure-tag-modal.tsx",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "block-hour-heatmap",
+      "type": "registry:block",
+      "title": "小时热力图",
+      "description": "7×24 网格按星期与小时铺开用量强度，快速定位一周中最费 token 的时段。",
+      "path": "registry/blocks/usage/hour-heatmap.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "block-hour-heatmap"
+      ]
+    },
+    {
+      "name": "block-ingest-queue",
+      "type": "registry:block",
+      "title": "block-ingest-queue",
+      "description": "",
+      "path": "registry/blocks/agent-ui/research-workbench/ingest-queue.tsx",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "block-investigation-panel",
+      "type": "registry:block",
+      "title": "调查与追踪面板",
+      "description": "受控的记录检索、指标与并排详情；筛选、分页和确认内容由调用方注入。",
+      "path": "registry/blocks/agent-ui/investigation-panel.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "block-investigation-panel"
+      ]
+    },
+    {
+      "name": "block-kpi-row",
+      "type": "registry:block",
+      "title": "KPI 指标行",
+      "description": "统计总览的第一屏：数值滚动、环比涨跌与趋势迷你折线，容器查询自动分栏，含加载骨架与空态。",
+      "path": "registry/blocks/dashboard/kpi-row.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "block-kpi-row"
+      ]
+    },
+    {
+      "name": "block-library-auto-organize-bar",
+      "type": "registry:block",
+      "title": "block-library-auto-organize-bar",
+      "description": "",
+      "path": "registry/blocks/agent-ui/research-workbench/library-auto-organize-bar.tsx",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "block-library-contract",
+      "type": "registry:block",
+      "title": "block-library-contract",
+      "description": "",
+      "path": "registry/blocks/agent-ui/research-workbench/library-contract.ts",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "block-library-filters",
+      "type": "registry:block",
+      "title": "block-library-filters",
+      "description": "",
+      "path": "registry/blocks/agent-ui/research-workbench/library-filters.ts",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "block-mcp-tool-usage",
+      "type": "registry:block",
+      "title": "MCP 工具调用排行",
+      "description": "按调用量排序的 MCP 服务器/工具列表，含失败数与平均耗时。",
+      "path": "registry/blocks/request/mcp-tool-usage.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "block-mcp-tool-usage"
+      ]
+    },
+    {
+      "name": "block-model",
+      "type": "registry:block",
+      "title": "block-model",
+      "description": "",
+      "path": "registry/blocks/agent-ui/agent-creator/model.ts",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "block-model-picker-row",
+      "type": "registry:block",
+      "title": "模型选择行",
+      "description": "受控的模型选择行，按供应商分组展开，带推荐标记与带原因的禁用项。",
+      "path": "registry/blocks/agent/model-picker-row.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "block-model-picker-row"
+      ]
+    },
+    {
+      "name": "block-model-settings",
+      "type": "registry:block",
+      "title": "block-model-settings",
+      "description": "",
+      "path": "registry/blocks/agent-ui/research-workbench/model-settings.tsx",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "block-model-usage-list",
+      "type": "registry:block",
+      "title": "模型用量排行",
+      "description": "模型排行列表：名称、tokens、占比条与成本，前三名加重显示。",
+      "path": "registry/blocks/usage/model-usage-list.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "block-model-usage-list"
+      ]
+    },
+    {
+      "name": "block-paper-detail-drawer",
+      "type": "registry:block",
+      "title": "论文详情抽屉",
+      "description": "贴右缘、无遮罩的论文详情抽屉：可编辑题录、四步管线，以及期刊、引用、笔记、附件和标签。",
+      "path": "registry/blocks/agent-ui/paper-detail-drawer.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "block-paper-detail-drawer"
+      ]
+    },
+    {
+      "name": "block-paper-detail-model",
+      "type": "registry:block",
+      "title": "block-paper-detail-model",
+      "description": "",
+      "path": "registry/blocks/agent-ui/paper-detail-model.ts",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "block-paper-detail-sections",
+      "type": "registry:block",
+      "title": "block-paper-detail-sections",
+      "description": "",
+      "path": "registry/blocks/agent-ui/paper-detail-sections.tsx",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "block-paper-pdf-stage",
+      "type": "registry:block",
+      "title": "block-paper-pdf-stage",
+      "description": "",
+      "path": "registry/blocks/agent-ui/research-workbench/paper-pdf-stage.tsx",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "block-paper-reader-panel",
+      "type": "registry:block",
+      "title": "block-paper-reader-panel",
+      "description": "",
+      "path": "registry/blocks/agent-ui/research-workbench/paper-reader-panel.tsx",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "block-plan-value-card",
+      "type": "registry:block",
+      "title": "计划价值卡",
+      "description": "对比档位月价与 API 等价价值，用带下界标记的回本倍数回答订阅是否划算，并给出升降级建议。",
+      "path": "registry/blocks/quota/plan-value-card.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "block-plan-value-card"
+      ]
+    },
+    {
+      "name": "block-ppt-queue",
+      "type": "registry:block",
+      "title": "block-ppt-queue",
+      "description": "",
+      "path": "registry/blocks/agent-ui/research-workbench/ppt-queue.ts",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "block-provider-allowance-row",
+      "type": "registry:block",
+      "title": "供应商额度行",
+      "description": "按供应商并列多条额度窗口，带 70/90 阈值换色、重置说明与读取时间。",
+      "path": "registry/blocks/agent/provider-allowance-row.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "block-provider-allowance-row"
+      ]
+    },
+    {
+      "name": "block-purpose-breakdown",
+      "type": "registry:block",
+      "title": "调用用途占比",
+      "description": "以横向条展示对话、压缩、标题、探测、嵌入等用途的调用占比。",
+      "path": "registry/blocks/request/purpose-breakdown.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "block-purpose-breakdown"
+      ]
+    },
+    {
+      "name": "block-quota-alert-banner",
+      "type": "registry:block",
+      "title": "配额告警横幅",
+      "description": "70% / 90% / 耗尽三档配额告警，含窗口名、已用读数、重置剩余时间与操作槽。",
+      "path": "registry/blocks/quota/quota-alert-banner.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "block-quota-alert-banner"
+      ]
+    },
+    {
+      "name": "block-quota-card",
+      "type": "registry:block",
+      "title": "配额卡",
+      "description": "单账户多窗口配额卡：已用百分比、重置时间、Pace 外推与 70/90% 阈值状态色，含紧凑形态。",
+      "path": "registry/blocks/quota/quota-card.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "block-quota-card"
+      ]
+    },
+    {
+      "name": "block-quota-history-chart",
+      "type": "registry:block",
+      "title": "配额历史折线",
+      "description": "30 天配额读数分段折线：重置处断开并画竖线，标出周期峰值与 70/90% 阈值参考线。",
+      "path": "registry/blocks/quota/quota-history-chart.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "block-quota-history-chart"
+      ]
+    },
+    {
+      "name": "block-quota-table",
+      "type": "registry:block",
+      "title": "配额密集表",
+      "description": "多账户配额表：账户、计划、窗口、已用、剩余与重置时间，宽容器为表格、窄容器自动折叠为卡片行。",
+      "path": "registry/blocks/quota/quota-table.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "block-quota-table"
+      ]
+    },
+    {
+      "name": "block-quota-window-bars",
+      "type": "registry:block",
+      "title": "多窗口用量条组",
+      "description": "同一账户 5h/周/月多窗口横向条组，70% 与 90% 阈值自动换色并标出最紧窗口。",
+      "path": "registry/blocks/quota/quota-window-bars.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "block-quota-window-bars"
+      ]
+    },
+    {
+      "name": "block-request-detail-card",
+      "type": "registry:block",
+      "title": "请求详情卡",
+      "description": "单请求明细：方法+路由、供应商与模型、首字/总耗时占比条、token 拆分、成本与上游错误原文。",
+      "path": "registry/blocks/request/request-detail-card.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "block-request-detail-card"
+      ]
+    },
+    {
+      "name": "block-request-filter-bar",
+      "type": "registry:block",
+      "title": "请求筛选条",
+      "description": "时间范围、状态、模型、供应商四项受控筛选，带命中计数与一键重置，窄容器自动折行。",
+      "path": "registry/blocks/request/request-filter-bar.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "block-request-filter-bar"
+      ]
+    },
+    {
+      "name": "block-request-latency-chart",
+      "type": "registry:block",
+      "title": "请求延迟分布图",
+      "description": "按桶统计首字延迟与总耗时分布，并标注 P50/P95 分位线。",
+      "path": "registry/blocks/request/request-latency-chart.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "block-request-latency-chart"
+      ]
+    },
+    {
+      "name": "block-request-ledger-table",
+      "type": "registry:block",
+      "title": "请求账本表",
+      "description": "列可配置的请求账本：时间、Agent、模型、Tokens、成本、状态、耗时，窄容器按优先级隐藏列，底部留分页槽。",
+      "path": "registry/blocks/request/request-ledger-table.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "block-request-ledger-table"
+      ]
+    },
+    {
+      "name": "block-request-row",
+      "type": "registry:block",
+      "title": "请求行",
+      "description": "单条请求：时间、模型、四段 token 拆分条、成本、五态状态与重试次数，窄容器纵向堆叠。",
+      "path": "registry/blocks/request/request-row.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "block-request-row"
+      ]
+    },
+    {
+      "name": "block-request-status-chip",
+      "type": "registry:block",
+      "title": "请求状态 Chip",
+      "description": "成功/失败/重试/取消/循环五态徽标，语义令牌取色，重试态带可降级的脉冲点。",
+      "path": "registry/blocks/request/request-status-chip.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "block-request-status-chip"
+      ]
+    },
+    {
+      "name": "block-request-token-breakdown",
+      "type": "registry:block",
+      "title": "请求 Token 构成条",
+      "description": "输入/输出/缓存读写四段比例条与明细，支持紧凑模式。",
+      "path": "registry/blocks/request/request-token-breakdown.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "block-request-token-breakdown"
+      ]
+    },
+    {
+      "name": "block-research-account-dialog",
+      "type": "registry:block",
+      "title": "block-research-account-dialog",
+      "description": "",
+      "path": "registry/blocks/agent-ui/research-workbench/research-account-dialog.tsx",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "block-research-agent-hub",
+      "type": "registry:block",
+      "title": "block-research-agent-hub",
+      "description": "",
+      "path": "registry/blocks/agent-ui/research-workbench/research-agent-hub.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "block-research-agent-hub"
+      ]
+    },
+    {
+      "name": "block-research-agent-row",
+      "type": "registry:block",
+      "title": "block-research-agent-row",
+      "description": "",
+      "path": "registry/blocks/agent-ui/research-workbench/research-agent-row.tsx",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "block-research-canvas-data",
+      "type": "registry:block",
+      "title": "block-research-canvas-data",
+      "description": "",
+      "path": "registry/blocks/agent-ui/research-canvas/research-canvas-data.ts",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "block-research-canvas-drawer",
+      "type": "registry:block",
+      "title": "block-research-canvas-drawer",
+      "description": "",
+      "path": "registry/blocks/agent-ui/research-canvas/research-canvas-drawer.tsx",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "block-research-canvas-ephemeral-chat",
+      "type": "registry:block",
+      "title": "block-research-canvas-ephemeral-chat",
+      "description": "",
+      "path": "registry/blocks/agent-ui/research-canvas/research-canvas-ephemeral-chat.tsx",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "block-research-canvas-track",
+      "type": "registry:block",
+      "title": "block-research-canvas-track",
+      "description": "",
+      "path": "registry/blocks/agent-ui/research-canvas/research-canvas-track.tsx",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "block-research-canvas-types",
+      "type": "registry:block",
+      "title": "block-research-canvas-types",
+      "description": "",
+      "path": "registry/blocks/agent-ui/research-canvas/research-canvas-types.ts",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "block-research-canvas-view",
+      "type": "registry:block",
+      "title": "block-research-canvas-view",
+      "description": "",
+      "path": "registry/blocks/agent-ui/research-workbench/research-canvas-view.tsx",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "block-research-capabilities",
+      "type": "registry:block",
+      "title": "block-research-capabilities",
+      "description": "",
+      "path": "registry/blocks/agent-ui/research-workbench/research-capabilities.tsx",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "block-research-data",
+      "type": "registry:block",
+      "title": "block-research-data",
+      "description": "",
+      "path": "registry/blocks/agent-ui/research-workbench/research-data.ts",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "block-research-detail",
+      "type": "registry:block",
+      "title": "block-research-detail",
+      "description": "",
+      "path": "registry/blocks/agent-ui/research-workbench/research-detail.tsx",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "block-research-dock",
+      "type": "registry:block",
+      "title": "block-research-dock",
+      "description": "",
+      "path": "registry/blocks/agent-ui/research-workbench/research-dock.tsx",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "block-research-dossier",
+      "type": "registry:block",
+      "title": "block-research-dossier",
+      "description": "",
+      "path": "registry/blocks/agent-ui/research-workbench/research-dossier.tsx",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "block-research-experiment-detail",
+      "type": "registry:block",
+      "title": "block-research-experiment-detail",
+      "description": "",
+      "path": "registry/blocks/agent-ui/research-workbench/research-experiment-detail.tsx",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "block-research-home",
+      "type": "registry:block",
+      "title": "block-research-home",
+      "description": "",
+      "path": "registry/blocks/agent-ui/research-workbench/research-home.tsx",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "block-research-idea-detail",
+      "type": "registry:block",
+      "title": "block-research-idea-detail",
+      "description": "",
+      "path": "registry/blocks/agent-ui/research-workbench/research-idea-detail.tsx",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "block-research-library",
+      "type": "registry:block",
+      "title": "block-research-library",
+      "description": "",
+      "path": "registry/blocks/agent-ui/research-workbench/research-library.tsx",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "block-research-manuscript-detail",
+      "type": "registry:block",
+      "title": "block-research-manuscript-detail",
+      "description": "",
+      "path": "registry/blocks/agent-ui/research-workbench/research-manuscript-detail.tsx",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "block-research-mini-composer",
+      "type": "registry:block",
+      "title": "block-research-mini-composer",
+      "description": "",
+      "path": "registry/blocks/agent-ui/research-workbench/research-mini-composer.tsx",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "block-research-office",
+      "type": "registry:block",
+      "title": "block-research-office",
+      "description": "",
+      "path": "registry/blocks/agent-ui/research-workbench/research-office.tsx",
+      "pathExists": true,
+      "coverage": "leaf",
+      "placements": []
+    },
+    {
+      "name": "block-research-onboarding",
+      "type": "registry:block",
+      "title": "block-research-onboarding",
+      "description": "",
+      "path": "registry/blocks/agent-ui/research-workbench/research-onboarding.tsx",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "block-research-paper-detail",
+      "type": "registry:block",
+      "title": "block-research-paper-detail",
+      "description": "",
+      "path": "registry/blocks/agent-ui/research-workbench/research-paper-detail.tsx",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "block-research-profile",
+      "type": "registry:block",
+      "title": "block-research-profile",
+      "description": "",
+      "path": "registry/blocks/agent-ui/research-workbench/research-profile.tsx",
+      "pathExists": true,
+      "coverage": "leaf",
+      "placements": []
+    },
+    {
+      "name": "block-research-question-canvas",
+      "type": "registry:block",
+      "title": "科学问题演进画布 (Research Question Canvas)",
+      "description": "面向科研智能体的科学问题演进画布复合块：支持完全展开/问题骨架双档、三栏纵向版本演进轨道、课题规矩左翼、虚线框选合成与产物溯源光环、刷新上下文临时对话、幽灵态半自动采纳与零顶栏抽屉工作台。",
+      "path": "registry/blocks/agent-ui/research-canvas/research-question-canvas.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "block-research-question-canvas"
+      ]
+    },
+    {
+      "name": "block-research-reading",
+      "type": "registry:block",
+      "title": "block-research-reading",
+      "description": "",
+      "path": "registry/blocks/agent-ui/research-workbench/research-reading.tsx",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "block-research-record-detail",
+      "type": "registry:block",
+      "title": "block-research-record-detail",
+      "description": "",
+      "path": "registry/blocks/agent-ui/research-workbench/research-record-detail.tsx",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "block-research-run-log",
+      "type": "registry:block",
+      "title": "block-research-run-log",
+      "description": "",
+      "path": "registry/blocks/agent-ui/research-workbench/research-run-log.tsx",
+      "pathExists": true,
+      "coverage": "leaf",
+      "placements": []
+    },
+    {
+      "name": "block-research-settings",
+      "type": "registry:block",
+      "title": "block-research-settings",
+      "description": "",
+      "path": "registry/blocks/agent-ui/research-workbench/research-settings.tsx",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "block-research-sidebar",
+      "type": "registry:block",
+      "title": "block-research-sidebar",
+      "description": "",
+      "path": "registry/blocks/agent-ui/research-workbench/research-sidebar.tsx",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "block-research-skill-hub",
+      "type": "registry:block",
+      "title": "block-research-skill-hub",
+      "description": "",
+      "path": "registry/blocks/agent-ui/research-workbench/research-skill-hub.tsx",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "block-research-surface",
+      "type": "registry:block",
+      "title": "block-research-surface",
+      "description": "",
+      "path": "registry/blocks/agent-ui/research-workbench/research-surface.tsx",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "block-research-survey-detail",
+      "type": "registry:block",
+      "title": "block-research-survey-detail",
+      "description": "",
+      "path": "registry/blocks/agent-ui/research-workbench/research-survey-detail.tsx",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "block-research-topbar",
+      "type": "registry:block",
+      "title": "block-research-topbar",
+      "description": "",
+      "path": "registry/blocks/agent-ui/research-workbench/research-topbar.tsx",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "block-research-types",
+      "type": "registry:block",
+      "title": "block-research-types",
+      "description": "",
+      "path": "registry/blocks/agent-ui/research-workbench/research-types.ts",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "block-research-workbench",
+      "type": "registry:block",
+      "title": "科研工作台",
+      "description": "课题、对话、画布和自建详情栏。输入舱与对话流由外部传入。",
+      "path": "registry/blocks/agent-ui/research-workbench/research-workbench.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "block-research-workbench"
+      ]
+    },
+    {
+      "name": "block-reset-credit-list",
+      "type": "registry:block",
+      "title": "重置额度列表",
+      "description": "可过期重置券列表：次数、到期时间、状态与行内使用操作，已用完的行自动降权。",
+      "path": "registry/blocks/quota/reset-credit-list.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "block-reset-credit-list"
+      ]
+    },
+    {
+      "name": "block-scroll-surface",
+      "type": "registry:block",
+      "title": "block-scroll-surface",
+      "description": "",
+      "path": "registry/blocks/agent-ui/agent-creator/scroll-surface.tsx",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "block-sentence-detail-view",
+      "type": "registry:block",
+      "title": "block-sentence-detail-view",
+      "description": "",
+      "path": "registry/blocks/agent-ui/research-workbench/sentence-detail-view.tsx",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "block-session-detail-header",
+      "type": "registry:block",
+      "title": "会话详情头部",
+      "description": "会话标题、状态、模型/项目/客户端与起止时间的一行式速览，含操作槽与骨架/空态。",
+      "path": "registry/blocks/session/session-detail-header.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "block-session-detail-header"
+      ]
+    },
+    {
+      "name": "block-session-family-tree",
+      "type": "registry:block",
+      "title": "会话家族树",
+      "description": "父会话、子会话、子 Agent 与复核的缩进树，可折叠、键盘可选、根节点显示子树合计。",
+      "path": "registry/blocks/session/session-family-tree.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "block-session-family-tree"
+      ]
+    },
+    {
+      "name": "block-session-list",
+      "type": "registry:block",
+      "title": "会话列表",
+      "description": "按天或项目分组的会话清单，粘性组头带组内合计，行内联渲染，含加载骨架与空态。",
+      "path": "registry/blocks/session/session-list.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "block-session-list"
+      ]
+    },
+    {
+      "name": "block-session-list-controls",
+      "type": "registry:block",
+      "title": "会话筛选栏",
+      "description": "搜索、来源、时间范围与项目四个受控筛选项，窄容器自动折行，可带命中数量与重置。",
+      "path": "registry/blocks/session/session-list-controls.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "block-session-list-controls"
+      ]
+    },
+    {
+      "name": "block-session-row",
+      "type": "registry:block",
+      "title": "会话行",
+      "description": "单条会话：状态点、标题、项目/模型/客户端、tokens、成本与上下文占用条，整行可选可点。",
+      "path": "registry/blocks/session/session-row.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "block-session-row"
+      ]
+    },
+    {
+      "name": "block-session-search",
+      "type": "registry:block",
+      "title": "会话全文检索",
+      "description": "跨会话搜索：输入框 + 命中数，结果卡按角色着色、用 <mark> 标出后端返回的命中区间，Enter 打开第一条。",
+      "path": "registry/blocks/session/session-search.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "block-session-search"
+      ]
+    },
+    {
+      "name": "block-session-stat-grid",
+      "type": "registry:block",
+      "title": "会话指标格",
+      "description": "会话级紧凑指标格：tokens、成本、轮次、上下文占用与缓存命中，支持比例条与骨架态。",
+      "path": "registry/blocks/session/session-stat-grid.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "block-session-stat-grid"
+      ]
+    },
+    {
+      "name": "block-session-status-badge",
+      "type": "registry:block",
+      "title": "会话状态徽标",
+      "description": "running / waiting / idle / verifying 四态徽标，运行中可带脉冲点，颜色全部走语义令牌。",
+      "path": "registry/blocks/session/session-status-badge.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "block-session-status-badge"
+      ]
+    },
+    {
+      "name": "block-session-transcript",
+      "type": "registry:block",
+      "title": "会话历史正文",
+      "description": "粘性会话头 + 回合导航 + 完整历史对话（文本/思考/工具/系统提示），支持加载更早与恢复会话。",
+      "path": "registry/blocks/session/session-transcript.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "block-session-transcript"
+      ]
+    },
+    {
+      "name": "block-session-trash",
+      "type": "registry:block",
+      "title": "会话回收站",
+      "description": "已删除会话列表：还原、两步确认的永久删除与清空，Esc/失焦可撤销，含空态与骨架。",
+      "path": "registry/blocks/session/session-trash.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "block-session-trash"
+      ]
+    },
+    {
+      "name": "block-settings-modal",
+      "type": "registry:block",
+      "title": "block-settings-modal",
+      "description": "",
+      "path": "registry/blocks/agent-ui/screens/settings-modal.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "block-settings-modal"
+      ]
+    },
+    {
+      "name": "block-settings-primitives",
+      "type": "registry:block",
+      "title": "block-settings-primitives",
+      "description": "",
+      "path": "registry/blocks/agent-ui/research-workbench/settings-primitives.tsx",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "block-settings-rows",
+      "type": "registry:block",
+      "title": "block-settings-rows",
+      "description": "",
+      "path": "registry/blocks/agent-ui/agent-creator/settings-rows.tsx",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "block-shape-arc",
+      "type": "registry:block",
+      "title": "block-shape-arc",
+      "description": "",
+      "path": "registry/blocks/agent-ui/agent-creator/shape-arc.tsx",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "block-sign-in-showcase",
+      "type": "registry:block",
+      "title": "block-sign-in-showcase",
+      "description": "",
+      "path": "registry/blocks/agent-ui/screens/sign-in-showcase.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "block-sign-in-showcase"
+      ]
+    },
+    {
+      "name": "block-skill-detail-dialog",
+      "type": "registry:block",
+      "title": "block-skill-detail-dialog",
+      "description": "",
+      "path": "registry/blocks/agent-ui/research-workbench/skill-detail-dialog.tsx",
+      "pathExists": true,
+      "coverage": "leaf",
+      "placements": []
+    },
+    {
+      "name": "block-spend-cap-row",
+      "type": "registry:block",
+      "title": "Key 花费上限行",
+      "description": "单个密钥的日 / 月 / 总花费上限进度，标注 70%/90% 阈值线并在超限时说明请求后果。",
+      "path": "registry/blocks/quota/spend-cap-row.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "block-spend-cap-row"
+      ]
+    },
+    {
+      "name": "block-subagent-timeline",
+      "type": "registry:block",
+      "title": "子 Agent 时间线",
+      "description": "多泳道并行时间线：每段工作的起止、运行中开放右端、+N 折叠与悬停摘要。",
+      "path": "registry/blocks/agent/subagent-timeline.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "block-subagent-timeline"
+      ]
+    },
+    {
+      "name": "block-tavotto-panel",
+      "type": "registry:block",
+      "title": "block-tavotto-panel",
+      "description": "",
+      "path": "registry/blocks/agent-ui/research-workbench/tavotto-panel.tsx",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "block-tex-visual-editor",
+      "type": "registry:block",
+      "title": "可视化 TeX 编辑",
+      "description": "以 .tex 为唯一原文的学术纸面：导言区、题头、章节、公式实时预览、列表、三线表与源码岛都按字节区间写回。传入 files 后才会展开 \\input / \\include。",
+      "path": "registry/blocks/agent-ui/tex-visual-editor.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "block-tex-visual"
+      ]
+    },
+    {
+      "name": "block-today-summary-card",
+      "type": "registry:block",
+      "title": "今日汇总卡",
+      "description": "当日 tokens 与成本总量、Top 5 会话排行及占比条、其余会话合并合计。",
+      "path": "registry/blocks/session/today-summary-card.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "block-today-summary-card"
+      ]
+    },
+    {
+      "name": "block-token-usage-chart",
+      "type": "registry:block",
+      "title": "Token 用量堆叠图",
+      "description": "按 5 类 token（或按模型）堆叠的时间桶柱图与面积图，纯 SVG 自绘，含图例与悬停分项读数。",
+      "path": "registry/blocks/usage/token-usage-chart.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "block-token-usage-chart"
+      ]
+    },
+    {
+      "name": "block-tokens-chart-card",
+      "type": "registry:block",
+      "title": "block-tokens-chart-card",
+      "description": "",
+      "path": "registry/blocks/agent-ui/ai-profile/tokens-chart-card.tsx",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "block-turn-bars-chart",
+      "type": "registry:block",
+      "title": "每轮堆叠柱",
+      "description": "按轮次堆叠 input/output/推理/缓存写四类 token，子 Agent 部分淡化叠加并标出压缩点。",
+      "path": "registry/blocks/session/turn-bars-chart.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "block-turn-bars-chart"
+      ]
+    },
+    {
+      "name": "block-turn-calls-table",
+      "type": "registry:block",
+      "title": "单轮调用表",
+      "description": "一轮对话内逐次模型调用的时间、模型、输入/输出/缓存、成本与工具明细，窄容器自动折行。",
+      "path": "registry/blocks/session/turn-calls-table.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "block-turn-calls-table"
+      ]
+    },
+    {
+      "name": "block-upload-documents",
+      "type": "registry:block",
+      "title": "block-upload-documents",
+      "description": "",
+      "path": "registry/blocks/agent-ui/screens/upload-documents.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "block-upload-documents"
+      ]
+    },
+    {
+      "name": "block-usage-filter-bar",
+      "type": "registry:block",
+      "title": "用量筛选栏",
+      "description": "受控的时间范围、Agent、模型与 Token 种类筛选，窄容器自动折叠二次条件。",
+      "path": "registry/blocks/usage/usage-filter-bar.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "block-usage-filter-bar"
+      ]
+    },
+    {
+      "name": "block-usage-heatmap",
+      "type": "registry:block",
+      "title": "用量日历热力图",
+      "description": "53 周 × 7 天的用量日历，5 档强度色阶，悬停读数并支持点击选中某一天。",
+      "path": "registry/blocks/usage/usage-heatmap.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "block-usage-heatmap"
+      ]
+    },
+    {
+      "name": "block-usage-trend-card",
+      "type": "registry:block",
+      "title": "用量趋势卡",
+      "description": "标题、当前值、环比与趋势折线，折线复用 fx-trend-sparkline 的容器测量与减少动效。",
+      "path": "registry/blocks/usage/usage-trend-card.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "block-usage-trend-card"
+      ]
+    },
+    {
+      "name": "block-use-accent-selection",
+      "type": "registry:block",
+      "title": "block-use-accent-selection",
+      "description": "",
+      "path": "registry/blocks/agent-ui/agent-creator/use-accent-selection.ts",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "block-week-range-pill",
+      "type": "registry:block",
+      "title": "block-week-range-pill",
+      "description": "",
+      "path": "registry/blocks/agent-ui/ai-profile/week-range-pill.tsx",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "block-worker-share-card",
+      "type": "registry:block",
+      "title": "工作份额卡",
+      "description": "自身、子 Agent 与 review 三份额占比条，附 worker 份额排行与合计。",
+      "path": "registry/blocks/agent/worker-share-card.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "block-worker-share-card"
+      ]
+    },
+    {
+      "name": "block-workspace-dashboard",
+      "type": "registry:block",
+      "title": "block-workspace-dashboard",
+      "description": "",
+      "path": "registry/blocks/agent-ui/workspace/workspace-dashboard.tsx",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "block-workspace-data",
+      "type": "registry:block",
+      "title": "block-workspace-data",
+      "description": "",
+      "path": "registry/blocks/agent-ui/workspace/workspace-data.ts",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "block-writing-provenance-panel",
+      "type": "registry:block",
+      "title": "block-writing-provenance-panel",
+      "description": "",
+      "path": "registry/blocks/agent-ui/research-workbench/writing-provenance-panel.tsx",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "block-xlsx-read",
+      "type": "registry:block",
+      "title": "block-xlsx-read",
+      "description": "",
+      "path": "registry/blocks/agent-ui/research-workbench/xlsx-read.ts",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "branched-menu",
+      "type": "registry:ui",
+      "title": "branched-menu",
+      "description": "",
+      "path": "registry/ui/branched-menu.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-branched-menu"
+      ]
+    },
+    {
+      "name": "bubble",
+      "type": "registry:ui",
+      "title": "bubble",
+      "description": "",
+      "path": "registry/ui/bubble.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-bubble"
+      ]
+    },
+    {
+      "name": "button",
+      "type": "registry:ui",
+      "title": "button",
+      "description": "",
+      "path": "registry/ui/button.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-button"
+      ]
+    },
+    {
+      "name": "button-group",
+      "type": "registry:ui",
+      "title": "button-group",
+      "description": "",
+      "path": "registry/ui/button-group.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-button-group"
+      ]
+    },
+    {
+      "name": "canvas-advisor-popover",
+      "type": "registry:ui",
+      "title": "canvas-advisor-popover",
+      "description": "",
+      "path": "registry/ui/canvas-advisor-popover.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-canvas-advisor-popover"
+      ]
+    },
+    {
+      "name": "canvas-artifact-node",
+      "type": "registry:ui",
+      "title": "canvas-artifact-node",
+      "description": "",
+      "path": "registry/ui/canvas-artifact-node.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-canvas-artifact-node"
+      ]
+    },
+    {
+      "name": "canvas-context-wing",
+      "type": "registry:ui",
+      "title": "canvas-context-wing",
+      "description": "",
+      "path": "registry/ui/canvas-context-wing.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-canvas-context-wing"
+      ]
+    },
+    {
+      "name": "canvas-proposal-card",
+      "type": "registry:ui",
+      "title": "canvas-proposal-card",
+      "description": "",
+      "path": "registry/ui/canvas-proposal-card.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-canvas-proposal-card"
+      ]
+    },
+    {
+      "name": "canvas-question-node",
+      "type": "registry:ui",
+      "title": "canvas-question-node",
+      "description": "",
+      "path": "registry/ui/canvas-question-node.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-canvas-question-node"
+      ]
+    },
+    {
+      "name": "canvas-selection-bar",
+      "type": "registry:ui",
+      "title": "canvas-selection-bar",
+      "description": "",
+      "path": "registry/ui/canvas-selection-bar.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-canvas-selection-bar"
+      ]
+    },
+    {
+      "name": "canvas-version-pill",
+      "type": "registry:ui",
+      "title": "canvas-version-pill",
+      "description": "",
+      "path": "registry/ui/canvas-version-pill.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-canvas-version-pill"
+      ]
+    },
+    {
+      "name": "canvas-viewport-hud",
+      "type": "registry:ui",
+      "title": "canvas-viewport-hud",
+      "description": "",
+      "path": "registry/ui/canvas-viewport-hud.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-canvas-viewport-hud"
+      ]
+    },
+    {
+      "name": "card",
+      "type": "registry:ui",
+      "title": "card",
+      "description": "",
+      "path": "registry/ui/card.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-card"
+      ]
+    },
+    {
+      "name": "carousel",
+      "type": "registry:ui",
+      "title": "carousel",
+      "description": "",
+      "path": "registry/ui/carousel.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-carousel"
+      ]
+    },
+    {
+      "name": "chart-card",
+      "type": "registry:ui",
+      "title": "chart-card",
+      "description": "",
+      "path": "registry/ui/chart-card.tsx",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "checkbox",
+      "type": "registry:ui",
+      "title": "checkbox",
+      "description": "",
+      "path": "registry/ui/checkbox.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-checkbox"
+      ]
+    },
+    {
+      "name": "chip",
+      "type": "registry:ui",
+      "title": "chip",
+      "description": "",
+      "path": "registry/ui/chip.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-chip"
+      ]
+    },
+    {
+      "name": "choice-rows",
+      "type": "registry:ui",
+      "title": "choice-rows",
+      "description": "",
+      "path": "registry/ui/choice-rows.tsx",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "citation-badge",
+      "type": "registry:ui",
+      "title": "citation-badge",
+      "description": "",
+      "path": "registry/ui/citation-badge.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-citation-badge"
+      ]
+    },
+    {
+      "name": "code-block",
+      "type": "registry:ui",
+      "title": "code-block",
+      "description": "",
+      "path": "registry/ui/code-block.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-code-block"
+      ]
+    },
+    {
+      "name": "collapsible",
+      "type": "registry:ui",
+      "title": "collapsible",
+      "description": "",
+      "path": "registry/ui/collapsible.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-collapsible"
+      ]
+    },
+    {
+      "name": "combobox",
+      "type": "registry:ui",
+      "title": "combobox",
+      "description": "",
+      "path": "registry/ui/combobox.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-combobox"
+      ]
+    },
+    {
+      "name": "command-palette",
+      "type": "registry:ui",
+      "title": "command-palette",
+      "description": "",
+      "path": "registry/ui/command-palette.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-command-palette"
+      ]
+    },
+    {
+      "name": "connect-app-dialog",
+      "type": "registry:ui",
+      "title": "connect-app-dialog",
+      "description": "",
+      "path": "registry/ui/connect-app-dialog.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-connect-app-dialog"
+      ]
+    },
+    {
+      "name": "context-menu",
+      "type": "registry:ui",
+      "title": "context-menu",
+      "description": "",
+      "path": "registry/ui/context-menu.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-context-menu"
+      ]
+    },
+    {
+      "name": "data-empty-state",
+      "type": "registry:ui",
+      "title": "data-empty-state",
+      "description": "",
+      "path": "registry/ui/data-empty-state.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-data-empty-state"
+      ]
+    },
+    {
+      "name": "data-table",
+      "type": "registry:ui",
+      "title": "data-table",
+      "description": "",
+      "path": "registry/ui/data-table.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-data-table"
+      ]
+    },
+    {
+      "name": "deliverable-card",
+      "type": "registry:ui",
+      "title": "deliverable-card",
+      "description": "",
+      "path": "registry/ui/deliverable-card.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-deliverable-card"
+      ]
+    },
+    {
+      "name": "direction",
+      "type": "registry:ui",
+      "title": "direction",
+      "description": "",
+      "path": "registry/ui/direction.tsx",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "domain-knowledge-tradeoffs",
+      "type": "registry:lib",
+      "title": "domain-knowledge-tradeoffs",
+      "description": "",
+      "path": "registry/lib/domain-knowledge-tradeoffs.ts",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "dropdown-menu",
+      "type": "registry:ui",
+      "title": "dropdown-menu",
+      "description": "",
+      "path": "registry/ui/dropdown-menu.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-dropdown-menu"
+      ]
+    },
+    {
+      "name": "empty",
+      "type": "registry:ui",
+      "title": "empty",
+      "description": "",
+      "path": "registry/ui/empty.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-empty"
+      ]
+    },
+    {
+      "name": "field",
+      "type": "registry:ui",
+      "title": "field",
+      "description": "",
+      "path": "registry/ui/field.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-field"
+      ]
+    },
+    {
+      "name": "file-upload",
+      "type": "registry:ui",
+      "title": "file-upload",
+      "description": "",
+      "path": "registry/ui/file-upload.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-file-upload"
+      ]
+    },
+    {
+      "name": "freshness-label",
+      "type": "registry:ui",
+      "title": "freshness-label",
+      "description": "",
+      "path": "registry/ui/freshness-label.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-freshness-label"
+      ]
+    },
+    {
+      "name": "fx-agent-limits-card",
+      "type": "registry:ui",
+      "title": "fx-agent-limits-card",
+      "description": "",
+      "path": "registry/motion/surfaces/agent-limits-card.tsx",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "fx-agent-task-list",
+      "type": "registry:ui",
+      "title": "智能体弧形连线流式任务树 (Agent Task List)",
+      "description": "面向高频只读工具调用与多步检索的流式日志树：内置 SVG 圆角树干接力绘制、软边缘渐变显影、运行态流光标题原地切换、行内文件微胶囊、叠放检索溯源圆标行 (Sources Stack) 及整轮完成自动收拢。",
+      "path": "registry/motion/text/agent-task-list.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-fx-agent-task-list"
+      ]
+    },
+    {
+      "name": "fx-agent-thinking",
+      "type": "registry:ui",
+      "title": "Agent Thinking Indicator",
+      "description": "智能体思考态微动效指示器（支持 wave/spin/stars/infinity 变体、流光文案与等宽秒表，自动适配三皮肤 --glow 微光）",
+      "path": "registry/motion/text/agent-thinking.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-fx-agent-thinking"
+      ]
+    },
+    {
+      "name": "fx-count-up",
+      "type": "registry:ui",
+      "title": "fx-count-up",
+      "description": "",
+      "path": "registry/motion/text/count-up.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-fx-count-up"
+      ]
+    },
+    {
+      "name": "fx-delta-badge",
+      "type": "registry:ui",
+      "title": "涨跌角标",
+      "description": "只表达方向与幅度的环比角标：正负持平三态、语义中性配色，并附完整读屏句子。",
+      "path": "registry/motion/text/delta-badge.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-fx-delta-badge"
+      ]
+    },
+    {
+      "name": "fx-dither",
+      "type": "registry:ui",
+      "title": "fx-dither",
+      "description": "",
+      "path": "registry/motion/backgrounds/dither.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-fx-dither"
+      ]
+    },
+    {
+      "name": "fx-legend-list",
+      "type": "registry:ui",
+      "title": "图例占比列表",
+      "description": "色点、名称、数值与占比条四件一体的图例列表，窄容器自动收起次要列。",
+      "path": "registry/motion/surfaces/legend-list.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-fx-legend-list"
+      ]
+    },
+    {
+      "name": "fx-mini-bars",
+      "type": "registry:ui",
+      "title": "微型条形组",
+      "description": "迷你趋势的柱状版本：按峰值归一、缺测留空槽、末根强调，纯 DIV 布局不用 SVG。",
+      "path": "registry/motion/surfaces/mini-bars.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-fx-mini-bars"
+      ]
+    },
+    {
+      "name": "fx-progress-ring",
+      "type": "registry:ui",
+      "title": "单值进度环",
+      "description": "0–100 单值进度环，阈值自动换色、中心内容可替换，含虚线缺测态与骨架态。",
+      "path": "registry/motion/surfaces/progress-ring.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-fx-progress-ring"
+      ]
+    },
+    {
+      "name": "fx-spotlight-card",
+      "type": "registry:ui",
+      "title": "fx-spotlight-card",
+      "description": "",
+      "path": "registry/motion/surfaces/spotlight-card.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-fx-spotlight-card"
+      ]
+    },
+    {
+      "name": "fx-star-border",
+      "type": "registry:ui",
+      "title": "星光描边",
+      "description": "沿圆角边框巡航的星光拖尾。颜色读取当前皮肤的 --glow，离开视口或减少动效时停在静态描边。",
+      "path": "registry/motion/surfaces/star-border.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-fx-star-border"
+      ]
+    },
+    {
+      "name": "fx-stat-tile",
+      "type": "registry:ui",
+      "title": "单指标砖",
+      "description": "一格指标：标签、滚动数值、环比角标与迷你趋势槽，是 KPI 网格的原子砖。",
+      "path": "registry/motion/surfaces/stat-tile.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-fx-stat-tile"
+      ]
+    },
+    {
+      "name": "fx-trend-sparkline",
+      "type": "registry:ui",
+      "title": "趋势迷你折线",
+      "description": "纯 SVG 自绘的趋势线：按容器宽度实时测量、缺测断线、首绘描线动画，只使用主题语义色。",
+      "path": "registry/motion/surfaces/trend-sparkline.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-fx-trend-sparkline"
+      ]
+    },
+    {
+      "name": "graph-canvas",
+      "type": "registry:ui",
+      "title": "graph-canvas",
+      "description": "",
+      "path": "registry/ui/graph-canvas.tsx",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "icon-button",
+      "type": "registry:ui",
+      "title": "icon-button",
+      "description": "",
+      "path": "registry/ui/icon-button.tsx",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "inline-error",
+      "type": "registry:ui",
+      "title": "inline-error",
+      "description": "",
+      "path": "registry/ui/inline-error.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-inline-error"
+      ]
+    },
+    {
+      "name": "input",
+      "type": "registry:ui",
+      "title": "input",
+      "description": "",
+      "path": "registry/ui/input.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-input"
+      ]
+    },
+    {
+      "name": "input-group",
+      "type": "registry:ui",
+      "title": "input-group",
+      "description": "",
+      "path": "registry/ui/input-group.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-input-group"
+      ]
+    },
+    {
+      "name": "input-otp",
+      "type": "registry:ui",
+      "title": "input-otp",
+      "description": "",
+      "path": "registry/ui/input-otp.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-input-otp"
+      ]
+    },
+    {
+      "name": "item",
+      "type": "registry:ui",
+      "title": "item",
+      "description": "",
+      "path": "registry/ui/item.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-item"
+      ]
+    },
+    {
+      "name": "kbd",
+      "type": "registry:ui",
+      "title": "kbd",
+      "description": "",
+      "path": "registry/ui/kbd.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-kbd"
+      ]
+    },
+    {
+      "name": "kpi-format",
+      "type": "registry:lib",
+      "title": "kpi-format",
+      "description": "",
+      "path": "registry/lib/kpi-format.ts",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "label",
+      "type": "registry:ui",
+      "title": "label",
+      "description": "",
+      "path": "registry/ui/label.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-label"
+      ]
+    },
+    {
+      "name": "markdown-source",
+      "type": "registry:lib",
+      "title": "markdown-source",
+      "description": "",
+      "path": "registry/lib/markdown-source.ts",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "markdown-view",
+      "type": "registry:ui",
+      "title": "markdown-view",
+      "description": "",
+      "path": "registry/ui/markdown-view.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-markdown-view"
+      ]
+    },
+    {
+      "name": "marker",
+      "type": "registry:ui",
+      "title": "marker",
+      "description": "",
+      "path": "registry/ui/marker.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-marker"
+      ]
+    },
+    {
+      "name": "masonry",
+      "type": "registry:ui",
+      "title": "masonry",
+      "description": "",
+      "path": "registry/ui/masonry.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-masonry"
+      ]
+    },
+    {
+      "name": "math-tex",
+      "type": "registry:ui",
+      "title": "math-tex",
+      "description": "",
+      "path": "registry/ui/math-tex.tsx",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "memory-index",
+      "type": "registry:ui",
+      "title": "memory-index",
+      "description": "",
+      "path": "registry/ui/memory-index.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-memory-index"
+      ]
+    },
+    {
+      "name": "menu-styles",
+      "type": "registry:lib",
+      "title": "menu-styles",
+      "description": "",
+      "path": "registry/lib/menu-styles.ts",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "message",
+      "type": "registry:ui",
+      "title": "message",
+      "description": "",
+      "path": "registry/ui/message.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-message"
+      ]
+    },
+    {
+      "name": "message-scroller",
+      "type": "registry:ui",
+      "title": "message-scroller",
+      "description": "",
+      "path": "registry/ui/message-scroller.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-message-scroller"
+      ]
+    },
+    {
+      "name": "metric-skeleton",
+      "type": "registry:ui",
+      "title": "metric-skeleton",
+      "description": "",
+      "path": "registry/ui/metric-skeleton.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-metric-skeleton"
+      ]
+    },
+    {
+      "name": "model-providers",
+      "type": "registry:ui",
+      "title": "model-providers",
+      "description": "",
+      "path": "registry/ui/model-providers.ts",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "pagination",
+      "type": "registry:ui",
+      "title": "pagination",
+      "description": "",
+      "path": "registry/ui/pagination.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-pagination"
+      ]
+    },
+    {
+      "name": "permission-editor",
+      "type": "registry:ui",
+      "title": "permission-editor",
+      "description": "",
+      "path": "registry/ui/permission-editor.tsx",
+      "pathExists": true,
+      "coverage": "leaf",
+      "placements": []
+    },
+    {
+      "name": "plan-review-panel",
+      "type": "registry:ui",
+      "title": "plan-review-panel",
+      "description": "",
+      "path": "registry/ui/plan-review-panel.tsx",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "popover",
+      "type": "registry:ui",
+      "title": "popover",
+      "description": "",
+      "path": "registry/ui/popover.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-popover"
+      ]
+    },
+    {
+      "name": "portal-container",
+      "type": "registry:ui",
+      "title": "portal-container",
+      "description": "",
+      "path": "registry/ui/portal-container.tsx",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "progress",
+      "type": "registry:ui",
+      "title": "progress",
+      "description": "",
+      "path": "registry/ui/progress.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-progress"
+      ]
+    },
+    {
+      "name": "question-panel",
+      "type": "registry:ui",
+      "title": "question-panel",
+      "description": "",
+      "path": "registry/ui/question-panel.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-question-panel"
+      ]
+    },
+    {
+      "name": "queue-dock",
+      "type": "registry:ui",
+      "title": "queue-dock",
+      "description": "",
+      "path": "registry/ui/queue-dock.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-queue-dock"
+      ]
+    },
+    {
+      "name": "radio-group",
+      "type": "registry:ui",
+      "title": "radio-group",
+      "description": "",
+      "path": "registry/ui/radio-group.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-radio-group"
+      ]
+    },
+    {
+      "name": "resizable",
+      "type": "registry:ui",
+      "title": "resizable",
+      "description": "",
+      "path": "registry/ui/resizable.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-resizable"
+      ]
+    },
+    {
+      "name": "scroll-area",
+      "type": "registry:ui",
+      "title": "scroll-area",
+      "description": "",
+      "path": "registry/ui/scroll-area.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-scroll-area"
+      ]
+    },
+    {
+      "name": "scroll-direction",
+      "type": "registry:lib",
+      "title": "scroll-direction",
+      "description": "",
+      "path": "registry/lib/scroll-direction.ts",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "scroll-fade",
+      "type": "registry:ui",
+      "title": "scroll-fade",
+      "description": "",
+      "path": "registry/ui/scroll-fade.tsx",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "section-heading",
+      "type": "registry:ui",
+      "title": "section-heading",
+      "description": "",
+      "path": "registry/ui/section-heading.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-section-heading"
+      ]
+    },
+    {
+      "name": "segmented-control",
+      "type": "registry:ui",
+      "title": "segmented-control",
+      "description": "",
+      "path": "registry/ui/segmented-control.tsx",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "select",
+      "type": "registry:ui",
+      "title": "select",
+      "description": "",
+      "path": "registry/ui/select.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-select"
+      ]
+    },
+    {
+      "name": "separator",
+      "type": "registry:ui",
+      "title": "separator",
+      "description": "",
+      "path": "registry/ui/separator.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-separator"
+      ]
+    },
+    {
+      "name": "sheet",
+      "type": "registry:ui",
+      "title": "sheet",
+      "description": "",
+      "path": "registry/ui/sheet.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-sheet"
+      ]
+    },
+    {
+      "name": "sidebar",
+      "type": "registry:ui",
+      "title": "sidebar",
+      "description": "",
+      "path": "registry/ui/sidebar.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-sidebar"
+      ]
+    },
+    {
+      "name": "skeleton",
+      "type": "registry:ui",
+      "title": "skeleton",
+      "description": "",
+      "path": "registry/ui/skeleton.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-skeleton"
+      ]
+    },
+    {
+      "name": "slider",
+      "type": "registry:ui",
+      "title": "slider",
+      "description": "",
+      "path": "registry/ui/slider.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-slider"
+      ]
+    },
+    {
+      "name": "social-button",
+      "type": "registry:ui",
+      "title": "social-button",
+      "description": "",
+      "path": "registry/ui/social-button.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-social-button"
+      ]
+    },
+    {
+      "name": "social-color-logos",
+      "type": "registry:ui",
+      "title": "social-color-logos",
+      "description": "",
+      "path": "registry/ui/social-color-logos.ts",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "social-providers",
+      "type": "registry:ui",
+      "title": "social-providers",
+      "description": "",
+      "path": "registry/ui/social-providers.ts",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "spinner",
+      "type": "registry:ui",
+      "title": "spinner",
+      "description": "",
+      "path": "registry/ui/spinner.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-spinner"
+      ]
+    },
+    {
+      "name": "stepper",
+      "type": "registry:ui",
+      "title": "stepper",
+      "description": "",
+      "path": "registry/ui/stepper.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-stepper"
+      ]
+    },
+    {
+      "name": "steps",
+      "type": "registry:ui",
+      "title": "steps",
+      "description": "",
+      "path": "registry/ui/steps.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-steps"
+      ]
+    },
+    {
+      "name": "survey-question-card",
+      "type": "registry:ui",
+      "title": "survey-question-card",
+      "description": "",
+      "path": "registry/ui/survey-question-card.tsx",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "survey-review-card",
+      "type": "registry:ui",
+      "title": "survey-review-card",
+      "description": "",
+      "path": "registry/ui/survey-review-card.tsx",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "survey-seeds-card",
+      "type": "registry:ui",
+      "title": "survey-seeds-card",
+      "description": "",
+      "path": "registry/ui/survey-seeds-card.tsx",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "survey-type-card",
+      "type": "registry:ui",
+      "title": "survey-type-card",
+      "description": "",
+      "path": "registry/ui/survey-type-card.tsx",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "switch",
+      "type": "registry:ui",
+      "title": "switch",
+      "description": "",
+      "path": "registry/ui/switch.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-switch"
+      ]
+    },
+    {
+      "name": "tabs",
+      "type": "registry:ui",
+      "title": "tabs",
+      "description": "",
+      "path": "registry/ui/tabs.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-tabs"
+      ]
+    },
+    {
+      "name": "template-copy",
+      "type": "registry:lib",
+      "title": "template-copy",
+      "description": "",
+      "path": "registry/lib/template-copy.ts",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "tex-document",
+      "type": "registry:lib",
+      "title": "tex-document",
+      "description": "",
+      "path": "registry/lib/tex-document.ts",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "textarea",
+      "type": "registry:ui",
+      "title": "textarea",
+      "description": "",
+      "path": "registry/ui/textarea.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-textarea"
+      ]
+    },
+    {
+      "name": "theme-caffeine",
+      "type": "registry:theme",
+      "title": "Caffeine (Warm Editorial)",
+      "description": "羊皮暖白与意式深咖阅读主题，已修复暗色侧边栏色温与 5 阶琥珀咖啡图表色，适用于 AI 深度研究、知识库与长对话。",
+      "path": "registry/themes/theme-caffeine.json",
+      "pathExists": true,
+      "coverage": "theme",
+      "placements": []
+    },
+    {
+      "name": "theme-mono",
+      "type": "registry:theme",
+      "title": "Mono (Technical Terminal)",
+      "description": "零阴影扁平线框 + 中英等宽极客终端主题，已修复暗色白边 Bug、主按钮对比度与 5 阶银灰图表色阶。",
+      "path": "registry/themes/theme-mono.json",
+      "pathExists": true,
+      "coverage": "theme",
+      "placements": []
+    },
+    {
+      "name": "theme-panel",
+      "type": "registry:ui",
+      "title": "theme-panel",
+      "description": "",
+      "path": "registry/ui/theme-panel.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-theme-panel"
+      ]
+    },
+    {
+      "name": "theme-studio",
+      "type": "registry:theme",
+      "title": "Studio (Default Flagship)",
+      "description": "高对比极简黑白骨架配 5 阶科技靛蓝图表与 OLED 四阶深色层次，适用于 AI 智能体主力工作台与 SaaS 看板。",
+      "path": "registry/themes/theme-studio.json",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "tokens-typography"
+      ]
+    },
+    {
+      "name": "thread-notice",
+      "type": "registry:ui",
+      "title": "thread-notice",
+      "description": "",
+      "path": "registry/ui/thread-notice.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-thread-notice"
+      ]
+    },
+    {
+      "name": "todo-strip",
+      "type": "registry:ui",
+      "title": "todo-strip",
+      "description": "",
+      "path": "registry/ui/todo-strip.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-todo-strip"
+      ]
+    },
+    {
+      "name": "token-input",
+      "type": "registry:ui",
+      "title": "token-input",
+      "description": "",
+      "path": "registry/ui/token-input.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-token-input"
+      ]
+    },
+    {
+      "name": "token-input-editing",
+      "type": "registry:lib",
+      "title": "token-input-editing",
+      "description": "",
+      "path": "registry/lib/token-input-editing.ts",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "token-input-model",
+      "type": "registry:lib",
+      "title": "token-input-model",
+      "description": "",
+      "path": "registry/lib/token-input-model.ts",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "token-input-trigger",
+      "type": "registry:lib",
+      "title": "token-input-trigger",
+      "description": "",
+      "path": "registry/lib/token-input-trigger.ts",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "token-input-undo",
+      "type": "registry:lib",
+      "title": "token-input-undo",
+      "description": "",
+      "path": "registry/lib/token-input-undo.ts",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "token-input-view",
+      "type": "registry:lib",
+      "title": "token-input-view",
+      "description": "",
+      "path": "registry/lib/token-input-view.ts",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "tool-call-card",
+      "type": "registry:ui",
+      "title": "tool-call-card",
+      "description": "",
+      "path": "registry/ui/tool-call-card.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-tool-call-card"
+      ]
+    },
+    {
+      "name": "tool-call-tree",
+      "type": "registry:ui",
+      "title": "tool-call-tree",
+      "description": "",
+      "path": "registry/ui/tool-call-tree.tsx",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "tooltip",
+      "type": "registry:ui",
+      "title": "tooltip",
+      "description": "",
+      "path": "registry/ui/tooltip.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-tooltip"
+      ]
+    },
+    {
+      "name": "tree-view",
+      "type": "registry:ui",
+      "title": "tree-view",
+      "description": "",
+      "path": "registry/ui/tree-view.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-tree-view"
+      ]
+    },
+    {
+      "name": "turn-rail",
+      "type": "registry:ui",
+      "title": "turn-rail",
+      "description": "",
+      "path": "registry/ui/turn-rail.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-turn-rail"
+      ]
+    },
+    {
+      "name": "turn-trigger",
+      "type": "registry:ui",
+      "title": "turn-trigger",
+      "description": "",
+      "path": "registry/ui/turn-trigger.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-turn-trigger"
+      ]
+    },
+    {
+      "name": "use-count-up",
+      "type": "registry:hook",
+      "title": "use-count-up",
+      "description": "",
+      "path": "registry/hooks/use-count-up.ts",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "use-dismiss-on-outside-press",
+      "type": "registry:lib",
+      "title": "use-dismiss-on-outside-press",
+      "description": "",
+      "path": "registry/lib/use-dismiss-on-outside-press.ts",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "use-mobile",
+      "type": "registry:hook",
+      "title": "use-mobile",
+      "description": "",
+      "path": "registry/hooks/use-mobile.ts",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "use-motion-config",
+      "type": "registry:hook",
+      "title": "use-motion-config",
+      "description": "",
+      "path": "registry/hooks/use-motion-config.ts",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "use-theme-config",
+      "type": "registry:hook",
+      "title": "use-theme-config",
+      "description": "",
+      "path": "registry/hooks/use-theme-config.ts",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "use-token-rgb",
+      "type": "registry:hook",
+      "title": "use-token-rgb",
+      "description": "",
+      "path": "registry/hooks/use-token-rgb.ts",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    },
+    {
+      "name": "user-menu",
+      "type": "registry:ui",
+      "title": "user-menu",
+      "description": "",
+      "path": "registry/ui/user-menu.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-user-menu"
+      ]
+    },
+    {
+      "name": "utils",
+      "type": "registry:lib",
+      "title": "utils",
+      "description": "",
+      "path": "registry/lib/utils.ts",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": []
+    }
+  ],
+  "placements": [
+    {
+      "id": "block-create-card-schemes",
+      "asset": "block-create-card-schemes",
+      "surface": "page",
+      "slice": "compounds",
+      "kind": "booth",
+      "file": "agent-blocks.demo.tsx",
+      "line": 304
+    },
+    {
+      "id": "block-settings-modal",
+      "asset": "block-settings-modal",
+      "surface": "page",
+      "slice": "compounds",
+      "kind": "booth",
+      "file": "agent-blocks.demo.tsx",
+      "line": 322
+    },
+    {
+      "id": "block-upload-documents",
+      "asset": "block-upload-documents",
+      "surface": "page",
+      "slice": "compounds",
+      "kind": "booth",
+      "file": "agent-blocks.demo.tsx",
+      "line": 338
+    },
+    {
+      "id": "block-sign-in-showcase",
+      "asset": "block-sign-in-showcase",
+      "surface": "page",
+      "slice": "compounds",
+      "kind": "booth",
+      "file": "agent-blocks.demo.tsx",
+      "line": 354
+    },
+    {
+      "id": "block-kpi-row",
+      "asset": "block-kpi-row",
+      "surface": "page",
+      "slice": "compounds",
+      "kind": "booth",
+      "file": "agent-blocks.demo.tsx",
+      "line": 549
+    },
+    {
+      "id": "block-investigation-panel",
+      "asset": "block-investigation-panel",
+      "surface": "page",
+      "slice": "compounds",
+      "kind": "booth",
+      "file": "agent-blocks.demo.tsx",
+      "line": 572
+    },
+    {
+      "id": "block-research-question-canvas",
+      "asset": "block-research-question-canvas",
+      "surface": "page",
+      "slice": "compounds",
+      "kind": "booth",
+      "file": "agent-blocks.demo.tsx",
+      "line": 588
+    },
+    {
+      "id": "block-research-agent-hub",
+      "asset": "block-research-agent-hub",
+      "surface": "page",
+      "slice": "compounds",
+      "kind": "booth",
+      "file": "agent-blocks.demo.tsx",
+      "line": 606
+    },
+    {
+      "id": "block-auth-card",
+      "asset": "block-auth-card",
+      "surface": "page",
+      "slice": "compounds",
+      "kind": "booth",
+      "file": "agent-blocks.demo.tsx",
+      "line": 612
+    },
+    {
+      "id": "block-tex-visual",
+      "asset": "block-tex-visual-editor",
+      "surface": "page",
+      "slice": "compounds",
+      "kind": "booth",
+      "file": "agent-blocks.demo.tsx",
+      "line": 634
+    },
+    {
+      "id": "block-paper-detail-drawer",
+      "asset": "block-paper-detail-drawer",
+      "surface": "page",
+      "slice": "compounds",
+      "kind": "booth",
+      "file": "agent-blocks.demo.tsx",
+      "line": 657
+    },
+    {
+      "id": "block-agent-workspace",
+      "asset": "block-agent-workspace",
+      "surface": "page",
+      "slice": "compounds",
+      "kind": "booth",
+      "file": "agent-blocks.demo.tsx",
+      "line": 683
+    },
+    {
+      "id": "block-research-workbench",
+      "asset": "block-research-workbench",
+      "surface": "page",
+      "slice": "compounds",
+      "kind": "booth",
+      "file": "agent-blocks.demo.tsx",
+      "line": 714
+    },
+    {
+      "id": "block-composer-takeovers",
+      "asset": "approval-panel",
+      "surface": "page",
+      "slice": "compounds",
+      "kind": "booth",
+      "file": "agent-blocks.demo.tsx",
+      "line": 733
+    },
+    {
+      "id": "block-agent-chat-thread",
+      "asset": "block-agent-chat-thread",
+      "surface": "page",
+      "slice": "compounds",
+      "kind": "booth",
+      "file": "agent-blocks.demo.tsx",
+      "line": 750
+    },
+    {
+      "id": "block-composer-panel",
+      "asset": "block-composer-panel",
+      "surface": "page",
+      "slice": "compounds",
+      "kind": "booth",
+      "file": "agent-blocks.demo.tsx",
+      "line": 774
+    },
+    {
+      "id": "block-ai-profile",
+      "asset": "block-ai-profile-shell",
+      "surface": "page",
+      "slice": "compounds",
+      "kind": "booth",
+      "file": "agent-blocks.demo.tsx",
+      "line": 802
+    },
+    {
+      "id": "block-agent-creator",
+      "asset": "block-agent-editor",
+      "surface": "page",
+      "slice": "compounds",
+      "kind": "booth",
+      "file": "agent-blocks.demo.tsx",
+      "line": 823
+    },
+    {
+      "id": "block-agent-limits-card",
+      "asset": "block-agent-limits-card",
+      "surface": "page",
+      "slice": "compounds",
+      "kind": "booth",
+      "file": "agent-blocks.demo.tsx",
+      "line": 842
+    },
+    {
+      "id": "block-agent-progress",
+      "asset": "block-agent-progress",
+      "surface": "page",
+      "slice": "compounds",
+      "kind": "booth",
+      "file": "agent-blocks.demo.tsx",
+      "line": 867
+    },
+    {
+      "id": "single-canvas-question-node",
+      "asset": "canvas-question-node",
+      "surface": "page",
+      "slice": "singles",
+      "kind": "card",
+      "file": "research-canvas-singles.tsx",
+      "line": 205
+    },
+    {
+      "id": "single-canvas-artifact-node",
+      "asset": "canvas-artifact-node",
+      "surface": "page",
+      "slice": "singles",
+      "kind": "card",
+      "file": "research-canvas-singles.tsx",
+      "line": 227
+    },
+    {
+      "id": "single-canvas-version-pill",
+      "asset": "canvas-version-pill",
+      "surface": "page",
+      "slice": "singles",
+      "kind": "card",
+      "file": "research-canvas-singles.tsx",
+      "line": 247
+    },
+    {
+      "id": "single-canvas-context-wing",
+      "asset": "canvas-context-wing",
+      "surface": "page",
+      "slice": "singles",
+      "kind": "card",
+      "file": "research-canvas-singles.tsx",
+      "line": 267
+    },
+    {
+      "id": "single-canvas-selection-bar",
+      "asset": "canvas-selection-bar",
+      "surface": "page",
+      "slice": "singles",
+      "kind": "card",
+      "file": "research-canvas-singles.tsx",
+      "line": 287
+    },
+    {
+      "id": "single-canvas-proposal-card",
+      "asset": "canvas-proposal-card",
+      "surface": "page",
+      "slice": "singles",
+      "kind": "card",
+      "file": "research-canvas-singles.tsx",
+      "line": 308
+    },
+    {
+      "id": "single-canvas-advisor-popover",
+      "asset": "canvas-advisor-popover",
+      "surface": "page",
+      "slice": "singles",
+      "kind": "card",
+      "file": "research-canvas-singles.tsx",
+      "line": 329
+    },
+    {
+      "id": "single-canvas-viewport-hud",
+      "asset": "canvas-viewport-hud",
+      "surface": "page",
+      "slice": "singles",
+      "kind": "card",
+      "file": "research-canvas-singles.tsx",
+      "line": 349
+    },
+    {
+      "id": "single-citation-badge",
+      "asset": "citation-badge",
+      "surface": "page",
+      "slice": "singles",
+      "kind": "card",
+      "file": "single-components.demo.tsx",
+      "line": 1036
+    },
+    {
+      "id": "single-deliverable-card",
+      "asset": "deliverable-card",
+      "surface": "page",
+      "slice": "singles",
+      "kind": "card",
+      "file": "single-components.demo.tsx",
+      "line": 1081
+    },
+    {
+      "id": "single-token-input",
+      "asset": "token-input",
+      "surface": "page",
+      "slice": "singles",
+      "kind": "card",
+      "file": "single-components.demo.tsx",
+      "line": 1109
+    },
+    {
+      "id": "single-steps",
+      "asset": "steps",
+      "surface": "page",
+      "slice": "singles",
+      "kind": "card",
+      "file": "single-components.demo.tsx",
+      "line": 1127
+    },
+    {
+      "id": "single-stepper",
+      "asset": "stepper",
+      "surface": "page",
+      "slice": "singles",
+      "kind": "card",
+      "file": "single-components.demo.tsx",
+      "line": 1150
+    },
+    {
+      "id": "single-masonry",
+      "asset": "masonry",
+      "surface": "page",
+      "slice": "singles",
+      "kind": "card",
+      "file": "single-components.demo.tsx",
+      "line": 1167
+    },
+    {
+      "id": "single-chip",
+      "asset": "chip",
+      "surface": "page",
+      "slice": "singles",
+      "kind": "card",
+      "file": "single-components.demo.tsx",
+      "line": 1195
+    },
+    {
+      "id": "single-command-palette",
+      "asset": "command-palette",
+      "surface": "page",
+      "slice": "singles",
+      "kind": "card",
+      "file": "single-components.demo.tsx",
+      "line": 1210
+    },
+    {
+      "id": "single-context-menu",
+      "asset": "context-menu",
+      "surface": "page",
+      "slice": "singles",
+      "kind": "card",
+      "file": "single-components.demo.tsx",
+      "line": 1228
+    },
+    {
+      "id": "single-combobox",
+      "asset": "combobox",
+      "surface": "page",
+      "slice": "singles",
+      "kind": "card",
+      "file": "single-components.demo.tsx",
+      "line": 1247
+    },
+    {
+      "id": "single-input-otp",
+      "asset": "input-otp",
+      "surface": "page",
+      "slice": "singles",
+      "kind": "card",
+      "file": "single-components.demo.tsx",
+      "line": 1263
+    },
+    {
+      "id": "single-tree-view",
+      "asset": "tree-view",
+      "surface": "page",
+      "slice": "singles",
+      "kind": "card",
+      "file": "single-components.demo.tsx",
+      "line": 1277
+    },
+    {
+      "id": "single-markdown-view",
+      "asset": "markdown-view",
+      "surface": "page",
+      "slice": "singles",
+      "kind": "card",
+      "file": "single-components.demo.tsx",
+      "line": 1295
+    },
+    {
+      "id": "single-theme-panel",
+      "asset": "theme-panel",
+      "surface": "page",
+      "slice": "singles",
+      "kind": "card",
+      "file": "single-components.demo.tsx",
+      "line": 1309
+    },
+    {
+      "id": "single-user-menu",
+      "asset": "user-menu",
+      "surface": "page",
+      "slice": "singles",
+      "kind": "card",
+      "file": "single-components.demo.tsx",
+      "line": 1323
+    },
+    {
+      "id": "single-account-switcher",
+      "asset": "account-switcher",
+      "surface": "page",
+      "slice": "singles",
+      "kind": "card",
+      "file": "single-components.demo.tsx",
+      "line": 1337
+    },
+    {
+      "id": "single-connect-app-dialog",
+      "asset": "connect-app-dialog",
+      "surface": "page",
+      "slice": "singles",
+      "kind": "card",
+      "file": "single-components.demo.tsx",
+      "line": 1351
+    },
+    {
+      "id": "single-memory-index",
+      "asset": "memory-index",
+      "surface": "page",
+      "slice": "singles",
+      "kind": "card",
+      "file": "single-components.demo.tsx",
+      "line": 1365
+    },
+    {
+      "id": "single-data-table",
+      "asset": "data-table",
+      "surface": "page",
+      "slice": "singles",
+      "kind": "card",
+      "file": "single-components.demo.tsx",
+      "line": 1379
+    },
+    {
+      "id": "single-fx-agent-task-list",
+      "asset": "fx-agent-task-list",
+      "surface": "page",
+      "slice": "singles",
+      "kind": "card",
+      "file": "single-components.demo.tsx",
+      "line": 1409
+    },
+    {
+      "id": "single-tool-call-card",
+      "asset": "tool-call-card",
+      "surface": "page",
+      "slice": "singles",
+      "kind": "card",
+      "file": "single-components.demo.tsx",
+      "line": 1428
+    },
+    {
+      "id": "single-turn-rail",
+      "asset": "turn-rail",
+      "surface": "page",
+      "slice": "singles",
+      "kind": "card",
+      "file": "single-components.demo.tsx",
+      "line": 1447
+    },
+    {
+      "id": "single-turn-trigger",
+      "asset": "turn-trigger",
+      "surface": "page",
+      "slice": "singles",
+      "kind": "card",
+      "file": "single-components.demo.tsx",
+      "line": 1470
+    },
+    {
+      "id": "single-thread-notice",
+      "asset": "thread-notice",
+      "surface": "page",
+      "slice": "singles",
+      "kind": "card",
+      "file": "single-components.demo.tsx",
+      "line": 1500
+    },
+    {
+      "id": "single-queue-dock",
+      "asset": "queue-dock",
+      "surface": "page",
+      "slice": "singles",
+      "kind": "card",
+      "file": "single-components.demo.tsx",
+      "line": 1519
+    },
+    {
+      "id": "single-todo-strip",
+      "asset": "todo-strip",
+      "surface": "page",
+      "slice": "singles",
+      "kind": "card",
+      "file": "single-components.demo.tsx",
+      "line": 1541
+    },
+    {
+      "id": "single-approval-panel",
+      "asset": "approval-panel",
+      "surface": "page",
+      "slice": "singles",
+      "kind": "card",
+      "file": "single-components.demo.tsx",
+      "line": 1564
+    },
+    {
+      "id": "single-question-panel",
+      "asset": "question-panel",
+      "surface": "page",
+      "slice": "singles",
+      "kind": "card",
+      "file": "single-components.demo.tsx",
+      "line": 1584
+    },
+    {
+      "id": "single-branched-menu",
+      "asset": "branched-menu",
+      "surface": "page",
+      "slice": "singles",
+      "kind": "card",
+      "file": "single-components.demo.tsx",
+      "line": 1613
+    },
+    {
+      "id": "single-file-upload",
+      "asset": "file-upload",
+      "surface": "page",
+      "slice": "singles",
+      "kind": "card",
+      "file": "single-components.demo.tsx",
+      "line": 1627
+    },
+    {
+      "id": "single-social-button",
+      "asset": "social-button",
+      "surface": "page",
+      "slice": "singles",
+      "kind": "card",
+      "file": "single-components.demo.tsx",
+      "line": 1644
+    },
+    {
+      "id": "single-carousel",
+      "asset": "carousel",
+      "surface": "page",
+      "slice": "singles",
+      "kind": "card",
+      "file": "single-components.demo.tsx",
+      "line": 1666
+    },
+    {
+      "id": "single-fx-agent-thinking",
+      "asset": "fx-agent-thinking",
+      "surface": "page",
+      "slice": "singles",
+      "kind": "card",
+      "file": "single-components.demo.tsx",
+      "line": 1697
+    },
+    {
+      "id": "single-alert",
+      "asset": "alert",
+      "surface": "page",
+      "slice": "singles",
+      "kind": "card",
+      "file": "single-components.demo.tsx",
+      "line": 1711
+    },
+    {
+      "id": "single-input-group",
+      "asset": "input-group",
+      "surface": "page",
+      "slice": "singles",
+      "kind": "card",
+      "file": "single-components.demo.tsx",
+      "line": 1729
+    },
+    {
+      "id": "single-pagination",
+      "asset": "pagination",
+      "surface": "page",
+      "slice": "singles",
+      "kind": "card",
+      "file": "single-components.demo.tsx",
+      "line": 1749
+    },
+    {
+      "id": "single-popover",
+      "asset": "popover",
+      "surface": "page",
+      "slice": "singles",
+      "kind": "card",
+      "file": "single-components.demo.tsx",
+      "line": 1767
+    },
+    {
+      "id": "single-progress",
+      "asset": "progress",
+      "surface": "page",
+      "slice": "singles",
+      "kind": "card",
+      "file": "single-components.demo.tsx",
+      "line": 1784
+    },
+    {
+      "id": "single-radio-group",
+      "asset": "radio-group",
+      "surface": "page",
+      "slice": "singles",
+      "kind": "card",
+      "file": "single-components.demo.tsx",
+      "line": 1798
+    },
+    {
+      "id": "single-message",
+      "asset": "message",
+      "surface": "page",
+      "slice": "singles",
+      "kind": "card",
+      "file": "single-components.demo.tsx",
+      "line": 1818
+    },
+    {
+      "id": "single-bubble",
+      "asset": "bubble",
+      "surface": "page",
+      "slice": "singles",
+      "kind": "card",
+      "file": "single-components.demo.tsx",
+      "line": 1853
+    },
+    {
+      "id": "single-code-block",
+      "asset": "code-block",
+      "surface": "page",
+      "slice": "singles",
+      "kind": "card",
+      "file": "single-components.demo.tsx",
+      "line": 1877
+    },
+    {
+      "id": "single-attachment",
+      "asset": "attachment",
+      "surface": "page",
+      "slice": "singles",
+      "kind": "card",
+      "file": "single-components.demo.tsx",
+      "line": 1905
+    },
+    {
+      "id": "single-marker",
+      "asset": "marker",
+      "surface": "page",
+      "slice": "singles",
+      "kind": "card",
+      "file": "single-components.demo.tsx",
+      "line": 1938
+    },
+    {
+      "id": "single-message-scroller",
+      "asset": "message-scroller",
+      "surface": "page",
+      "slice": "singles",
+      "kind": "card",
+      "file": "single-components.demo.tsx",
+      "line": 1959
+    },
+    {
+      "id": "single-fx-dither",
+      "asset": "fx-dither",
+      "surface": "page",
+      "slice": "singles",
+      "kind": "card",
+      "file": "single-components.demo.tsx",
+      "line": 1971
+    },
+    {
+      "id": "single-fx-star-border",
+      "asset": "fx-star-border",
+      "surface": "page",
+      "slice": "singles",
+      "kind": "card",
+      "file": "single-components.demo.tsx",
+      "line": 2000
+    },
+    {
+      "id": "single-fx-spotlight-card",
+      "asset": "fx-spotlight-card",
+      "surface": "page",
+      "slice": "singles",
+      "kind": "card",
+      "file": "single-components.demo.tsx",
+      "line": 2018
+    },
+    {
+      "id": "single-fx-count-up",
+      "asset": "fx-count-up",
+      "surface": "page",
+      "slice": "singles",
+      "kind": "card",
+      "file": "single-components.demo.tsx",
+      "line": 2042
+    },
+    {
+      "id": "single-fx-trend-sparkline",
+      "asset": "fx-trend-sparkline",
+      "surface": "page",
+      "slice": "singles",
+      "kind": "card",
+      "file": "single-components.demo.tsx",
+      "line": 2056
+    },
+    {
+      "id": "single-button",
+      "asset": "button",
+      "surface": "page",
+      "slice": "singles",
+      "kind": "card",
+      "file": "single-components.demo.tsx",
+      "line": 2075
+    },
+    {
+      "id": "single-button-group",
+      "asset": "button-group",
+      "surface": "page",
+      "slice": "singles",
+      "kind": "card",
+      "file": "single-components.demo.tsx",
+      "line": 2106
+    },
+    {
+      "id": "single-field",
+      "asset": "field",
+      "surface": "page",
+      "slice": "singles",
+      "kind": "card",
+      "file": "single-components.demo.tsx",
+      "line": 2132
+    },
+    {
+      "id": "single-select",
+      "asset": "select",
+      "surface": "page",
+      "slice": "singles",
+      "kind": "card",
+      "file": "single-components.demo.tsx",
+      "line": 2160
+    },
+    {
+      "id": "single-switch",
+      "asset": "switch",
+      "surface": "page",
+      "slice": "singles",
+      "kind": "card",
+      "file": "single-components.demo.tsx",
+      "line": 2189
+    },
+    {
+      "id": "single-slider",
+      "asset": "slider",
+      "surface": "page",
+      "slice": "singles",
+      "kind": "card",
+      "file": "single-components.demo.tsx",
+      "line": 2203
+    },
+    {
+      "id": "single-checkbox",
+      "asset": "checkbox",
+      "surface": "page",
+      "slice": "singles",
+      "kind": "card",
+      "file": "single-components.demo.tsx",
+      "line": 2217
+    },
+    {
+      "id": "single-input",
+      "asset": "input",
+      "surface": "page",
+      "slice": "singles",
+      "kind": "card",
+      "file": "single-components.demo.tsx",
+      "line": 2231
+    },
+    {
+      "id": "single-textarea",
+      "asset": "textarea",
+      "surface": "page",
+      "slice": "singles",
+      "kind": "card",
+      "file": "single-components.demo.tsx",
+      "line": 2258
+    },
+    {
+      "id": "single-label",
+      "asset": "label",
+      "surface": "page",
+      "slice": "singles",
+      "kind": "card",
+      "file": "single-components.demo.tsx",
+      "line": 2279
+    },
+    {
+      "id": "single-badge",
+      "asset": "badge",
+      "surface": "page",
+      "slice": "singles",
+      "kind": "card",
+      "file": "single-components.demo.tsx",
+      "line": 2313
+    },
+    {
+      "id": "single-item",
+      "asset": "item",
+      "surface": "page",
+      "slice": "singles",
+      "kind": "card",
+      "file": "single-components.demo.tsx",
+      "line": 2345
+    },
+    {
+      "id": "single-empty",
+      "asset": "empty",
+      "surface": "page",
+      "slice": "singles",
+      "kind": "card",
+      "file": "single-components.demo.tsx",
+      "line": 2378
+    },
+    {
+      "id": "single-card",
+      "asset": "card",
+      "surface": "page",
+      "slice": "singles",
+      "kind": "card",
+      "file": "single-components.demo.tsx",
+      "line": 2407
+    },
+    {
+      "id": "single-avatar",
+      "asset": "avatar",
+      "surface": "page",
+      "slice": "singles",
+      "kind": "card",
+      "file": "single-components.demo.tsx",
+      "line": 2436
+    },
+    {
+      "id": "single-kbd",
+      "asset": "kbd",
+      "surface": "page",
+      "slice": "singles",
+      "kind": "card",
+      "file": "single-components.demo.tsx",
+      "line": 2471
+    },
+    {
+      "id": "single-spinner",
+      "asset": "spinner",
+      "surface": "page",
+      "slice": "singles",
+      "kind": "card",
+      "file": "single-components.demo.tsx",
+      "line": 2502
+    },
+    {
+      "id": "single-skeleton",
+      "asset": "skeleton",
+      "surface": "page",
+      "slice": "singles",
+      "kind": "card",
+      "file": "single-components.demo.tsx",
+      "line": 2527
+    },
+    {
+      "id": "single-separator",
+      "asset": "separator",
+      "surface": "page",
+      "slice": "singles",
+      "kind": "card",
+      "file": "single-components.demo.tsx",
+      "line": 2549
+    },
+    {
+      "id": "single-tabs",
+      "asset": "tabs",
+      "surface": "page",
+      "slice": "singles",
+      "kind": "card",
+      "file": "single-components.demo.tsx",
+      "line": 2579
+    },
+    {
+      "id": "single-dropdown-menu",
+      "asset": "dropdown-menu",
+      "surface": "page",
+      "slice": "singles",
+      "kind": "card",
+      "file": "single-components.demo.tsx",
+      "line": 2623
+    },
+    {
+      "id": "single-tooltip",
+      "asset": "tooltip",
+      "surface": "page",
+      "slice": "singles",
+      "kind": "card",
+      "file": "single-components.demo.tsx",
+      "line": 2663
+    },
+    {
+      "id": "single-collapsible",
+      "asset": "collapsible",
+      "surface": "page",
+      "slice": "singles",
+      "kind": "card",
+      "file": "single-components.demo.tsx",
+      "line": 2696
+    },
+    {
+      "id": "single-sheet",
+      "asset": "sheet",
+      "surface": "page",
+      "slice": "singles",
+      "kind": "card",
+      "file": "single-components.demo.tsx",
+      "line": 2708
+    },
+    {
+      "id": "single-resizable",
+      "asset": "resizable",
+      "surface": "page",
+      "slice": "singles",
+      "kind": "card",
+      "file": "single-components.demo.tsx",
+      "line": 2737
+    },
+    {
+      "id": "single-scroll-area",
+      "asset": "scroll-area",
+      "surface": "page",
+      "slice": "singles",
+      "kind": "card",
+      "file": "single-components.demo.tsx",
+      "line": 2766
+    },
+    {
+      "id": "single-sidebar",
+      "asset": "sidebar",
+      "surface": "page",
+      "slice": "singles",
+      "kind": "card",
+      "file": "single-components.demo.tsx",
+      "line": 2789
+    },
+    {
+      "id": "tokens-typography",
+      "asset": "theme-studio",
+      "surface": "page",
+      "slice": "tokens",
+      "kind": "booth",
+      "file": "tokens.demo.tsx",
+      "line": 6
+    },
+    {
+      "id": "block-quota-card",
+      "asset": "block-quota-card",
+      "surface": "batch",
+      "slice": "q1",
+      "kind": "booth",
+      "file": "batch-q1.demo.tsx",
+      "line": 173
+    },
+    {
+      "id": "block-quota-table",
+      "asset": "block-quota-table",
+      "surface": "batch",
+      "slice": "q1",
+      "kind": "booth",
+      "file": "batch-q1.demo.tsx",
+      "line": 197
+    },
+    {
+      "id": "block-quota-history-chart",
+      "asset": "block-quota-history-chart",
+      "surface": "batch",
+      "slice": "q1",
+      "kind": "booth",
+      "file": "batch-q1.demo.tsx",
+      "line": 218
+    },
+    {
+      "id": "block-reset-credit-list",
+      "asset": "block-reset-credit-list",
+      "surface": "batch",
+      "slice": "q1",
+      "kind": "booth",
+      "file": "batch-q1.demo.tsx",
+      "line": 240
+    },
+    {
+      "id": "block-quota-window-bars",
+      "asset": "block-quota-window-bars",
+      "surface": "batch",
+      "slice": "q1",
+      "kind": "booth",
+      "file": "batch-q1.demo.tsx",
+      "line": 260
+    },
+    {
+      "id": "block-plan-value-card",
+      "asset": "block-plan-value-card",
+      "surface": "batch",
+      "slice": "q2",
+      "kind": "booth",
+      "file": "batch-q2.demo.tsx",
+      "line": 229
+    },
+    {
+      "id": "block-balance-card",
+      "asset": "block-balance-card",
+      "surface": "batch",
+      "slice": "q2",
+      "kind": "booth",
+      "file": "batch-q2.demo.tsx",
+      "line": 255
+    },
+    {
+      "id": "block-spend-cap-row",
+      "asset": "block-spend-cap-row",
+      "surface": "batch",
+      "slice": "q2",
+      "kind": "booth",
+      "file": "batch-q2.demo.tsx",
+      "line": 277
+    },
+    {
+      "id": "block-budget-meter",
+      "asset": "block-budget-meter",
+      "surface": "batch",
+      "slice": "q2",
+      "kind": "booth",
+      "file": "batch-q2.demo.tsx",
+      "line": 299
+    },
+    {
+      "id": "block-quota-alert-banner",
+      "asset": "block-quota-alert-banner",
+      "surface": "batch",
+      "slice": "q2",
+      "kind": "booth",
+      "file": "batch-q2.demo.tsx",
+      "line": 321
+    },
+    {
+      "id": "block-token-usage-chart",
+      "asset": "block-token-usage-chart",
+      "surface": "batch",
+      "slice": "u1",
+      "kind": "booth",
+      "file": "batch-u1.demo.tsx",
+      "line": 223
+    },
+    {
+      "id": "block-usage-heatmap",
+      "asset": "block-usage-heatmap",
+      "surface": "batch",
+      "slice": "u1",
+      "kind": "booth",
+      "file": "batch-u1.demo.tsx",
+      "line": 242
+    },
+    {
+      "id": "block-hour-heatmap",
+      "asset": "block-hour-heatmap",
+      "surface": "batch",
+      "slice": "u1",
+      "kind": "booth",
+      "file": "batch-u1.demo.tsx",
+      "line": 261
+    },
+    {
+      "id": "block-agent-breakdown-donut",
+      "asset": "block-agent-breakdown-donut",
+      "surface": "batch",
+      "slice": "u1",
+      "kind": "booth",
+      "file": "batch-u1.demo.tsx",
+      "line": 286
+    },
+    {
+      "id": "block-model-usage-list",
+      "asset": "block-model-usage-list",
+      "surface": "batch",
+      "slice": "u1",
+      "kind": "booth",
+      "file": "batch-u1.demo.tsx",
+      "line": 304
+    },
+    {
+      "id": "block-usage-filter-bar",
+      "asset": "block-usage-filter-bar",
+      "surface": "batch",
+      "slice": "u2",
+      "kind": "booth",
+      "file": "batch-u2.demo.tsx",
+      "line": 241
+    },
+    {
+      "id": "block-cost-summary-card",
+      "asset": "block-cost-summary-card",
+      "surface": "batch",
+      "slice": "u2",
+      "kind": "booth",
+      "file": "batch-u2.demo.tsx",
+      "line": 273
+    },
+    {
+      "id": "block-cache-hit-stat",
+      "asset": "block-cache-hit-stat",
+      "surface": "batch",
+      "slice": "u2",
+      "kind": "booth",
+      "file": "batch-u2.demo.tsx",
+      "line": 300
+    },
+    {
+      "id": "block-usage-trend-card",
+      "asset": "block-usage-trend-card",
+      "surface": "batch",
+      "slice": "u2",
+      "kind": "booth",
+      "file": "batch-u2.demo.tsx",
+      "line": 323
+    },
+    {
+      "id": "block-coverage-notice",
+      "asset": "block-coverage-notice",
+      "surface": "batch",
+      "slice": "u2",
+      "kind": "booth",
+      "file": "batch-u2.demo.tsx",
+      "line": 348
+    },
+    {
+      "id": "block-session-list",
+      "asset": "block-session-list",
+      "surface": "batch",
+      "slice": "s1",
+      "kind": "booth",
+      "file": "batch-s1.demo.tsx",
+      "line": 323
+    },
+    {
+      "id": "block-session-row",
+      "asset": "block-session-row",
+      "surface": "batch",
+      "slice": "s1",
+      "kind": "booth",
+      "file": "batch-s1.demo.tsx",
+      "line": 345
+    },
+    {
+      "id": "block-session-list-controls",
+      "asset": "block-session-list-controls",
+      "surface": "batch",
+      "slice": "s1",
+      "kind": "booth",
+      "file": "batch-s1.demo.tsx",
+      "line": 361
+    },
+    {
+      "id": "block-session-status-badge",
+      "asset": "block-session-status-badge",
+      "surface": "batch",
+      "slice": "s1",
+      "kind": "booth",
+      "file": "batch-s1.demo.tsx",
+      "line": 381
+    },
+    {
+      "id": "block-today-summary-card",
+      "asset": "block-today-summary-card",
+      "surface": "batch",
+      "slice": "s1",
+      "kind": "booth",
+      "file": "batch-s1.demo.tsx",
+      "line": 398
+    },
+    {
+      "id": "block-session-detail-header",
+      "asset": "block-session-detail-header",
+      "surface": "batch",
+      "slice": "s2",
+      "kind": "booth",
+      "file": "batch-s2.demo.tsx",
+      "line": 183
+    },
+    {
+      "id": "block-session-stat-grid",
+      "asset": "block-session-stat-grid",
+      "surface": "batch",
+      "slice": "s2",
+      "kind": "booth",
+      "file": "batch-s2.demo.tsx",
+      "line": 202
+    },
+    {
+      "id": "block-turn-bars-chart",
+      "asset": "block-turn-bars-chart",
+      "surface": "batch",
+      "slice": "s2",
+      "kind": "booth",
+      "file": "batch-s2.demo.tsx",
+      "line": 222
+    },
+    {
+      "id": "block-context-window-chart",
+      "asset": "block-context-window-chart",
+      "surface": "batch",
+      "slice": "s2",
+      "kind": "booth",
+      "file": "batch-s2.demo.tsx",
+      "line": 242
+    },
+    {
+      "id": "block-turn-calls-table",
+      "asset": "block-turn-calls-table",
+      "surface": "batch",
+      "slice": "s2",
+      "kind": "booth",
+      "file": "batch-s2.demo.tsx",
+      "line": 258
+    },
+    {
+      "id": "block-session-transcript",
+      "asset": "block-session-transcript",
+      "surface": "batch",
+      "slice": "s2",
+      "kind": "booth",
+      "file": "batch-s2.demo.tsx",
+      "line": 279
+    },
+    {
+      "id": "block-subagent-timeline",
+      "asset": "block-subagent-timeline",
+      "surface": "batch",
+      "slice": "a1",
+      "kind": "booth",
+      "file": "batch-a1.demo.tsx",
+      "line": 397
+    },
+    {
+      "id": "block-worker-share-card",
+      "asset": "block-worker-share-card",
+      "surface": "batch",
+      "slice": "a1",
+      "kind": "booth",
+      "file": "batch-a1.demo.tsx",
+      "line": 417
+    },
+    {
+      "id": "block-agent-activity-feed",
+      "asset": "block-agent-activity-feed",
+      "surface": "batch",
+      "slice": "a1",
+      "kind": "booth",
+      "file": "batch-a1.demo.tsx",
+      "line": 440
+    },
+    {
+      "id": "block-agent-speed-rank",
+      "asset": "block-agent-speed-rank",
+      "surface": "batch",
+      "slice": "a1",
+      "kind": "booth",
+      "file": "batch-a1.demo.tsx",
+      "line": 460
+    },
+    {
+      "id": "block-agent-status-strip",
+      "asset": "block-agent-status-strip",
+      "surface": "batch",
+      "slice": "a1",
+      "kind": "booth",
+      "file": "batch-a1.demo.tsx",
+      "line": 479
+    },
+    {
+      "id": "block-agent-switch-row",
+      "asset": "block-agent-switch-row",
+      "surface": "batch",
+      "slice": "a2",
+      "kind": "booth",
+      "file": "batch-a2.demo.tsx",
+      "line": 297
+    },
+    {
+      "id": "block-model-picker-row",
+      "asset": "block-model-picker-row",
+      "surface": "batch",
+      "slice": "a2",
+      "kind": "booth",
+      "file": "batch-a2.demo.tsx",
+      "line": 318
+    },
+    {
+      "id": "block-account-card",
+      "asset": "block-account-card",
+      "surface": "batch",
+      "slice": "a2",
+      "kind": "booth",
+      "file": "batch-a2.demo.tsx",
+      "line": 339
+    },
+    {
+      "id": "block-provider-allowance-row",
+      "asset": "block-provider-allowance-row",
+      "surface": "batch",
+      "slice": "a2",
+      "kind": "booth",
+      "file": "batch-a2.demo.tsx",
+      "line": 360
+    },
+    {
+      "id": "block-agent-permission-row",
+      "asset": "block-agent-permission-row",
+      "surface": "batch",
+      "slice": "a2",
+      "kind": "booth",
+      "file": "batch-a2.demo.tsx",
+      "line": 382
+    },
+    {
+      "id": "block-request-ledger-table",
+      "asset": "block-request-ledger-table",
+      "surface": "batch",
+      "slice": "r1",
+      "kind": "booth",
+      "file": "batch-r1.demo.tsx",
+      "line": 308
+    },
+    {
+      "id": "block-request-row",
+      "asset": "block-request-row",
+      "surface": "batch",
+      "slice": "r1",
+      "kind": "booth",
+      "file": "batch-r1.demo.tsx",
+      "line": 332
+    },
+    {
+      "id": "block-request-status-chip",
+      "asset": "block-request-status-chip",
+      "surface": "batch",
+      "slice": "r1",
+      "kind": "booth",
+      "file": "batch-r1.demo.tsx",
+      "line": 351
+    },
+    {
+      "id": "block-request-detail-card",
+      "asset": "block-request-detail-card",
+      "surface": "batch",
+      "slice": "r1",
+      "kind": "booth",
+      "file": "batch-r1.demo.tsx",
+      "line": 369
+    },
+    {
+      "id": "block-request-filter-bar",
+      "asset": "block-request-filter-bar",
+      "surface": "batch",
+      "slice": "r1",
+      "kind": "booth",
+      "file": "batch-r1.demo.tsx",
+      "line": 405
+    },
+    {
+      "id": "block-request-latency-chart",
+      "asset": "block-request-latency-chart",
+      "surface": "batch",
+      "slice": "r2",
+      "kind": "booth",
+      "file": "batch-r2.demo.tsx",
+      "line": 185
+    },
+    {
+      "id": "block-request-token-breakdown",
+      "asset": "block-request-token-breakdown",
+      "surface": "batch",
+      "slice": "r2",
+      "kind": "booth",
+      "file": "batch-r2.demo.tsx",
+      "line": 215
+    },
+    {
+      "id": "block-error-rate-card",
+      "asset": "block-error-rate-card",
+      "surface": "batch",
+      "slice": "r2",
+      "kind": "booth",
+      "file": "batch-r2.demo.tsx",
+      "line": 242
+    },
+    {
+      "id": "block-mcp-tool-usage",
+      "asset": "block-mcp-tool-usage",
+      "surface": "batch",
+      "slice": "r2",
+      "kind": "booth",
+      "file": "batch-r2.demo.tsx",
+      "line": 281
+    },
+    {
+      "id": "block-purpose-breakdown",
+      "asset": "block-purpose-breakdown",
+      "surface": "batch",
+      "slice": "r2",
+      "kind": "booth",
+      "file": "batch-r2.demo.tsx",
+      "line": 315
+    },
+    {
+      "id": "block-agent-session-history",
+      "asset": "block-agent-session-history",
+      "surface": "batch",
+      "slice": "session-mgmt",
+      "kind": "booth",
+      "file": "batch-session-agent.demo.tsx",
+      "line": 275
+    },
+    {
+      "id": "block-session-search",
+      "asset": "block-session-search",
+      "surface": "batch",
+      "slice": "session-mgmt",
+      "kind": "booth",
+      "file": "batch-session-agent.demo.tsx",
+      "line": 300
+    },
+    {
+      "id": "block-session-family-tree",
+      "asset": "block-session-family-tree",
+      "surface": "batch",
+      "slice": "session-mgmt",
+      "kind": "booth",
+      "file": "batch-session-tree.demo.tsx",
+      "line": 103
+    },
+    {
+      "id": "block-session-trash",
+      "asset": "block-session-trash",
+      "surface": "batch",
+      "slice": "session-mgmt",
+      "kind": "booth",
+      "file": "batch-session-tree.demo.tsx",
+      "line": 122
+    },
+    {
+      "id": "single-fx-delta-badge",
+      "asset": "fx-delta-badge",
+      "surface": "batch",
+      "slice": "m1",
+      "kind": "card",
+      "file": "batch-m1.demo.tsx",
+      "line": 196
+    },
+    {
+      "id": "single-fx-mini-bars",
+      "asset": "fx-mini-bars",
+      "surface": "batch",
+      "slice": "m1",
+      "kind": "card",
+      "file": "batch-m1.demo.tsx",
+      "line": 213
+    },
+    {
+      "id": "single-fx-progress-ring",
+      "asset": "fx-progress-ring",
+      "surface": "batch",
+      "slice": "m1",
+      "kind": "card",
+      "file": "batch-m1.demo.tsx",
+      "line": 234
+    },
+    {
+      "id": "single-fx-legend-list",
+      "asset": "fx-legend-list",
+      "surface": "batch",
+      "slice": "m1",
+      "kind": "card",
+      "file": "batch-m1.demo.tsx",
+      "line": 255
+    },
+    {
+      "id": "single-fx-stat-tile",
+      "asset": "fx-stat-tile",
+      "surface": "batch",
+      "slice": "m1",
+      "kind": "card",
+      "file": "batch-m1.demo.tsx",
+      "line": 274
+    },
+    {
+      "id": "single-metric-skeleton",
+      "asset": "metric-skeleton",
+      "surface": "batch",
+      "slice": "m2",
+      "kind": "card",
+      "file": "batch-m2.demo.tsx",
+      "line": 202
+    },
+    {
+      "id": "single-data-empty-state",
+      "asset": "data-empty-state",
+      "surface": "batch",
+      "slice": "m2",
+      "kind": "card",
+      "file": "batch-m2.demo.tsx",
+      "line": 217
+    },
+    {
+      "id": "single-inline-error",
+      "asset": "inline-error",
+      "surface": "batch",
+      "slice": "m2",
+      "kind": "card",
+      "file": "batch-m2.demo.tsx",
+      "line": 240
+    },
+    {
+      "id": "single-freshness-label",
+      "asset": "freshness-label",
+      "surface": "batch",
+      "slice": "m2",
+      "kind": "card",
+      "file": "batch-m2.demo.tsx",
+      "line": 261
+    },
+    {
+      "id": "single-section-heading",
+      "asset": "section-heading",
+      "surface": "batch",
+      "slice": "m2",
+      "kind": "card",
+      "file": "batch-m2.demo.tsx",
+      "line": 280
+    },
+    {
+      "id": "agent-mark",
+      "asset": "agent-mark",
+      "surface": "batch",
+      "slice": "brand",
+      "kind": "card",
+      "file": "batch-brand.demo.tsx",
+      "line": 152
+    },
+    {
+      "id": "agent-brand-avatar",
+      "asset": "agent-brand-avatar",
+      "surface": "batch",
+      "slice": "brand",
+      "kind": "card",
+      "file": "batch-brand.demo.tsx",
+      "line": 167
+    },
+    {
+      "id": "agent-logo-stack",
+      "asset": "agent-logo-stack",
+      "surface": "batch",
+      "slice": "brand",
+      "kind": "card",
+      "file": "batch-brand.demo.tsx",
+      "line": 182
+    },
+    {
+      "id": "agent-logo-grid",
+      "asset": "agent-logo-grid",
+      "surface": "batch",
+      "slice": "brand",
+      "kind": "card",
+      "file": "batch-brand.demo.tsx",
+      "line": 197
+    },
+    {
+      "id": "agent-brand-chip",
+      "asset": "agent-brand-chip",
+      "surface": "batch",
+      "slice": "brand",
+      "kind": "card",
+      "file": "batch-brand.demo.tsx",
+      "line": 212
+    },
+    {
+      "id": "agent-brand-row",
+      "asset": "agent-brand-row",
+      "surface": "batch",
+      "slice": "brand",
+      "kind": "card",
+      "file": "batch-brand.demo.tsx",
+      "line": 227
+    },
+    {
+      "id": "block-agent-brand-board",
+      "asset": "block-agent-brand-board",
+      "surface": "batch",
+      "slice": "brand",
+      "kind": "booth",
+      "file": "batch-brand.demo.tsx",
+      "line": 245
+    }
+  ],
+  "duplicates": [
+    {
+      "asset": "approval-panel",
+      "placements": [
+        "block-composer-takeovers",
+        "single-approval-panel"
+      ]
+    }
+  ],
+  "knownUnpreviewed": {
+    "agent-switcher": "被 Agent 配置行内联使用，没有独立展位",
+    "artifact-card": "产物卡片，等待组合展位",
+    "permission-editor": "权限编辑面板，尚无独立展位",
+    "block-research-office": "调研办公室整页，仅源码",
+    "block-research-profile": "研究者档案页，仅源码",
+    "block-research-run-log": "运行日志页，仅源码",
+    "block-skill-detail-dialog": "技能详情弹窗，仅源码"
+  }
+}

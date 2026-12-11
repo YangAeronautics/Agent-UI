@@ -1,0 +1,19 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "block-request-status-chip",
+  "title": "请求状态 Chip",
+  "description": "成功/失败/重试/取消/循环五态徽标，语义令牌取色，重试态带可降级的脉冲点。",
+  "dependencies": [],
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "registry/blocks/request/request-status-chip.tsx",
+      "content": "import * as React from \"react\"\n\nimport { cn } from \"@/registry/lib/utils\"\n\n/** 账本里一次请求的终态；loop 指触发循环保护被熔断的那类请求 */\nexport type RequestStatus =\n  | \"success\"\n  | \"failed\"\n  | \"retry\"\n  | \"cancelled\"\n  | \"loop\"\n\n/**\n * 三处（表格列、行、详情卡）共用同一套中文文案，避免各写一遍出现措辞漂移。\n * 这里不依赖任何数据源，纯查表。\n */\nexport const REQUEST_STATUS_LABELS: Record<RequestStatus, string> = {\n  success: \"成功\",\n  failed: \"失败\",\n  retry: \"重试\",\n  cancelled: \"取消\",\n  loop: \"循环\",\n}\n\nexport const REQUEST_STATUS_ORDER: RequestStatus[] = [\n  \"success\",\n  \"failed\",\n  \"retry\",\n  \"cancelled\",\n  \"loop\",\n]\n\n/** 软底是默认形态；密集表格用 outline，避免整列色块抢掉数字的注意力 */\nconst SOFT_TONE: Record<RequestStatus, string> = {\n  success: \"border-success/30 bg-success/12 text-success\",\n  failed: \"border-destructive/30 bg-destructive/12 text-destructive\",\n  retry: \"border-warning/35 bg-warning/12 text-warning\",\n  cancelled: \"border-border bg-muted text-muted-foreground\",\n  loop: \"border-info/30 bg-info/12 text-info\",\n}\n\nconst OUTLINE_TONE: Record<RequestStatus, string> = {\n  success: \"border-success/40 text-success\",\n  failed: \"border-destructive/40 text-destructive\",\n  retry: \"border-warning/45 text-warning\",\n  cancelled: \"border-border text-muted-foreground\",\n  loop: \"border-info/40 text-info\",\n}\n\nconst DOT_TONE: Record<RequestStatus, string> = {\n  success: \"bg-success\",\n  failed: \"bg-destructive\",\n  retry: \"bg-warning\",\n  cancelled: \"bg-muted-foreground/60\",\n  loop: \"bg-info\",\n}\n\nconst SIZE_CLASS = {\n  sm: \"h-5 gap-1 px-1.5 text-xs\",\n  default: \"h-6 gap-1.5 px-2 text-xs\",\n} as const\n\nexport interface RequestStatusChipProps\n  extends Omit<React.ComponentProps<\"span\">, \"children\"> {\n  status: RequestStatus\n  /** 覆盖默认文案，例如把 loop 写成「熔断」 */\n  label?: string\n  /** soft 软底（默认）| outline 描边，用于极密集的表格 */\n  variant?: \"soft\" | \"outline\"\n  /** 状态圆点，默认显示；失败态不需要靠颜色也能读 */\n  dot?: boolean\n  /** 附加计数，渲染为 ×2（重试次数、循环次数） */\n  count?: number\n  size?: \"sm\" | \"default\"\n}\n\n/**\n * 请求状态 chip：五态（成功/失败/重试/取消/循环），颜色全部走语义令牌。\n * 重试态带脉冲点，prefers-reduced-motion 下自动静止。\n */\nexport function RequestStatusChip({\n  status,\n  label,\n  variant = \"soft\",\n  dot = true,\n  count,\n  size = \"default\",\n  className,\n  ...props\n}: RequestStatusChipProps) {\n  const text = label ?? REQUEST_STATUS_LABELS[status]\n  const tone = variant === \"outline\" ? OUTLINE_TONE[status] : SOFT_TONE[status]\n  const pulsing = status === \"retry\"\n\n  return (\n    <span\n      {...props}\n      data-slot=\"block-request-status-chip\"\n      data-status={status}\n      data-variant={variant}\n      className={cn(\n        \"inline-flex w-fit shrink-0 items-center rounded-full border font-medium whitespace-nowrap\",\n        SIZE_CLASS[size],\n        tone,\n        className\n      )}\n    >\n      {dot ? (\n        <span\n          aria-hidden=\"true\"\n          className={cn(\n            \"size-1.5 shrink-0 rounded-full\",\n            DOT_TONE[status],\n            pulsing && \"animate-pulse motion-reduce:animate-none\"\n          )}\n        />\n      ) : null}\n      <span className=\"truncate\">{text}</span>\n      {count !== undefined && count > 0 ? (\n        <span className=\"shrink-0 tabular-nums opacity-80\">×{count}</span>\n      ) : null}\n    </span>\n  )\n}\n",
+      "type": "registry:block",
+      "target": "components/blocks/request/request-status-chip.tsx"
+    }
+  ],
+  "type": "registry:block"
+}

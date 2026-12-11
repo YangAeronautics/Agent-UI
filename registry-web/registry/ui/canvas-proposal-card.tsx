@@ -5,6 +5,8 @@ import {
   CheckIcon,
   GitBranchPlusIcon,
   LayersIcon,
+  LightbulbIcon,
+  Link2Icon,
   RefreshCwIcon,
   SparklesIcon,
   XIcon,
@@ -18,6 +20,8 @@ export type CanvasProposalKind =
   | "refine-question"
   | "spawn-question"
   | "synthesize-deliverable"
+  | "create-hypothesis"
+  | "attach-object"
 
 export type CanvasProposalState = "pending" | "accepted" | "dismissed"
 
@@ -40,14 +44,39 @@ export interface CanvasProposalCardProps
 function proposalMeta(kind: CanvasProposalKind): {
   label: string
   Icon: LucideIcon
+  accept: string
 } {
   switch (kind) {
     case "refine-question":
-      return { label: "版本演进建议", Icon: RefreshCwIcon }
+      return {
+        label: "版本演进建议",
+        Icon: RefreshCwIcon,
+        accept: "采纳并写入画布",
+      }
     case "spawn-question":
-      return { label: "派生下游问题", Icon: GitBranchPlusIcon }
+      return {
+        label: "派生下游问题",
+        Icon: GitBranchPlusIcon,
+        accept: "采纳并写入画布",
+      }
     case "synthesize-deliverable":
-      return { label: "合成产出 Object", Icon: LayersIcon }
+      return {
+        label: "合成产出 Object",
+        Icon: LayersIcon,
+        accept: "采纳并写入画布",
+      }
+    case "create-hypothesis":
+      return {
+        label: "新建猜想 Idea",
+        Icon: LightbulbIcon,
+        accept: "采纳为猜想",
+      }
+    case "attach-object":
+      return {
+        label: "挂载对象",
+        Icon: Link2Icon,
+        accept: "采纳并挂载",
+      }
     default: {
       const unreachable: never = kind
       return unreachable
@@ -59,6 +88,9 @@ function proposalMeta(kind: CanvasProposalKind): {
  * 半自动幽灵态变更建议卡（CanvasProposalCard）。
  * 画布保持“半自动化”策略：Agent 不会未经确认擅自篡改拓扑，而是提出虚线幽灵态变更建议，
  * 由研究者审阅后一键“采纳并写入画布”或忽略，所有写入支持撤销。
+ *
+ * `create-hypothesis` 用于 Agent 提议新猜想：采纳后猜想以草稿态上画布，
+ * 验证标准仍需研究者确认后才可派发实验。
  */
 function CanvasProposalCard({
   kind,
@@ -152,7 +184,7 @@ function CanvasProposalCard({
               onClick={onAccept}
             >
               <CheckIcon aria-hidden="true" />
-              采纳并写入画布
+              {meta.accept}
             </Button>
           ) : null}
         </div>

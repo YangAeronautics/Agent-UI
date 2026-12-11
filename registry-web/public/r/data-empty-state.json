@@ -1,0 +1,17 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "data-empty-state",
+  "title": "data-empty-state",
+  "dependencies": [],
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "registry/ui/data-empty-state.tsx",
+      "content": "import type * as React from \"react\"\n\nimport { cn } from \"@/registry/lib/utils\"\n\nexport interface DataEmptyStateProps\n  extends Omit<React.ComponentProps<\"div\">, \"children\" | \"title\"> {\n  /** 一句话结论，说明“没有数据”而不是“出错了” */\n  title: React.ReactNode\n  /** 原因与下一步；建议写明如何让数据出现 */\n  description?: React.ReactNode\n  /** 图标槽：尺寸由容器约束，图标本身不要再写 size */\n  icon?: React.ReactNode\n  /** 操作槽，通常是 1–2 个 Button */\n  actions?: React.ReactNode\n  /** 脚注，例如数据源或口径说明 */\n  hint?: React.ReactNode\n  /** dashed 用于表格内嵌，solid 用于独立卡片 */\n  variant?: \"dashed\" | \"solid\" | \"plain\"\n  size?: \"sm\" | \"md\"\n}\n\nconst VARIANT_CLASS: Record<\n  NonNullable<DataEmptyStateProps[\"variant\"]>,\n  string\n> = {\n  dashed: \"border border-dashed border-border\",\n  solid: \"border border-border bg-card\",\n  plain: \"border border-transparent\",\n}\n\nconst SIZE_CLASS: Record<NonNullable<DataEmptyStateProps[\"size\"]>, string> = {\n  sm: \"gap-3 px-4 py-6\",\n  md: \"gap-4 px-6 py-10 md:py-12\",\n}\n\n/**\n * 数据空态：统计与会话面板里“查询成功但没有结果”的统一表述。\n *\n * 与 `Empty` 的区别：这里只做数据域的一屏提示，保持单卡高度稳定，\n * 并强制把图标与操作用槽位传入，方便各块注入自己的业务动作。\n */\nexport function DataEmptyState({\n  title,\n  description,\n  icon,\n  actions,\n  hint,\n  variant = \"dashed\",\n  size = \"md\",\n  className,\n  ...props\n}: DataEmptyStateProps) {\n  return (\n    <div\n      {...props}\n      data-slot=\"data-empty-state\"\n      data-variant={variant}\n      data-size={size}\n      className={cn(\n        \"@container/empty flex w-full min-w-0 flex-col items-center justify-center rounded-xl text-center\",\n        VARIANT_CLASS[variant],\n        SIZE_CLASS[size],\n        className\n      )}\n    >\n      {icon ? (\n        <span\n          data-slot=\"data-empty-state-icon\"\n          aria-hidden=\"true\"\n          className=\"flex size-10 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground [&_svg]:size-5 [&_svg]:shrink-0\"\n        >\n          {icon}\n        </span>\n      ) : null}\n\n      <div className=\"flex min-w-0 flex-col items-center gap-1\">\n        <p\n          data-slot=\"data-empty-state-title\"\n          className=\"max-w-sm text-sm font-semibold text-foreground text-balance\"\n        >\n          {title}\n        </p>\n        {description ? (\n          <p className=\"line-clamp-2 max-w-sm text-xs leading-relaxed text-muted-foreground text-balance\">\n            {description}\n          </p>\n        ) : null}\n      </div>\n\n      {actions ? (\n        <div className=\"flex w-full flex-wrap items-center justify-center gap-2\">\n          {actions}\n        </div>\n      ) : null}\n\n      {hint ? (\n        <p className=\"line-clamp-1 max-w-sm text-xs text-muted-foreground/80\">\n          {hint}\n        </p>\n      ) : null}\n    </div>\n  )\n}\n",
+      "type": "registry:ui"
+    }
+  ],
+  "type": "registry:ui"
+}

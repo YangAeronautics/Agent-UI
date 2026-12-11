@@ -1,0 +1,163 @@
+{
+  "$comment": "画廊切片定义：一个 slice = 一个可在界面上单独浏览的组件分组。files 指向 app/_demos 下的 demo 模块（相对文件名），脚本按文件归属把展位/卡片分到 slice。新增 slice 时同时更新 app/batch/page.tsx 或 app/page.tsx 的渲染入口。",
+  "version": 1,
+  "helperFiles": ["investigation-panel.demo.tsx", "kpi-row.demo.tsx"],
+  "slices": [
+    {
+      "id": "compounds",
+      "surface": "page",
+      "label": "组合组件",
+      "hint": "全宽多视口展位：对话舱、工作台、接管卡与整页模板",
+      "order": 10,
+      "files": ["agent-blocks.demo.tsx"],
+      "kind": "booths"
+    },
+    {
+      "id": "singles",
+      "surface": "page",
+      "label": "单一组件",
+      "hint": "一行四列卡片墙：智能体、动效原语、表单粘合剂、状态反馈与浮层",
+      "order": 20,
+      "files": ["single-components.demo.tsx"],
+      "kind": "cards"
+    },
+    {
+      "id": "tokens",
+      "surface": "page",
+      "label": "视觉令牌",
+      "hint": "L0 设计底座：字体梯度、中文混排与间距密度",
+      "order": 30,
+      "files": ["tokens.demo.tsx"],
+      "kind": "booths"
+    },
+    {
+      "id": "q1",
+      "surface": "batch",
+      "label": "配额卡组",
+      "hint": "单账户卡 / 密集表 / 历史折线 / 重置额度 / 窗口条",
+      "order": 100,
+      "files": ["batch-q1.demo.tsx"],
+      "kind": "booths"
+    },
+    {
+      "id": "q2",
+      "surface": "batch",
+      "label": "计划与预算",
+      "hint": "档位价值 / 余额 / 花费上限 / 供应商预算 / 告警横幅",
+      "order": 110,
+      "files": ["batch-q2.demo.tsx"],
+      "kind": "booths"
+    },
+    {
+      "id": "u1",
+      "surface": "batch",
+      "label": "用量图表",
+      "hint": "token 堆叠 / 日历热图 / 小时热图 / 占比环 / 模型排行",
+      "order": 120,
+      "files": ["batch-u1.demo.tsx"],
+      "kind": "booths"
+    },
+    {
+      "id": "u2",
+      "surface": "batch",
+      "label": "用量总览",
+      "hint": "筛选条 / 成本卡 / 缓存命中 / 趋势卡 / 覆盖说明",
+      "order": 130,
+      "files": ["batch-u2.demo.tsx"],
+      "kind": "booths"
+    },
+    {
+      "id": "s1",
+      "surface": "batch",
+      "label": "会话列表",
+      "hint": "分组列表 / 单行 / 控件 / 状态徽标 / 今日汇总",
+      "order": 140,
+      "files": ["batch-s1.demo.tsx"],
+      "kind": "booths"
+    },
+    {
+      "id": "s2",
+      "surface": "batch",
+      "label": "会话详情",
+      "hint": "头部 / 指标格 / 轮次柱 / 上下文折线 / 调用表 / 历史正文",
+      "order": 150,
+      "files": ["batch-s2.demo.tsx"],
+      "kind": "booths"
+    },
+    {
+      "id": "a1",
+      "surface": "batch",
+      "label": "子 Agent 与活动",
+      "hint": "时间线 / 份额卡 / 事件流 / 速度排行 / 状态灯",
+      "order": 160,
+      "files": ["batch-a1.demo.tsx"],
+      "kind": "booths"
+    },
+    {
+      "id": "a2",
+      "surface": "batch",
+      "label": "Agent 配置",
+      "hint": "切换行 / 模型选择 / 账户卡 / 供应商额度 / 权限档位",
+      "order": 170,
+      "files": ["batch-a2.demo.tsx"],
+      "kind": "booths"
+    },
+    {
+      "id": "r1",
+      "surface": "batch",
+      "label": "请求账本",
+      "hint": "账本表 / 单行 / 状态 chip / 详情卡 / 筛选条",
+      "order": 180,
+      "files": ["batch-r1.demo.tsx"],
+      "kind": "booths"
+    },
+    {
+      "id": "r2",
+      "surface": "batch",
+      "label": "请求分析",
+      "hint": "延迟分布 / token 拆分 / 错误率 / MCP 排行 / 用途占比",
+      "order": 190,
+      "files": ["batch-r2.demo.tsx"],
+      "kind": "booths"
+    },
+    {
+      "id": "session-mgmt",
+      "surface": "batch",
+      "label": "会话历史管理",
+      "hint": "按 Agent 的历史页 / 全文检索 / 会话家族树 / 回收站",
+      "order": 200,
+      "files": [
+        "batch-session-agent.demo.tsx",
+        "batch-session-tree.demo.tsx"
+      ],
+      "kind": "booths"
+    },
+    {
+      "id": "m1",
+      "surface": "batch",
+      "label": "指标动效原语",
+      "hint": "fx-delta-badge / mini-bars / progress-ring / legend-list / stat-tile",
+      "order": 210,
+      "files": ["batch-m1.demo.tsx"],
+      "kind": "cards"
+    },
+    {
+      "id": "m2",
+      "surface": "batch",
+      "label": "状态与骨架原子",
+      "hint": "metric-skeleton / data-empty-state / inline-error / freshness-label / section-heading",
+      "order": 220,
+      "files": ["batch-m2.demo.tsx"],
+      "kind": "cards"
+    },
+    {
+      "id": "brand",
+      "surface": "batch",
+      "label": "Agent Logo 库",
+      "hint": "36 个客户端品牌 · 官方打包标记（署名与移除方式见 docs/brand-icons-notice.md），未知 id 回退几何 monogram · 标记 / 头像 / 叠层 / 网格 / chip / 行 / 看板",
+      "order": 230,
+      "files": ["batch-brand.demo.tsx"],
+      "kind": "mixed"
+    }
+  ]
+}

@@ -9,7 +9,10 @@
     "typecheck": "tsc --noEmit",
     "lint": "oxlint -A all --max-warnings 180",
     "registry:sync": "node scripts/sync-registry.mjs",
-    "registry:build": "node scripts/sync-registry.mjs && shadcn build"
+    "registry:build": "node scripts/sync-registry.mjs && shadcn build",
+    "gallery:write": "node scripts/gallery-index.mjs --write",
+    "gallery:check": "node scripts/gallery-index.mjs --check",
+    "gallery:test": "node --test scripts/gallery-index.test.mjs"
   },
   "dependencies": {
     "@internationalized/date": "^3.12.4",

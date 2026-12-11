@@ -1,0 +1,19 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "agent-brand-chip",
+  "title": "agent-brand-chip",
+  "dependencies": [],
+  "registryDependencies": [
+    "agent-brands",
+    "agent-mark",
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "registry/ui/agent-brand-chip.tsx",
+      "content": "import * as React from \"react\"\n\nimport {\n  getAgentBrand,\n  type AgentBrand,\n  type AgentBrandId,\n} from \"@/registry/lib/agent-brands\"\nimport { cn } from \"@/registry/lib/utils\"\nimport { AgentMark } from \"@/registry/ui/agent-mark\"\n\nexport type AgentBrandChipVariant = \"outline\" | \"soft\" | \"ghost\"\nexport type AgentBrandChipSize = \"xs\" | \"sm\" | \"md\"\n\nexport interface AgentBrandChipProps\n  extends Omit<React.ComponentProps<\"span\">, \"children\"> {\n  brand: AgentBrandId | AgentBrand | string\n  /** 当前模型，跟在名字后面用等宽字显示 */\n  model?: string\n  variant?: AgentBrandChipVariant\n  size?: AgentBrandChipSize\n  logoSrc?: string\n}\n\nconst VARIANT_CLASS: Record<AgentBrandChipVariant, string> = {\n  outline: \"border bg-transparent\",\n  soft: \"border border-transparent bg-secondary text-secondary-foreground\",\n  ghost: \"border border-transparent text-muted-foreground\",\n}\n\nconst SIZE_CLASS: Record<AgentBrandChipSize, string> = {\n  xs: \"h-5 gap-1 rounded-md px-1.5 text-xs\",\n  sm: \"h-6 gap-1.5 rounded-md px-2 text-xs\",\n  md: \"h-7 gap-1.5 rounded-lg px-2 text-sm\",\n}\n\nconst MARK_SIZE: Record<AgentBrandChipSize, \"xs\" | \"sm\" | \"md\"> = {\n  xs: \"xs\",\n  sm: \"xs\",\n  md: \"sm\",\n}\n\n/**\n * 紧凑客户端胶囊：标记 + 短名 (+ 模型)。\n * 标记本身是装饰，名字已经给出可读文本，读屏不会重复念一遍。\n */\nexport function AgentBrandChip({\n  brand,\n  model,\n  variant = \"outline\",\n  size = \"sm\",\n  logoSrc,\n  title,\n  className,\n  ...props\n}: AgentBrandChipProps) {\n  const resolved = getAgentBrand(brand)\n\n  return (\n    <span\n      {...props}\n      data-slot=\"agent-brand-chip\"\n      data-brand={resolved.id}\n      data-variant={variant}\n      title={title ?? `${resolved.name} · ${resolved.vendor}`}\n      className={cn(\n        \"inline-flex max-w-full min-w-0 items-center whitespace-nowrap\",\n        SIZE_CLASS[size],\n        VARIANT_CLASS[variant],\n        className\n      )}\n    >\n      <AgentMark brand={resolved} size={MARK_SIZE[size]} logoSrc={logoSrc} decorative />\n      <span className=\"min-w-0 truncate font-medium text-foreground\">{resolved.short}</span>\n      {model ? (\n        <span className=\"min-w-0 truncate font-mono text-xs text-muted-foreground\">\n          {model}\n        </span>\n      ) : null}\n    </span>\n  )\n}\n",
+      "type": "registry:ui"
+    }
+  ],
+  "type": "registry:ui"
+}

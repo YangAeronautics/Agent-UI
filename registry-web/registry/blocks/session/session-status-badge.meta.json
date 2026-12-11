@@ -1,0 +1,4 @@
+{
+  "title": "会话状态徽标",
+  "description": "running / waiting / idle / verifying 四态徽标，运行中可带脉冲点，颜色全部走语义令牌。"
+}

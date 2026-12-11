@@ -1,0 +1,17 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "section-heading",
+  "title": "section-heading",
+  "dependencies": [],
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "registry/ui/section-heading.tsx",
+      "content": "import type * as React from \"react\"\n\nimport { cn } from \"@/registry/lib/utils\"\n\nexport interface SectionHeadingProps\n  extends Omit<React.ComponentProps<\"div\">, \"children\" | \"title\"> {\n  title: React.ReactNode\n  /** 一行说明：口径、时间范围或数据来源 */\n  description?: React.ReactNode\n  /** 右侧操作槽：筛选器、时间范围、导出按钮 */\n  actions?: React.ReactNode\n  /** 计数徽标；null / undefined 不渲染，0 会正常显示 */\n  count?: number | null\n  /** 徽标的读屏前缀，默认「共」 */\n  countLabel?: string\n  /** 标题层级，跟随页面大纲；默认 3 */\n  level?: 2 | 3 | 4\n  /** 标题下是否画一条分隔线 */\n  divider?: boolean\n}\n\nconst HEADING_CLASS: Record<2 | 3 | 4, string> = {\n  2: \"text-base font-semibold\",\n  3: \"text-sm font-semibold\",\n  4: \"text-xs font-semibold uppercase tracking-wide\",\n}\n\n/**\n * 区块标题：统计页每一块数据的小标题，带说明、计数与操作槽。\n *\n * 计数走 `tabular-nums`，操作槽在窄容器里换到下一行而不被压缩，\n * 这样嵌在侧栏或分栏卡片里都不会把标题挤成省略号。\n */\nexport function SectionHeading({\n  title,\n  description,\n  actions,\n  count,\n  countLabel = \"共\",\n  level = 3,\n  divider = false,\n  className,\n  ...props\n}: SectionHeadingProps) {\n  const Heading = `h${level}` as \"h2\" | \"h3\" | \"h4\"\n  const formattedCount =\n    typeof count === \"number\" && Number.isFinite(count)\n      ? new Intl.NumberFormat(\"en-US\").format(count)\n      : null\n\n  return (\n    <div\n      {...props}\n      data-slot=\"section-heading\"\n      data-level={level}\n      className={cn(\n        \"@container/sh flex w-full min-w-0 flex-col\",\n        divider && \"border-b border-border pb-2\",\n        className\n      )}\n    >\n      <div className=\"flex min-w-0 flex-wrap items-start justify-between gap-x-3 gap-y-2 @md/sh:items-end\">\n        <div className=\"flex min-w-0 flex-col gap-0.5\">\n          <div className=\"flex min-w-0 items-center gap-2\">\n            <Heading\n              className={cn(\n                \"truncate tracking-tight text-foreground\",\n                HEADING_CLASS[level]\n              )}\n            >\n              {title}\n            </Heading>\n            {formattedCount !== null ? (\n              <span\n                data-slot=\"section-heading-count\"\n                className=\"inline-flex shrink-0 items-center rounded-full bg-muted px-1.5 py-0.5 text-xs font-medium text-muted-foreground tabular-nums\"\n              >\n                <span className=\"sr-only\">{countLabel} </span>\n                {formattedCount}\n              </span>\n            ) : null}\n          </div>\n          {description ? (\n            <p className=\"line-clamp-2 text-xs leading-relaxed text-muted-foreground\">\n              {description}\n            </p>\n          ) : null}\n        </div>\n\n        {actions ? (\n          <div className=\"flex shrink-0 flex-wrap items-center gap-1.5\">\n            {actions}\n          </div>\n        ) : null}\n      </div>\n    </div>\n  )\n}\n",
+      "type": "registry:ui"
+    }
+  ],
+  "type": "registry:ui"
+}

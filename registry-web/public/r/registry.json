@@ -286,6 +286,32 @@
       }
     },
     {
+      "name": "agent-brand-marks",
+      "type": "registry:lib",
+      "title": "agent-brand-marks",
+      "dependencies": [],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "registry/lib/agent-brand-marks.ts",
+          "type": "registry:lib"
+        }
+      ]
+    },
+    {
+      "name": "agent-brands",
+      "type": "registry:lib",
+      "title": "agent-brands",
+      "dependencies": [],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "registry/lib/agent-brands.ts",
+          "type": "registry:lib"
+        }
+      ]
+    },
+    {
       "name": "agent-hub-model",
       "type": "registry:lib",
       "title": "agent-hub-model",
@@ -307,6 +333,19 @@
       "files": [
         {
           "path": "registry/lib/domain-knowledge-tradeoffs.ts",
+          "type": "registry:lib"
+        }
+      ]
+    },
+    {
+      "name": "kpi-format",
+      "type": "registry:lib",
+      "title": "kpi-format",
+      "dependencies": [],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "registry/lib/kpi-format.ts",
           "type": "registry:lib"
         }
       ]
@@ -571,6 +610,112 @@
       "files": [
         {
           "path": "registry/ui/agent-avatar.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "agent-brand-avatar",
+      "type": "registry:ui",
+      "title": "agent-brand-avatar",
+      "dependencies": [],
+      "registryDependencies": [
+        "agent-brands",
+        "agent-mark",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/agent-brand-avatar.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "agent-brand-chip",
+      "type": "registry:ui",
+      "title": "agent-brand-chip",
+      "dependencies": [],
+      "registryDependencies": [
+        "agent-brands",
+        "agent-mark",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/agent-brand-chip.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "agent-brand-row",
+      "type": "registry:ui",
+      "title": "agent-brand-row",
+      "dependencies": [],
+      "registryDependencies": [
+        "agent-brand-avatar",
+        "agent-brands",
+        "agent-mark",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/agent-brand-row.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "agent-logo-grid",
+      "type": "registry:ui",
+      "title": "agent-logo-grid",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "agent-brands",
+        "agent-mark",
+        "empty",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/agent-logo-grid.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "agent-logo-stack",
+      "type": "registry:ui",
+      "title": "agent-logo-stack",
+      "dependencies": [],
+      "registryDependencies": [
+        "agent-brands",
+        "agent-mark",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/agent-logo-stack.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "agent-mark",
+      "type": "registry:ui",
+      "title": "agent-mark",
+      "dependencies": [],
+      "registryDependencies": [
+        "agent-brand-marks",
+        "agent-brands",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/agent-mark.tsx",
           "type": "registry:ui"
         }
       ]
@@ -1149,6 +1294,21 @@
       ]
     },
     {
+      "name": "data-empty-state",
+      "type": "registry:ui",
+      "title": "data-empty-state",
+      "dependencies": [],
+      "registryDependencies": [
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/data-empty-state.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "data-table",
       "type": "registry:ui",
       "title": "data-table",
@@ -1270,6 +1430,21 @@
       ]
     },
     {
+      "name": "freshness-label",
+      "type": "registry:ui",
+      "title": "freshness-label",
+      "dependencies": [],
+      "registryDependencies": [
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/freshness-label.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "graph-canvas",
       "type": "registry:ui",
       "title": "graph-canvas",
@@ -1299,6 +1474,24 @@
       "files": [
         {
           "path": "registry/ui/icon-button.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "inline-error",
+      "type": "registry:ui",
+      "title": "inline-error",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "button",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/inline-error.tsx",
           "type": "registry:ui"
         }
       ]
@@ -1530,6 +1723,22 @@
       ]
     },
     {
+      "name": "metric-skeleton",
+      "type": "registry:ui",
+      "title": "metric-skeleton",
+      "dependencies": [],
+      "registryDependencies": [
+        "skeleton",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/metric-skeleton.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "model-providers",
       "type": "registry:ui",
       "title": "model-providers",
@@ -1740,6 +1949,21 @@
       "files": [
         {
           "path": "registry/ui/scroll-fade.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "section-heading",
+      "type": "registry:ui",
+      "title": "section-heading",
+      "dependencies": [],
+      "registryDependencies": [
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/section-heading.tsx",
           "type": "registry:ui"
         }
       ]
@@ -2329,6 +2553,60 @@
       ]
     },
     {
+      "name": "fx-legend-list",
+      "type": "registry:ui",
+      "title": "图例占比列表",
+      "description": "色点、名称、数值与占比条四件一体的图例列表，窄容器自动收起次要列。",
+      "dependencies": [],
+      "registryDependencies": [
+        "empty",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/motion/surfaces/legend-list.tsx",
+          "type": "registry:ui",
+          "target": "components/motion/surfaces/legend-list.tsx"
+        }
+      ]
+    },
+    {
+      "name": "fx-mini-bars",
+      "type": "registry:ui",
+      "title": "微型条形组",
+      "description": "迷你趋势的柱状版本：按峰值归一、缺测留空槽、末根强调，纯 DIV 布局不用 SVG。",
+      "dependencies": [
+        "motion"
+      ],
+      "registryDependencies": [
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/motion/surfaces/mini-bars.tsx",
+          "type": "registry:ui",
+          "target": "components/motion/surfaces/mini-bars.tsx"
+        }
+      ]
+    },
+    {
+      "name": "fx-progress-ring",
+      "type": "registry:ui",
+      "title": "单值进度环",
+      "description": "0–100 单值进度环，阈值自动换色、中心内容可替换，含虚线缺测态与骨架态。",
+      "dependencies": [],
+      "registryDependencies": [
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/motion/surfaces/progress-ring.tsx",
+          "type": "registry:ui",
+          "target": "components/motion/surfaces/progress-ring.tsx"
+        }
+      ]
+    },
+    {
       "name": "fx-spotlight-card",
       "type": "registry:ui",
       "title": "fx-spotlight-card",
@@ -2375,6 +2653,46 @@
           "path": "registry/motion/surfaces/star-border.tsx",
           "type": "registry:ui",
           "target": "components/motion/surfaces/star-border.tsx"
+        }
+      ]
+    },
+    {
+      "name": "fx-stat-tile",
+      "type": "registry:ui",
+      "title": "单指标砖",
+      "description": "一格指标：标签、滚动数值、环比角标与迷你趋势槽，是 KPI 网格的原子砖。",
+      "dependencies": [],
+      "registryDependencies": [
+        "fx-count-up",
+        "fx-delta-badge",
+        "fx-trend-sparkline",
+        "kpi-format",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/motion/surfaces/stat-tile.tsx",
+          "type": "registry:ui",
+          "target": "components/motion/surfaces/stat-tile.tsx"
+        }
+      ]
+    },
+    {
+      "name": "fx-trend-sparkline",
+      "type": "registry:ui",
+      "title": "趋势迷你折线",
+      "description": "纯 SVG 自绘的趋势线：按容器宽度实时测量、缺测断线、首绘描线动画，只使用主题语义色。",
+      "dependencies": [
+        "motion"
+      ],
+      "registryDependencies": [
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/motion/surfaces/trend-sparkline.tsx",
+          "type": "registry:ui",
+          "target": "components/motion/surfaces/trend-sparkline.tsx"
         }
       ]
     },
@@ -2478,6 +2796,25 @@
           "path": "registry/motion/text/count-up.tsx",
           "type": "registry:ui",
           "target": "components/motion/text/count-up.tsx"
+        }
+      ]
+    },
+    {
+      "name": "fx-delta-badge",
+      "type": "registry:ui",
+      "title": "涨跌角标",
+      "description": "只表达方向与幅度的环比角标：正负持平三态、语义中性配色，并附完整读屏句子。",
+      "dependencies": [
+        "motion"
+      ],
+      "registryDependencies": [
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/motion/text/delta-badge.tsx",
+          "type": "registry:ui",
+          "target": "components/motion/text/delta-badge.tsx"
         }
       ]
     },
@@ -4610,6 +4947,1220 @@
           "path": "registry/blocks/agent-ui/workspace/workspace-data.ts",
           "type": "registry:block",
           "target": "components/blocks/agent-ui/workspace/workspace-data.ts"
+        }
+      ]
+    },
+    {
+      "name": "block-account-card",
+      "type": "registry:block",
+      "title": "账户卡",
+      "description": "账户身份卡：头像位、名称、套餐、状态徽标，以及余额与配额窗口摘要。",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "empty",
+        "fx-count-up",
+        "kpi-format",
+        "skeleton",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent/account-card.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent/account-card.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-agent-activity-feed",
+      "type": "registry:block",
+      "title": "Agent 活动流",
+      "description": "权限、提问、计划与完成事件的时间流，带会话标识与状态点。",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "badge",
+        "empty",
+        "skeleton",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent/agent-activity-feed.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent/agent-activity-feed.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-agent-brand-board",
+      "type": "registry:block",
+      "title": "客户端品牌板",
+      "description": "36 个智能体客户端的检索与分类面板：搜索、分类胶囊、网格/列表切换与计数；标记为随库分发的官方图形（LobeHub MIT / 各所有者，见 docs/brand-icons-notice.md），logoSrc 仍可覆盖，未收录 id 退回自绘单字。",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "agent-brand-row",
+        "agent-brands",
+        "agent-logo-grid",
+        "button",
+        "empty",
+        "skeleton",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent/agent-brand-board.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent/agent-brand-board.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-agent-permission-row",
+      "type": "registry:block",
+      "title": "权限档位行",
+      "description": "只读/自动/完全三档受控切换，随档位解释具体风险与是否需要逐次批准。",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "segmented-control",
+        "skeleton",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent/agent-permission-row.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent/agent-permission-row.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-agent-speed-rank",
+      "type": "registry:block",
+      "title": "模型速度排行",
+      "description": "按输出速度或首字延迟排列模型，并列 TTFT、tokens/s 与样本数。",
+      "dependencies": [],
+      "registryDependencies": [
+        "empty",
+        "skeleton",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent/agent-speed-rank.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent/agent-speed-rank.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-agent-status-strip",
+      "type": "registry:block",
+      "title": "Agent 状态条",
+      "description": "一排 Agent 状态灯配项目色块，快速看清谁在干活、谁在等待或受阻。",
+      "dependencies": [],
+      "registryDependencies": [
+        "skeleton",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent/agent-status-strip.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent/agent-status-strip.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-agent-switch-row",
+      "type": "registry:block",
+      "title": "Agent 切换行",
+      "description": "一行交代 Agent 的头像、当前模型、effort 与运行状态，右侧留切换操作槽。",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "button",
+        "empty",
+        "skeleton",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent/agent-switch-row.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent/agent-switch-row.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-model-picker-row",
+      "type": "registry:block",
+      "title": "模型选择行",
+      "description": "受控的模型选择行，按供应商分组展开，带推荐标记与带原因的禁用项。",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "empty",
+        "skeleton",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent/model-picker-row.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent/model-picker-row.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-provider-allowance-row",
+      "type": "registry:block",
+      "title": "供应商额度行",
+      "description": "按供应商并列多条额度窗口，带 70/90 阈值换色、重置说明与读取时间。",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "button",
+        "empty",
+        "skeleton",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent/provider-allowance-row.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent/provider-allowance-row.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-subagent-timeline",
+      "type": "registry:block",
+      "title": "子 Agent 时间线",
+      "description": "多泳道并行时间线：每段工作的起止、运行中开放右端、+N 折叠与悬停摘要。",
+      "dependencies": [],
+      "registryDependencies": [
+        "empty",
+        "skeleton",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent/subagent-timeline.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent/subagent-timeline.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-worker-share-card",
+      "type": "registry:block",
+      "title": "工作份额卡",
+      "description": "自身、子 Agent 与 review 三份额占比条，附 worker 份额排行与合计。",
+      "dependencies": [],
+      "registryDependencies": [
+        "empty",
+        "fx-count-up",
+        "kpi-format",
+        "skeleton",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent/worker-share-card.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent/worker-share-card.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-kpi-row",
+      "type": "registry:block",
+      "title": "KPI 指标行",
+      "description": "统计总览的第一屏：数值滚动、环比涨跌与趋势迷你折线，容器查询自动分栏，含加载骨架与空态。",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "empty",
+        "fx-count-up",
+        "fx-trend-sparkline",
+        "kpi-format",
+        "skeleton",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/dashboard/kpi-row.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/dashboard/kpi-row.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-balance-card",
+      "type": "registry:block",
+      "title": "余额卡",
+      "description": "供应商 API 余额或手填余额：金额币种、本期倒扣进度、更新新鲜度与可用天数估算。",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "badge",
+        "button",
+        "fx-count-up",
+        "skeleton",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/quota/balance-card.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/quota/balance-card.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-budget-meter",
+      "type": "registry:block",
+      "title": "预算计量条",
+      "description": "同一供应商的日 / 周 / 月预算分段计量，含剩余金额、最紧张周期与重置规则说明。",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "badge",
+        "button",
+        "kpi-format",
+        "skeleton",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/quota/budget-meter.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/quota/budget-meter.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-plan-value-card",
+      "type": "registry:block",
+      "title": "计划价值卡",
+      "description": "对比档位月价与 API 等价价值，用带下界标记的回本倍数回答订阅是否划算，并给出升降级建议。",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "badge",
+        "button",
+        "empty",
+        "fx-count-up",
+        "kpi-format",
+        "skeleton",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/quota/plan-value-card.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/quota/plan-value-card.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-quota-alert-banner",
+      "type": "registry:block",
+      "title": "配额告警横幅",
+      "description": "70% / 90% / 耗尽三档配额告警，含窗口名、已用读数、重置剩余时间与操作槽。",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "skeleton",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/quota/quota-alert-banner.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/quota/quota-alert-banner.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-quota-card",
+      "type": "registry:block",
+      "title": "配额卡",
+      "description": "单账户多窗口配额卡：已用百分比、重置时间、Pace 外推与 70/90% 阈值状态色，含紧凑形态。",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "empty",
+        "fx-count-up",
+        "skeleton",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/quota/quota-card.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/quota/quota-card.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-quota-history-chart",
+      "type": "registry:block",
+      "title": "配额历史折线",
+      "description": "30 天配额读数分段折线：重置处断开并画竖线，标出周期峰值与 70/90% 阈值参考线。",
+      "dependencies": [],
+      "registryDependencies": [
+        "empty",
+        "skeleton",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/quota/quota-history-chart.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/quota/quota-history-chart.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-quota-table",
+      "type": "registry:block",
+      "title": "配额密集表",
+      "description": "多账户配额表：账户、计划、窗口、已用、剩余与重置时间，宽容器为表格、窄容器自动折叠为卡片行。",
+      "dependencies": [],
+      "registryDependencies": [
+        "empty",
+        "skeleton",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/quota/quota-table.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/quota/quota-table.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-quota-window-bars",
+      "type": "registry:block",
+      "title": "多窗口用量条组",
+      "description": "同一账户 5h/周/月多窗口横向条组，70% 与 90% 阈值自动换色并标出最紧窗口。",
+      "dependencies": [],
+      "registryDependencies": [
+        "empty",
+        "skeleton",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/quota/quota-window-bars.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/quota/quota-window-bars.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-reset-credit-list",
+      "type": "registry:block",
+      "title": "重置额度列表",
+      "description": "可过期重置券列表：次数、到期时间、状态与行内使用操作，已用完的行自动降权。",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "button",
+        "empty",
+        "skeleton",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/quota/reset-credit-list.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/quota/reset-credit-list.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-spend-cap-row",
+      "type": "registry:block",
+      "title": "Key 花费上限行",
+      "description": "单个密钥的日 / 月 / 总花费上限进度，标注 70%/90% 阈值线并在超限时说明请求后果。",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "badge",
+        "button",
+        "kpi-format",
+        "skeleton",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/quota/spend-cap-row.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/quota/spend-cap-row.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-error-rate-card",
+      "type": "registry:block",
+      "title": "错误率卡",
+      "description": "错误率主数字配重试率、循环次数与可选趋势折线。",
+      "dependencies": [],
+      "registryDependencies": [
+        "empty",
+        "fx-count-up",
+        "fx-trend-sparkline",
+        "kpi-format",
+        "skeleton",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/request/error-rate-card.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/request/error-rate-card.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-mcp-tool-usage",
+      "type": "registry:block",
+      "title": "MCP 工具调用排行",
+      "description": "按调用量排序的 MCP 服务器/工具列表，含失败数与平均耗时。",
+      "dependencies": [],
+      "registryDependencies": [
+        "empty",
+        "kpi-format",
+        "skeleton",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/request/mcp-tool-usage.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/request/mcp-tool-usage.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-purpose-breakdown",
+      "type": "registry:block",
+      "title": "调用用途占比",
+      "description": "以横向条展示对话、压缩、标题、探测、嵌入等用途的调用占比。",
+      "dependencies": [],
+      "registryDependencies": [
+        "empty",
+        "kpi-format",
+        "skeleton",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/request/purpose-breakdown.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/request/purpose-breakdown.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-request-detail-card",
+      "type": "registry:block",
+      "title": "请求详情卡",
+      "description": "单请求明细：方法+路由、供应商与模型、首字/总耗时占比条、token 拆分、成本与上游错误原文。",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "card",
+        "empty",
+        "kpi-format",
+        "skeleton",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/request/request-detail-card.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/request/request-detail-card.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-request-filter-bar",
+      "type": "registry:block",
+      "title": "请求筛选条",
+      "description": "时间范围、状态、模型、供应商四项受控筛选，带命中计数与一键重置，窄容器自动折行。",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "button",
+        "select",
+        "skeleton",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/request/request-filter-bar.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/request/request-filter-bar.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-request-latency-chart",
+      "type": "registry:block",
+      "title": "请求延迟分布图",
+      "description": "按桶统计首字延迟与总耗时分布，并标注 P50/P95 分位线。",
+      "dependencies": [],
+      "registryDependencies": [
+        "empty",
+        "kpi-format",
+        "skeleton",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/request/request-latency-chart.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/request/request-latency-chart.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-request-ledger-table",
+      "type": "registry:block",
+      "title": "请求账本表",
+      "description": "列可配置的请求账本：时间、Agent、模型、Tokens、成本、状态、耗时，窄容器按优先级隐藏列，底部留分页槽。",
+      "dependencies": [],
+      "registryDependencies": [
+        "empty",
+        "kpi-format",
+        "skeleton",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/request/request-ledger-table.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/request/request-ledger-table.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-request-row",
+      "type": "registry:block",
+      "title": "请求行",
+      "description": "单条请求：时间、模型、四段 token 拆分条、成本、五态状态与重试次数，窄容器纵向堆叠。",
+      "dependencies": [],
+      "registryDependencies": [
+        "kpi-format",
+        "skeleton",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/request/request-row.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/request/request-row.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-request-status-chip",
+      "type": "registry:block",
+      "title": "请求状态 Chip",
+      "description": "成功/失败/重试/取消/循环五态徽标，语义令牌取色，重试态带可降级的脉冲点。",
+      "dependencies": [],
+      "registryDependencies": [
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/request/request-status-chip.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/request/request-status-chip.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-request-token-breakdown",
+      "type": "registry:block",
+      "title": "请求 Token 构成条",
+      "description": "输入/输出/缓存读写四段比例条与明细，支持紧凑模式。",
+      "dependencies": [],
+      "registryDependencies": [
+        "empty",
+        "kpi-format",
+        "skeleton",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/request/request-token-breakdown.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/request/request-token-breakdown.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-agent-session-history",
+      "type": "registry:block",
+      "title": "单 Agent 会话历史",
+      "description": "品牌头 + 会话/运行中/tokens/成本汇总 + 受控筛选，按目录折叠分组的会话列表，行内可恢复或删除。",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "agent-brands",
+        "agent-mark",
+        "button",
+        "empty",
+        "input-group",
+        "kpi-format",
+        "select",
+        "skeleton",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/session/agent-session-history.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/session/agent-session-history.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-context-window-chart",
+      "type": "registry:block",
+      "title": "上下文窗口图",
+      "description": "逐轮上下文占用折线、模型窗口虚线与压缩断点标记，纯 SVG 自绘并按容器宽度重算。",
+      "dependencies": [],
+      "registryDependencies": [
+        "empty",
+        "skeleton",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/session/context-window-chart.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/session/context-window-chart.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-session-detail-header",
+      "type": "registry:block",
+      "title": "会话详情头部",
+      "description": "会话标题、状态、模型/项目/客户端与起止时间的一行式速览，含操作槽与骨架/空态。",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "chip",
+        "empty",
+        "skeleton",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/session/session-detail-header.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/session/session-detail-header.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-session-family-tree",
+      "type": "registry:block",
+      "title": "会话家族树",
+      "description": "父会话、子会话、子 Agent 与复核的缩进树，可折叠、键盘可选、根节点显示子树合计。",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "button",
+        "chip",
+        "empty",
+        "skeleton",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/session/session-family-tree.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/session/session-family-tree.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-session-list-controls",
+      "type": "registry:block",
+      "title": "会话筛选栏",
+      "description": "搜索、来源、时间范围与项目四个受控筛选项，窄容器自动折行，可带命中数量与重置。",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "button",
+        "input-group",
+        "select",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/session/session-list-controls.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/session/session-list-controls.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-session-list",
+      "type": "registry:block",
+      "title": "会话列表",
+      "description": "按天或项目分组的会话清单，粘性组头带组内合计，行内联渲染，含加载骨架与空态。",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "empty",
+        "kpi-format",
+        "skeleton",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/session/session-list.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/session/session-list.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-session-row",
+      "type": "registry:block",
+      "title": "会话行",
+      "description": "单条会话：状态点、标题、项目/模型/客户端、tokens、成本与上下文占用条，整行可选可点。",
+      "dependencies": [],
+      "registryDependencies": [
+        "kpi-format",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/session/session-row.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/session/session-row.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-session-search",
+      "type": "registry:block",
+      "title": "会话全文检索",
+      "description": "跨会话搜索：输入框 + 命中数，结果卡按角色着色、用 <mark> 标出后端返回的命中区间，Enter 打开第一条。",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "agent-brands",
+        "agent-mark",
+        "button",
+        "empty",
+        "input-group",
+        "skeleton",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/session/session-search.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/session/session-search.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-session-stat-grid",
+      "type": "registry:block",
+      "title": "会话指标格",
+      "description": "会话级紧凑指标格：tokens、成本、轮次、上下文占用与缓存命中，支持比例条与骨架态。",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "empty",
+        "fx-count-up",
+        "kpi-format",
+        "skeleton",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/session/session-stat-grid.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/session/session-stat-grid.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-session-status-badge",
+      "type": "registry:block",
+      "title": "会话状态徽标",
+      "description": "running / waiting / idle / verifying 四态徽标，运行中可带脉冲点，颜色全部走语义令牌。",
+      "dependencies": [],
+      "registryDependencies": [
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/session/session-status-badge.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/session/session-status-badge.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-session-transcript",
+      "type": "registry:block",
+      "title": "会话历史正文",
+      "description": "粘性会话头 + 回合导航 + 完整历史对话（文本/思考/工具/系统提示），支持加载更早与恢复会话。",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "button",
+        "empty",
+        "markdown-view",
+        "message",
+        "message-scroller",
+        "skeleton",
+        "thread-notice",
+        "tool-call-card",
+        "turn-rail",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/session/session-transcript.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/session/session-transcript.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-session-trash",
+      "type": "registry:block",
+      "title": "会话回收站",
+      "description": "已删除会话列表：还原、两步确认的永久删除与清空，Esc/失焦可撤销，含空态与骨架。",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "button",
+        "empty",
+        "skeleton",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/session/session-trash.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/session/session-trash.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-today-summary-card",
+      "type": "registry:block",
+      "title": "今日汇总卡",
+      "description": "当日 tokens 与成本总量、Top 5 会话排行及占比条、其余会话合并合计。",
+      "dependencies": [],
+      "registryDependencies": [
+        "card",
+        "empty",
+        "fx-count-up",
+        "kpi-format",
+        "skeleton",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/session/today-summary-card.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/session/today-summary-card.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-turn-bars-chart",
+      "type": "registry:block",
+      "title": "每轮堆叠柱",
+      "description": "按轮次堆叠 input/output/推理/缓存写四类 token，子 Agent 部分淡化叠加并标出压缩点。",
+      "dependencies": [],
+      "registryDependencies": [
+        "empty",
+        "skeleton",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/session/turn-bars-chart.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/session/turn-bars-chart.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-turn-calls-table",
+      "type": "registry:block",
+      "title": "单轮调用表",
+      "description": "一轮对话内逐次模型调用的时间、模型、输入/输出/缓存、成本与工具明细，窄容器自动折行。",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "empty",
+        "skeleton",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/session/turn-calls-table.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/session/turn-calls-table.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-agent-breakdown-donut",
+      "type": "registry:block",
+      "title": "Agent 占比环",
+      "description": "Agent 用量环形占比加图例列表，中心显示合计，可选中某一份额查看明细。",
+      "dependencies": [],
+      "registryDependencies": [
+        "chart-card",
+        "empty",
+        "fx-count-up",
+        "skeleton",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/usage/agent-breakdown-donut.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/usage/agent-breakdown-donut.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-cache-hit-stat",
+      "type": "registry:block",
+      "title": "缓存命中指标",
+      "description": "命中率大数字配语义进度条，拆分读/写缓存 token 并估算节省成本。",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "empty",
+        "fx-count-up",
+        "kpi-format",
+        "skeleton",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/usage/cache-hit-stat.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/usage/cache-hit-stat.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-cost-summary-card",
+      "type": "registry:block",
+      "title": "成本汇总卡",
+      "description": "多币种成本合计、按模型拆分占比，并对未定价 token 明确提示口径缺口。",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "button",
+        "empty",
+        "fx-count-up",
+        "kpi-format",
+        "skeleton",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/usage/cost-summary-card.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/usage/cost-summary-card.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-coverage-notice",
+      "type": "registry:block",
+      "title": "数据覆盖提示",
+      "description": "complete/partial/unavailable 三档覆盖状态，附待读数据源与最后观测时间。",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "button",
+        "skeleton",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/usage/coverage-notice.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/usage/coverage-notice.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-hour-heatmap",
+      "type": "registry:block",
+      "title": "小时热力图",
+      "description": "7×24 网格按星期与小时铺开用量强度，快速定位一周中最费 token 的时段。",
+      "dependencies": [],
+      "registryDependencies": [
+        "empty",
+        "skeleton",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/usage/hour-heatmap.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/usage/hour-heatmap.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-model-usage-list",
+      "type": "registry:block",
+      "title": "模型用量排行",
+      "description": "模型排行列表：名称、tokens、占比条与成本，前三名加重显示。",
+      "dependencies": [],
+      "registryDependencies": [
+        "empty",
+        "kpi-format",
+        "skeleton",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/usage/model-usage-list.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/usage/model-usage-list.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-token-usage-chart",
+      "type": "registry:block",
+      "title": "Token 用量堆叠图",
+      "description": "按 5 类 token（或按模型）堆叠的时间桶柱图与面积图，纯 SVG 自绘，含图例与悬停分项读数。",
+      "dependencies": [],
+      "registryDependencies": [
+        "empty",
+        "skeleton",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/usage/token-usage-chart.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/usage/token-usage-chart.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-usage-filter-bar",
+      "type": "registry:block",
+      "title": "用量筛选栏",
+      "description": "受控的时间范围、Agent、模型与 Token 种类筛选，窄容器自动折叠二次条件。",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "button",
+        "skeleton",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/usage/usage-filter-bar.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/usage/usage-filter-bar.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-usage-heatmap",
+      "type": "registry:block",
+      "title": "用量日历热力图",
+      "description": "53 周 × 7 天的用量日历，5 档强度色阶，悬停读数并支持点击选中某一天。",
+      "dependencies": [],
+      "registryDependencies": [
+        "empty",
+        "skeleton",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/usage/usage-heatmap.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/usage/usage-heatmap.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-usage-trend-card",
+      "type": "registry:block",
+      "title": "用量趋势卡",
+      "description": "标题、当前值、环比与趋势折线，折线复用 fx-trend-sparkline 的容器测量与减少动效。",
+      "dependencies": [],
+      "registryDependencies": [
+        "empty",
+        "fx-count-up",
+        "fx-trend-sparkline",
+        "kpi-format",
+        "skeleton",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/usage/usage-trend-card.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/usage/usage-trend-card.tsx"
         }
       ]
     }

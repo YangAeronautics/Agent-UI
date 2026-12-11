@@ -20,6 +20,19 @@ export type CanvasArtifactKind =
 
 export type CanvasArtifactStatus = "draft" | "running" | "ready" | "needs-review"
 
+/** 猜想来源：Agent 提议 vs 研究者亲手写下。用于在画布上区分谁提出的猜想。 */
+export type CanvasHypothesisOrigin = "agent" | "user"
+
+/** 实验前必须先定的验证标准；缺任一项即视为未锁定，不得派发实验。 */
+export interface CanvasVerificationCriteria {
+  /** 在什么数据上验证 */
+  dataset: string
+  /** 什么算“更好” */
+  metric: string
+  /** 与谁比、怎么比 */
+  method: string
+}
+
 export interface CanvasArtifactNodeProps
   extends Omit<React.ComponentProps<"button">, "title"> {
   /** 节点概括名称（以“是什么”概括，仅代表人+Agent 有目的协作后的产物或进展，不放原始 PDF） */
@@ -34,6 +47,12 @@ export interface CanvasArtifactNodeProps
   linkedQuestionCount?: number
   /** 仅当 kind="deliverable" 时展示的溯源源节点数 */
   sourceCount?: number
+  /** 仅当 kind="hypothesis" 时：猜想由谁提出 */
+  origin?: CanvasHypothesisOrigin
+  /** 仅当 kind="hypothesis" 时：实验前锁定的验证标准 */
+  criteria?: CanvasVerificationCriteria
+  /** 仅当 kind="hypothesis" 时：研究者是否已确认该验证标准 */
+  criteriaConfirmed?: boolean
   /** 是否选中 */
   selected?: boolean
   /** 是否处于溯源光环高亮中 */
@@ -108,10 +127,18 @@ function artifactStatusLabel(status: CanvasArtifactStatus): {
   }
 }
 
+function criteriaComplete(criteria: CanvasVerificationCriteria | undefined): boolean {
+  if (!criteria) return false
+  return [criteria.dataset, criteria.metric, criteria.method].every((v) => v.trim() !== "")
+}
+
 /**
  * 独立协作支撑与产物节点（CanvasArtifactNode）。
  * 承载经过人与 Agent 协作生成的文献调研、实验结论、灵感假设或产出 Object；
  * 悬停产出节点可通知画布高亮其溯源源节点群（不含“刷新产物”冗余按钮）。
+ *
+ * `hypothesis` 额外表达三件事：猜想由谁提出、验证标准是否锁定、是否可派发实验。
+ * 验证标准未锁定时以文字明说“不可派发”，不单靠颜色传递该约束。
  */
 function CanvasArtifactNode({
   title,
@@ -120,6 +147,9 @@ function CanvasArtifactNode({
   summary,
   linkedQuestionCount,
   sourceCount,
+  origin,
+  criteria,
+  criteriaConfirmed = false,
   selected = false,
   highlighted = false,
   revealed = false,
@@ -135,6 +165,8 @@ function CanvasArtifactNode({
   const meta = artifactMeta(kind)
   const statusInfo = artifactStatusLabel(status)
   const Icon = meta.Icon
+  const isHypothesis = kind === "hypothesis"
+  const criteriaReady = criteriaComplete(criteria) && criteriaConfirmed
 
   return (
     <button
@@ -170,6 +202,8 @@ function CanvasArtifactNode({
           : kind === "deliverable"
             ? "border-dashed border-border"
             : "border-border",
+        /* 来源区分不单靠颜色：Agent 提议用虚线，研究者手写用实线 */
+        isHypothesis && !ghost && origin === "agent" && "border-dashed",
         selected && "border-ring ring-[3px] ring-ring/25 shadow-sm",
         highlighted && !selected && "border-glow/70 ring-2 ring-glow/20",
         revealed && "animate-in fade-in-0 slide-in-from-bottom-2 duration-200 motion-reduce:animate-none",
@@ -187,6 +221,20 @@ function CanvasArtifactNode({
         <span className="inline-flex min-w-0 items-center gap-1.5 font-medium text-muted-foreground">
           <Icon aria-hidden="true" className={cn("size-3.5 shrink-0", meta.tintClass)} />
           <span className="truncate">{meta.label}</span>
+          {isHypothesis && origin ? (
+            <span
+              data-slot="canvas-artifact-node-origin"
+              data-origin={origin}
+              className={cn(
+                "shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-medium",
+                origin === "agent"
+                  ? "bg-glow/15 text-glow"
+                  : "bg-chart-1/20 text-foreground/80"
+              )}
+            >
+              {origin === "agent" ? "Agent 提议" : "研究者手写"}
+            </span>
+          ) : null}
         </span>
         <span className={cn("shrink-0 font-medium", statusInfo.toneClass)}>
           {statusInfo.label}
@@ -200,6 +248,30 @@ function CanvasArtifactNode({
       {summary ? (
         <span className="line-clamp-2 text-xs leading-relaxed text-muted-foreground">
           {summary}
+        </span>
+      ) : null}
+
+      {isHypothesis ? (
+        <span
+          data-slot="canvas-artifact-node-criteria"
+          data-criteria-ready={criteriaReady ? "true" : "false"}
+          className={cn(
+            "flex w-full min-w-0 items-center gap-1.5 rounded-md px-2 py-1 text-[11px] leading-snug",
+            criteriaReady
+              ? "bg-success/10 text-success"
+              : "bg-warning/10 text-warning"
+          )}
+        >
+          <span aria-hidden="true" className="shrink-0 font-medium">
+            {criteriaReady ? "✓" : "!"}
+          </span>
+          <span className="truncate">
+            {criteriaReady
+              ? "验证标准已锁定 · 可派发实验"
+              : criteriaComplete(criteria)
+                ? "验证标准待研究者确认 · 暂不可派发"
+                : "验证标准未填齐 · 暂不可派发"}
+          </span>
         </span>
       ) : null}
 

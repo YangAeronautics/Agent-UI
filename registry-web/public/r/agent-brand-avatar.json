@@ -1,0 +1,19 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "agent-brand-avatar",
+  "title": "agent-brand-avatar",
+  "dependencies": [],
+  "registryDependencies": [
+    "agent-brands",
+    "agent-mark",
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "registry/ui/agent-brand-avatar.tsx",
+      "content": "import * as React from \"react\"\n\nimport {\n  getAgentBrand,\n  type AgentBrand,\n  type AgentBrandId,\n} from \"@/registry/lib/agent-brands\"\nimport { cn } from \"@/registry/lib/utils\"\nimport { AgentMark, type AgentMarkSize } from \"@/registry/ui/agent-mark\"\n\nexport type AgentPresenceStatus = \"running\" | \"waiting\" | \"idle\" | \"offline\" | \"error\"\n\nexport interface AgentBrandAvatarProps\n  extends Omit<React.ComponentProps<\"div\">, \"children\"> {\n  brand: AgentBrandId | AgentBrand | string\n  status?: AgentPresenceStatus\n  /** 覆盖 brand.name */\n  name?: string\n  /** 副行，例如当前模型或项目 */\n  meta?: string\n  size?: AgentMarkSize\n  logoSrc?: string\n  /** stacked：标记在上、名字在下；inline：标记与文字同行 */\n  layout?: \"stacked\" | \"inline\"\n}\n\nconst STATUS_LABEL: Record<AgentPresenceStatus, string> = {\n  running: \"正在运行\",\n  waiting: \"等待回复\",\n  idle: \"空闲\",\n  offline: \"离线\",\n  error: \"出错\",\n}\n\n/** 状态点靠颜色 + 位置双编码；只有 running 会呼吸，且尊重减少动效 */\nconst STATUS_DOT: Record<AgentPresenceStatus, string> = {\n  running: \"bg-success animate-pulse motion-reduce:animate-none\",\n  waiting: \"bg-warning\",\n  idle: \"bg-muted-foreground\",\n  offline: \"bg-muted-foreground/40\",\n  error: \"bg-destructive\",\n}\n\nconst DOT_SIZE: Record<AgentMarkSize, string> = {\n  xs: \"size-1.5\",\n  sm: \"size-2\",\n  md: \"size-2.5\",\n  lg: \"size-3\",\n  xl: \"size-3\",\n}\n\n/**\n * 带在场状态的品牌头像：标记是身份，右下角状态点是在场证明。\n * 名字与副行都可省略——在外面已经写过名字的列表里只留标记也成立。\n */\nexport function AgentBrandAvatar({\n  brand,\n  status = \"idle\",\n  name,\n  meta,\n  size = \"md\",\n  logoSrc,\n  layout = \"inline\",\n  className,\n  ...props\n}: AgentBrandAvatarProps) {\n  const resolved = getAgentBrand(brand)\n  const displayName = name ?? resolved.name\n  const stacked = layout === \"stacked\"\n\n  return (\n    <div\n      {...props}\n      data-slot=\"agent-brand-avatar\"\n      data-brand={resolved.id}\n      data-status={status}\n      className={cn(\n        \"flex min-w-0 items-center gap-2\",\n        stacked && \"flex-col items-start gap-1.5\",\n        className\n      )}\n    >\n      <span className=\"relative inline-flex shrink-0\">\n        <AgentMark brand={resolved} size={size} logoSrc={logoSrc} decorative />\n        <span\n          aria-hidden=\"true\"\n          className={cn(\n            \"absolute -right-0.5 -bottom-0.5 rounded-full border-2 border-card\",\n            DOT_SIZE[size],\n            STATUS_DOT[status]\n          )}\n        />\n      </span>\n\n      {!stacked || name || meta ? (\n        <span className=\"flex min-w-0 flex-col gap-0.5\">\n          <span className=\"truncate text-sm font-medium text-foreground\">\n            {displayName}\n          </span>\n          {meta ? (\n            <span className=\"truncate text-xs text-muted-foreground\">{meta}</span>\n          ) : (\n            <span className=\"truncate text-xs text-muted-foreground\">\n              {resolved.vendor}\n            </span>\n          )}\n        </span>\n      ) : null}\n\n      <span className=\"sr-only\">{STATUS_LABEL[status]}</span>\n    </div>\n  )\n}\n",
+      "type": "registry:ui"
+    }
+  ],
+  "type": "registry:ui"
+}

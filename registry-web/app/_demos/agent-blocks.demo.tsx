@@ -41,6 +41,7 @@ import {
 import { type QueueDockItem } from "@/registry/ui/queue-dock"
 import { type TodoStripItem } from "@/registry/ui/todo-strip"
 import { Button } from "@/registry/ui/button"
+import { KpiRowDemo } from "./kpi-row.demo"
 
 import type { ShowcaseEntry } from "./types"
 
@@ -545,6 +546,29 @@ function TakeoverCardsDemo() {
 
 export const COMPOUND_BLOCK_ENTRIES: ShowcaseEntry[] = [
   {
+    id: "block-kpi-row",
+    group: "L2 · 智能体复合块",
+    navTitle: "KPI 指标行",
+    title: "KPI 指标行 (KPI Row)",
+    badge: "统计总览",
+    sourceOrigin: "custom-block",
+    registryName: "block-kpi-row",
+    sourcePath: "registry-web/registry/blocks/dashboard/kpi-row.tsx",
+    description:
+      "统计页第一屏的四格指标：数值续滚、环比角标与趋势折线；容器查询自动分成 1/2/4 栏，带标题槽、加载骨架与空态。",
+    keywords:
+      "kpi metric stats tokens cost cache quota 指标 统计 token 成本 配额 趋势",
+    usageSnippet: `import { KpiRow } from "@/components/blocks/dashboard/kpi-row"
+
+<KpiRow
+  label="用量总览"
+  items={[
+    { id: "tokens", label: "Tokens", value: 1284000, format: "compact", delta: 0.14, series: [18, 24, 30, 27, 36] },
+  ]}
+/>`,
+    render: () => <KpiRowDemo />,
+  },
+  {
     id: "block-investigation-panel",
     group: "L2 · 智能体复合块",
     navTitle: "调查与追踪面板",
@@ -568,7 +592,7 @@ export const COMPOUND_BLOCK_ENTRIES: ShowcaseEntry[] = [
     badge: "科研画布",
     sourceOrigin: "custom-block",
     registryName: "block-research-question-canvas",
-    sourcePath: "registry-web/registry/blocks/agent-ui/research-canvas/",
+    sourcePath: "registry-web/registry/blocks/agent-ui/research-canvas/research-question-canvas.tsx",
     description:
       "双视图胶囊（对话无顶岛 / 画布有小准总秘书）、完全展开与问题骨架双档、三栏纵向版本演进轨道、课题规矩左翼、虚线框选合成与产物溯源光环、刷新上下文临时对话及零顶栏工作台抽屉。",
     keywords:
@@ -663,7 +687,7 @@ export const COMPOUND_BLOCK_ENTRIES: ShowcaseEntry[] = [
     badge: "旗舰拼装",
     sourceOrigin: "custom-block",
     registryName: "block-agent-workspace",
-    sourcePath: "registry-web/registry/blocks/agent-ui/workspace/",
+    sourcePath: "registry-web/registry/blocks/agent-ui/workspace/agent-workspace.tsx",
     description:
       "用本库外壳拼出智能体首页和仪表盘。对话流是 AgentChatThread，输入舱是旗舰 ComposerPanel：@ / 技能、模型与权限、最近对话、记忆和仪表盘卡片都可以点。",
     keywords:
@@ -694,7 +718,7 @@ import { ComposerPanel } from "@/components/blocks/agent-ui/composer-panel"
     badge: "旗舰拼装",
     sourceOrigin: "custom-block",
     registryName: "block-research-workbench",
-    sourcePath: "registry-web/registry/blocks/agent-ui/research-workbench/",
+    sourcePath: "registry-web/registry/blocks/agent-ui/research-workbench/research-workbench.tsx",
     description:
       "在多课题总览中查看关联对象，在单课题画布中预览外部引用、共享对象和导出交付物。对话使用演示数据。",
     keywords: "research workbench science canvas detail 科研 工作台 课题 画布 详情",
@@ -782,7 +806,7 @@ import { PlanReviewPanel } from "@/components/ui/plan-review-panel"`,
     badge: "BoardUI Pro",
     sourceOrigin: "custom-block",
     registryName: "block-ai-profile-shell",
-    sourcePath: "registry-web/registry/blocks/agent-ui/ai-profile/",
+    sourcePath: "registry-web/registry/blocks/agent-ui/ai-profile/ai-profile-shell.tsx",
     description:
       "完整 Pro 模板：封面活动热力图 + 30 天 Agent 柱状图 + Token 趋势折线 + 侧边导航，全部数据由 Props/数据模块驱动。",
     keywords: "ai profile template dashboard chart contribution 贡献 档案 模板 图表",
@@ -803,7 +827,7 @@ import { PlanReviewPanel } from "@/components/ui/plan-review-panel"`,
     badge: "BoardUI 移植",
     sourceOrigin: "custom-block",
     registryName: "block-agent-editor",
-    sourcePath: "registry-web/registry/blocks/agent-ui/agent-creator/",
+    sourcePath: "registry-web/registry/blocks/agent-ui/agent-creator/agent-editor.tsx",
     description:
       "受控侧边栏编辑器：程序化头像、表情与形状选择器、自定义主题色、档案字段与语音偏好，已剥离全部上游商业埋点代码。",
     keywords: "agent creator avatar editor persona voice 智能体 形象 编辑 头像",

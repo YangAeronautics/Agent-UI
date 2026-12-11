@@ -1,0 +1,4 @@
+{
+  "title": "模型速度排行",
+  "description": "按输出速度或首字延迟排列模型，并列 TTFT、tokens/s 与样本数。"
+}

@@ -1,0 +1,4 @@
+{
+  "title": "用量趋势卡",
+  "description": "标题、当前值、环比与趋势折线，折线复用 fx-trend-sparkline 的容器测量与减少动效。"
+}

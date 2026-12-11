@@ -1,0 +1,15 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "kpi-format",
+  "title": "kpi-format",
+  "dependencies": [],
+  "registryDependencies": [],
+  "files": [
+    {
+      "path": "registry/lib/kpi-format.ts",
+      "content": "/**\n * KPI 数值格式化：与组件解耦，便于测试、服务端预格式化与自定义卡片复用。\n * - percent 接收 92.4 这样的百分数（不是 0.924）\n * - ratio 输出 3.4×\n * - currency 超过十万自动使用紧凑单位（$1.2M）\n */\nexport type KpiValueFormat =\n  | \"number\"\n  | \"compact\"\n  | \"currency\"\n  | \"percent\"\n  | \"ratio\"\n\nexport interface KpiValueOptions {\n  value: number | null\n  format?: KpiValueFormat\n  currency?: string\n  decimals?: number\n  /** 数字格式区域，默认 en-US 以保证 SSR 与客户端一致 */\n  locale?: string\n}\n\nexport function formatKpiValue(\n  options: KpiValueOptions,\n  value: number | null = options.value\n): string {\n  if (value === null || !Number.isFinite(value)) return \"—\"\n\n  const locale = options.locale ?? \"en-US\"\n  const kind = options.format ?? \"number\"\n\n  if (kind === \"compact\") {\n    const digits = options.decimals ?? 1\n    return new Intl.NumberFormat(locale, {\n      notation: \"compact\",\n      maximumFractionDigits: digits,\n      minimumFractionDigits: 0,\n    }).format(value)\n  }\n\n  if (kind === \"currency\") {\n    const compact = Math.abs(value) >= 100_000\n    const digits = options.decimals ?? (compact ? 1 : 2)\n    return new Intl.NumberFormat(locale, {\n      style: \"currency\",\n      currency: options.currency ?? \"USD\",\n      notation: compact ? \"compact\" : \"standard\",\n      maximumFractionDigits: digits,\n      minimumFractionDigits: compact ? 0 : Math.min(digits, 2),\n    }).format(value)\n  }\n\n  if (kind === \"percent\" || kind === \"ratio\") {\n    const digits = options.decimals ?? 1\n    const figure = new Intl.NumberFormat(locale, {\n      maximumFractionDigits: digits,\n      minimumFractionDigits: digits,\n    }).format(value)\n    return kind === \"percent\" ? `${figure}%` : `${figure}×`\n  }\n\n  const digits = options.decimals ?? 0\n  return new Intl.NumberFormat(locale, {\n    maximumFractionDigits: digits,\n    minimumFractionDigits: digits,\n  }).format(value)\n}\n\n/** 0.124 -> 12.4%，用于环比角标 */\nexport function formatKpiDelta(delta: number, locale = \"en-US\"): string {\n  return new Intl.NumberFormat(locale, {\n    style: \"percent\",\n    maximumFractionDigits: 1,\n  }).format(Math.abs(delta))\n}\n",
+      "type": "registry:lib"
+    }
+  ],
+  "type": "registry:lib"
+}

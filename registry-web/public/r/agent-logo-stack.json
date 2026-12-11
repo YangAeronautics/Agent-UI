@@ -1,0 +1,19 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "agent-logo-stack",
+  "title": "agent-logo-stack",
+  "dependencies": [],
+  "registryDependencies": [
+    "agent-brands",
+    "agent-mark",
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "registry/ui/agent-logo-stack.tsx",
+      "content": "import * as React from \"react\"\n\nimport { getAgentBrand, type AgentBrand } from \"@/registry/lib/agent-brands\"\nimport { cn } from \"@/registry/lib/utils\"\nimport { AgentMark, type AgentMarkSize } from \"@/registry/ui/agent-mark\"\n\nexport interface AgentLogoStackProps\n  extends Omit<React.ComponentProps<\"div\">, \"children\"> {\n  brands: readonly AgentBrand[]\n  /** 最多画几个标记，超出折成 +N */\n  max?: number\n  size?: AgentMarkSize\n  /** 无障碍名称；缺省列出全部被折叠的名字 */\n  label?: string\n  /** 标记之间是否留白边（叠在图片上时关掉） */\n  ring?: boolean\n}\n\n/**\n * 重叠标记组：一行里交代「这条会话经过了哪些客户端」。\n * 折叠数用同一个尺寸的圆片承载，视觉上仍是标记序列的一部分。\n */\nexport function AgentLogoStack({\n  brands,\n  max = 4,\n  size = \"sm\",\n  label,\n  ring = true,\n  className,\n  ...props\n}: AgentLogoStackProps) {\n  const limit = Math.max(1, max)\n  const shown = brands.slice(0, limit)\n  const hidden = brands.slice(limit)\n  const names = brands.map((brand) => getAgentBrand(brand).name)\n  const accessibleName =\n    label ??\n    (names.length === 0\n      ? \"没有客户端\"\n      : names.length === 1\n        ? names[0]\n        : `${names.slice(0, limit).join(\"、\")}${hidden.length > 0 ? ` 等 ${names.length} 个客户端` : \"\"}`)\n\n  if (brands.length === 0) {\n    return (\n      <div\n        {...props}\n        data-slot=\"agent-logo-stack\"\n        data-empty=\"true\"\n        aria-hidden=\"true\"\n        className={cn(\"inline-flex items-center text-xs text-muted-foreground\", className)}\n      >\n        —\n      </div>\n    )\n  }\n\n  return (\n    <div\n      {...props}\n      data-slot=\"agent-logo-stack\"\n      role=\"img\"\n      aria-label={accessibleName}\n      className={cn(\"inline-flex items-center\", className)}\n    >\n      <div className=\"flex items-center -space-x-1.5\">\n        {shown.map((brand, index) => (\n          <AgentMark\n            key={`${getAgentBrand(brand).id}-${index}`}\n            brand={brand}\n            size={size}\n            decorative\n            className={cn(\n              \"relative\",\n              ring && \"rounded-md bg-card ring-2 ring-card\"\n            )}\n          />\n        ))}\n\n        {hidden.length > 0 ? (\n          <span\n            aria-hidden=\"true\"\n            title={hidden.map((brand) => getAgentBrand(brand).name).join(\"、\")}\n            className={cn(\n              \"relative inline-flex items-center justify-center rounded-full bg-muted font-medium text-muted-foreground tabular-nums\",\n              ring && \"ring-2 ring-card\",\n              size === \"xs\" && \"size-5 text-xs\",\n              size === \"sm\" && \"size-6 text-xs\",\n              size === \"md\" && \"size-8 text-xs\",\n              size === \"lg\" && \"size-10 text-sm\",\n              size === \"xl\" && \"size-14 text-base\"\n            )}\n          >\n            +{hidden.length}\n          </span>\n        ) : null}\n      </div>\n    </div>\n  )\n}\n",
+      "type": "registry:ui"
+    }
+  ],
+  "type": "registry:ui"
+}

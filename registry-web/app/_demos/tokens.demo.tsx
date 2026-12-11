@@ -10,7 +10,7 @@ export const tokensTypographyDemo: ShowcaseEntry = {
   badge: "3 Skins",
   sourceOrigin: "tokens",
   registryName: "theme-studio",
-  sourcePath: "registry-web/app/globals.css & registry/themes/*.json",
+  sourcePath: "registry-web/registry/themes/theme-studio.json",
   description:
     "涵盖官方 32 项变量 + 扩展状态色 (success/warning/info/glow) + 中英混排黄金行高与盘古微距。",
   keywords: "theme token oklch studio caffeine mono 字体 中文 行高 spacing",

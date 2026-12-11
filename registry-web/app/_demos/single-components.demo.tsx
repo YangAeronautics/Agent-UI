@@ -66,6 +66,7 @@ import {
   type AgentThinkingVariant,
 } from "@/registry/motion/text/agent-thinking"
 import { CountUp } from "@/registry/motion/text/count-up"
+import { TrendSparkline } from "@/registry/motion/surfaces/trend-sparkline"
 import { ApprovalPanel } from "@/registry/ui/approval-panel"
 import { QuestionPanel } from "@/registry/ui/question-panel"
 import { QueueDock } from "@/registry/ui/queue-dock"
@@ -528,6 +529,39 @@ function CountUpMicro() {
       >
         <PlayIcon className="size-3" />
         <span>重播滚动</span>
+      </Button>
+    </div>
+  )
+}
+
+function TrendSparklineMicro() {
+  const [rising, setRising] = React.useState(true)
+  const values = rising
+    ? [18, 24, 21, 30, 27, 36, 33, 42, 39, 48, 44, 53]
+    : [53, 46, 49, 41, 44, 36, 39, 31, 34, 26, 29, 22]
+
+  return (
+    <div className="flex w-full max-w-[240px] flex-col gap-2">
+      <div className="rounded-xl border bg-background p-3">
+        <div className="flex items-baseline justify-between gap-2">
+          <span className="text-xs text-muted-foreground">近 14 天 Token</span>
+          <span className="text-sm font-semibold text-foreground tabular-nums">
+            {rising ? "1.28M" : "0.96M"}
+          </span>
+        </div>
+        <TrendSparkline
+          values={values}
+          height={36}
+          className="mt-2"
+          label="近 14 天 Token 趋势"
+        />
+      </div>
+      <Button
+        variant="outline"
+        size="xs"
+        onClick={() => setRising((value) => !value)}
+      >
+        切换走势
       </Button>
     </div>
   )
@@ -2017,6 +2051,21 @@ export const SINGLE_COMPONENT_ITEMS: SingleComponentItem[] = [
 
 <CountUp value={99.4} decimals={1} suffix="%" />`,
     render: () => <CountUpMicro />,
+  },
+  {
+    id: "single-fx-trend-sparkline",
+    title: "趋势迷你折线",
+    registryName: "fx-trend-sparkline",
+    category: "motion",
+    sourceOrigin: "custom-fx",
+    sourcePath: "registry-web/registry/motion/surfaces/trend-sparkline.tsx",
+    description:
+      "按容器宽度实时测量的纯 SVG 折线：缺测断线、首绘描线，只用主题语义色。",
+    keywords: "sparkline trend chart token 趋势 折线 迷你图 动效",
+    usageSnippet: `import { TrendSparkline } from "@/components/motion/surfaces/trend-sparkline"
+
+<TrendSparkline values={[18, 24, 21, 30]} tone="primary" />`,
+    render: () => <TrendSparklineMicro />,
   },
 
   /* --------------------------------------------------------------------------
