@@ -14,14 +14,18 @@ import {
 const snapshot = buildSnapshot()
 
 test("registry 资产清单与类型分布", () => {
-  assert.equal(snapshot.stats.registry.total, 305)
-  assert.deepEqual(snapshot.stats.registry.byType, {
-    "registry:block": 156,
-    "registry:hook": 5,
-    "registry:lib": 17,
-    "registry:theme": 3,
-    "registry:ui": 124,
-  })
+  const { items } = JSON.parse(fs.readFileSync(path.join(ROOT, "registry.json"), "utf8"))
+  const expectedByType = Object.fromEntries(
+    Object.entries(Object.groupBy(items, (item) => item.type)).map(
+      ([type, assets]) => [type, assets.length]
+    )
+  )
+  assert.equal(snapshot.stats.registry.total, items.length)
+  assert.deepEqual(snapshot.stats.registry.byType, expectedByType)
+  assert.deepEqual(
+    snapshot.assets.map((asset) => [asset.name, asset.type]).sort(),
+    items.map((item) => [item.name, item.type]).sort()
+  )
   assert.equal(
     Object.values(snapshot.stats.registry.byType).reduce((sum, n) => sum + n, 0),
     snapshot.stats.registry.total
@@ -73,12 +77,16 @@ test("展位与资产双向一致：不引用不存在的注册名，预览数�
 
 test("覆盖分类：可预览 / 内部依赖 / 叶子 / 主题，且叶子名单已登记", () => {
   const { coverage } = snapshot.stats
-  assert.deepEqual(coverage, {
-    previewed: 177,
-    internal: 119,
-    leaf: 7,
-    theme: 2,
-  })
+  const unpreviewedThemes = snapshot.assets.filter(
+    (asset) => asset.type === "registry:theme" && asset.placements.length === 0
+  )
+  assert.equal(coverage.previewed, snapshot.stats.placements.uniqueAssets)
+  assert.equal(coverage.leaf, Object.keys(KNOWN_UNPREVIEWED).length)
+  assert.equal(coverage.theme, unpreviewedThemes.length)
+  assert.equal(
+    coverage.internal,
+    snapshot.stats.registry.total - coverage.previewed - coverage.leaf - coverage.theme
+  )
   assert.equal(
     coverage.previewed + coverage.internal + coverage.leaf + coverage.theme,
     snapshot.stats.registry.total
