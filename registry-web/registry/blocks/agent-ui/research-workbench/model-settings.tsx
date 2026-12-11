@@ -120,7 +120,7 @@ export function ModelPicker({
 }) {
   const [open, setOpen] = React.useState(false)
   const [query, setQuery] = React.useState("")
-  const selected = models.find((model) => model.id === value)
+  const selected = models.find((model) => (model.selectionKey ?? model.id) === value)
   const needle = query.trim().toLowerCase()
   const groups = React.useMemo(() => {
     const map = new Map<string, { name: string; models: ModelOption[] }>()
@@ -190,19 +190,19 @@ export function ModelPicker({
                 <p className="px-2 py-1 text-xs font-medium text-muted-foreground">{group.name}</p>
                 {group.models.map((model) => (
                   <button
-                    key={model.id}
+                    key={model.selectionKey ?? model.id}
                     type="button"
                     onClick={() => {
-                      onSelect(model.id)
+                      onSelect(model.selectionKey ?? model.id)
                       setOpen(false)
                     }}
                     className={cn(
                       "flex w-full cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50",
-                      model.id === value && "bg-accent/60"
+                      (model.selectionKey ?? model.id) === value && "bg-accent/60"
                     )}
                   >
                     <span className="min-w-0 flex-1 truncate">{model.name}</span>
-                    {model.id === value ? <CheckIcon aria-hidden className="size-3.5 text-primary" /> : null}
+                    {(model.selectionKey ?? model.id) === value ? <CheckIcon aria-hidden className="size-3.5 text-primary" /> : null}
                   </button>
                 ))}
               </div>
@@ -404,9 +404,12 @@ export function ModelRoutingSettings({
               models={models}
               value={prefs.defaultModel ?? ""}
               disabled={!data.onPreferences || !hostManaged}
-              onSelect={(id) => setPref({ defaultModel: id })}
+              onSelect={(selectionKey) => setPref({ defaultModel: selectionKey })}
             />
           </SettingsRow>
+          {data.onTestModel ? <SettingsRow label="验证默认模型" description="向当前默认模型发起一次短请求，可能消耗少量额度。">
+            <Button type="button" size="xs" variant="outline" onClick={data.onTestModel}>发送模型测试请求</Button>
+          </SettingsRow> : null}
           {data.reasoningEfforts && data.reasoningEfforts.length > 0 ? (
             <SettingsRow label="推理深度" description="需要更长的推演时提高档位，代价是耗时与费用。">
               <SegmentedSetting
@@ -427,7 +430,7 @@ export function ModelRoutingSettings({
               value={preferences?.reasoningModel ?? ""}
               placeholder="同默认模型"
               disabled={!onPreferencesChange || !hostManaged}
-              onSelect={(id) => onPreferencesChange?.({ reasoningModel: id })}
+              onSelect={(selectionKey) => onPreferencesChange?.({ reasoningModel: selectionKey })}
             />
           </SettingsRow>
           <SettingsRow label="快速后台整理模型" description="文字原句拆解、图注翻译与实验指标提取。">
@@ -436,7 +439,7 @@ export function ModelRoutingSettings({
               value={preferences?.fastModel ?? ""}
               placeholder="同默认模型"
               disabled={!onPreferencesChange || !hostManaged}
-              onSelect={(id) => onPreferencesChange?.({ fastModel: id })}
+              onSelect={(selectionKey) => onPreferencesChange?.({ fastModel: selectionKey })}
             />
           </SettingsRow>
         </SettingsCard>
@@ -445,14 +448,8 @@ export function ModelRoutingSettings({
       <div className="flex flex-col gap-2">
         <SectionLabel>图表多模态视觉精读</SectionLabel>
         <SettingsCard>
-          <SettingsRow label="视觉精读模型" description="用于论文图表的深度解读与追问。">
-            <ModelPicker
-              models={models}
-              value={prefs.visionModel ?? ""}
-              placeholder="跟随默认模型"
-              disabled={!data.onPreferences || !hostManaged}
-              onSelect={(id) => setPref({ visionModel: id })}
-            />
+          <SettingsRow label="视觉精读模型" description="填写下方 OpenAI 兼容端点支持的模型 ID；不是 DSH 提供方选择。">
+            <SavableField label="视觉服务模型 ID" value={prefs.visionModel ?? ""} placeholder="输入视觉端点支持的模型 ID" disabled={!data.onPreferences} onCommit={(id) => setPref({ visionModel: id })} />
           </SettingsRow>
           <CredentialRow name="visionApiKey" data={data} />
           <SettingsRow
@@ -751,6 +748,9 @@ export function EngineSettings({
             />
           </SettingsRow>
           <CredentialRow name="mineruApiKey" data={data} />
+          {data.onTestMineru ? <SettingsRow label="验证云端解析" description="仅发送内置单页测试 PDF，不发送研究资料；会消耗一次解析额度。">
+            <Button type="button" size="xs" variant="outline" onClick={data.onTestMineru}>解析测试 PDF</Button>
+          </SettingsRow> : null}
           <SettingsRow
             label="高级配置"
             description="只有自建部署时才需要覆盖 Python 解释器路径。"
@@ -801,6 +801,7 @@ export function EngineSettings({
               {command("reindex", "重建索引", LayersIcon)}
             </div>
           </SettingsRow>
+          <p className="py-2 pe-5 text-xs text-muted-foreground">请在「本地工具与运行时」验证 DigUp 可执行文件。权重就绪不代表 worker 可用。</p>
           <SettingsRow
             stacked
             label="检索层级阶梯"

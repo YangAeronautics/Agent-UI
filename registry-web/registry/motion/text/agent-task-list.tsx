@@ -48,12 +48,16 @@ export interface AgentTaskStep {
 }
 
 export interface AgentTaskGroup {
+  /** Stable identity for an ongoing group, independent of its changing category summary. */
+  id?: string
   /** 全部步骤落地后的完成态标题，如 "已检索并定位 3 个上下文文件" */
   title: string
   /** 步骤仍在流式到达时的运行态标题，如 "正在扫描代码仓库上下文…" */
   runningTitle?: string
   icon?: React.ComponentType<{ className?: string }>
   steps: AgentTaskStep[]
+  /** This group is a streamed process summary; controls its status icon separately from step reveal state. */
+  processStatus?: "running" | "completed" | "error"
   /**
    * 组头下面的真实内容。有它时不再渲染 steps 文案，
    * 对话流用来放思考行和工具行。
@@ -82,6 +86,8 @@ export interface AgentTaskListProps {
   collapseOnComplete?: boolean | "all"
   /** 当外部对话流进入最终正文输出时，可传入 true 强制触发自动收拢（仍允许用户手动点开回看） */
   forceCollapsed?: boolean
+  /** Stream status for custom content group icons. */
+  processStatus?: "running" | "completed" | "error"
   /** 尾部正在工作指示文案；传 false 关闭尾部指示器 */
   workingLabel?: string | false
   onComplete?: () => void
@@ -457,6 +463,7 @@ function TaskGroupSection({
   total,
   collapseOnComplete,
   forceCollapsed,
+  processStatus,
   animate,
 }: {
   task: AgentTaskGroup
@@ -466,6 +473,7 @@ function TaskGroupSection({
   total: number
   collapseOnComplete: boolean | "all"
   forceCollapsed: boolean
+  processStatus?: "running" | "completed" | "error"
   animate: boolean
 }) {
   const [manualOpen, setManualOpen] = React.useState<boolean | null>(null)
@@ -482,6 +490,15 @@ function TaskGroupSection({
       : collapseOnComplete && done)
 
   const open = manualOpen ?? !autoCollapsed
+  const statusIconClass =
+    processStatus === "running"
+      ? "text-glow"
+      : processStatus === "error"
+        ? "text-destructive"
+        : processStatus === "completed"
+          ? "text-success"
+          : custom ? (task.active ? "animate-spin text-glow motion-reduce:animate-none" : "text-success") : done ? "text-success" : "text-glow"
+
   const headerLabel = custom
     ? task.title
     : done
@@ -506,7 +523,8 @@ function TaskGroupSection({
           <Icon
             className={cn(
               "size-4 shrink-0",
-              custom ? "text-foreground" : done ? "text-success" : "text-glow"
+              statusIconClass,
+              processStatus === "running" && "animate-spin motion-reduce:animate-none"
             )}
           />
         ) : (
@@ -590,6 +608,7 @@ export function AgentTaskList({
   revealed: controlledRevealed,
   collapseOnComplete = false,
   forceCollapsed = false,
+  processStatus,
   workingLabel = "正在执行工具链…",
   onComplete,
   className,
@@ -634,14 +653,15 @@ export function AgentTaskList({
       {spans.map(({ task, headIndex, endIndex }, idx) =>
         revealed <= headIndex ? null : (
           <TaskGroupSection
-            key={`${task.title}-${idx}`}
-            task={task}
+            key={task.id ?? `${task.title}-${idx}`}
+            task={processStatus ? { ...task, processStatus } : task}
             headIndex={headIndex}
             endIndex={endIndex}
             revealed={revealed}
             total={total}
             collapseOnComplete={collapseOnComplete}
             forceCollapsed={forceCollapsed}
+            processStatus={task.processStatus ?? processStatus}
             animate={shouldAnimate}
           />
         )

@@ -7,6 +7,7 @@ import {
   BookOpenIcon,
   BrainIcon,
   CheckIcon,
+  CircleAlertIcon,
   ChevronDownIcon,
   CopyIcon,
   FileCode2Icon,
@@ -16,6 +17,7 @@ import {
   GlobeIcon,
   ImageIcon,
   ListChecksIcon,
+  LoaderCircleIcon,
   MessageCircleQuestionIcon,
   RotateCcwIcon,
   SearchIcon,
@@ -909,12 +911,10 @@ function liveLabel(part: AgentMessagePart): string {
 
 function ProcessGroup({
   parts,
-  flat,
   streaming,
   renderPart,
 }: {
   parts: readonly AgentMessagePart[]
-  flat: boolean
   streaming: boolean
   renderPart: (part: AgentMessagePart) => React.ReactNode
 }) {
@@ -930,17 +930,24 @@ function ProcessGroup({
     return <>{parts.map(renderPart)}</>
   }
 
+  const failed = parts.some((part) => part.type === "tool-call" && part.status === "error")
+  const running = streaming || parts.some(partIsLive)
+  const StatusIcon = failed && !running ? CircleAlertIcon : running ? LoaderCircleIcon : CheckIcon
+  const processStatus = failed && !running ? "error" : running ? "running" : "completed"
+
   return (
     <AgentTaskList
       run={false}
       revealed={rows.length + 1}
       collapseOnComplete={false}
-      forceCollapsed={!flat && !streaming}
       workingLabel={false}
       tasks={[
         {
           title,
-          active: streaming,
+          id: `process-${parts[0]!.type === "tool-call" ? parts[0]!.id : partKey(parts[0]!, parts.indexOf(parts[0]!))}`,
+          active: running,
+          icon: StatusIcon,
+          processStatus,
           steps: rows.map((part) => ({
             label: liveLabel(part),
             running: partIsLive(part),
@@ -998,41 +1005,41 @@ function AssistantTurn({
     setOpen(!canCollapse)
   }, [canCollapse])
 
-  const firstProcess = parts.findIndex(isProcessPart)
-  const before = firstProcess === -1 ? parts : parts.slice(0, firstProcess)
-  const processParts = parts.filter(isProcessPart)
-  const after =
-    firstProcess === -1 ? [] : parts.slice(firstProcess).filter((part) => !isProcessPart(part))
-  const lastText = [...after].reverse().find((part) => part.type === "text")
-  const visibleAfter =
+  const lastText = [...parts].reverse().find((part) => part.type === "text")
+  const visibleParts =
     foldedReplies === "final" && !isLatest
-      ? after.filter((part) => part.type !== "text" || part === lastText)
-      : after
+      ? parts.filter((part) => part.type !== "text" || part === lastText)
+      : parts
   const indexed = (part: AgentMessagePart) => renderPart(part, parts.indexOf(part))
-  const flatProcess = detail === "verbose" || isLatest || streaming || locked
+  const groups: Array<{ kind: "process" | "part"; parts: AgentMessagePart[] }> = []
+  for (const part of visibleParts) {
+    const kind = isProcessPart(part) ? "process" : "part"
+    const last = groups[groups.length - 1]
+    if (last?.kind === kind) last.parts.push(part)
+    else groups.push({ kind, parts: [part] })
+  }
 
   const body = (
     <div className="flex flex-col">
-      {before.length > 0 ? (
-        <div className="mb-1 flex flex-col gap-1">{before.map(indexed)}</div>
-      ) : null}
-      {processParts.length > 0 ? (
-        <ProcessGroup
-          parts={processParts}
-          flat={flatProcess || detail === "detailed"}
-          streaming={streaming}
-          renderPart={indexed}
-        />
-      ) : null}
-      {visibleAfter.length > 0 ? (
-        <div className={cn("flex flex-col gap-4", processParts.length > 0 && "mt-3")}>
-          {visibleAfter.map((part) => (
-            <div key={partKey(part, parts.indexOf(part))} className={cn(answerPart(part) && "text-sm leading-6")}>
+      {groups.map((group, groupIndex) =>
+        group.kind === "process" ? (
+          <ProcessGroup
+            key={`process-${parts.indexOf(group.parts[0]!)}`}
+            parts={group.parts}
+            streaming={streaming}
+            renderPart={indexed}
+          />
+        ) : (
+          group.parts.map((part, partIndex) => (
+            <div
+              key={partKey(part, parts.indexOf(part))}
+              className={cn("flex flex-col gap-1", answerPart(part) && "text-sm leading-6", groupIndex > 0 && partIndex === 0 && "mt-3")}
+            >
               {indexed(part)}
             </div>
-          ))}
-        </div>
-      ) : null}
+          ))
+        )
+      )}
       {footer ? <div className="mt-4">{footer}</div> : null}
     </div>
   )
@@ -1378,6 +1385,7 @@ export function AgentChatThread({
                                           onOpenSession: () => onOpenSubagentSession(session),
                                         }
                                       : {}),
+                                    ...(part.literatureHits === undefined ? {} : { literatureNote: part.literatureNote ?? 'Found library matches' }),
                                     ...(part.literatureHits && (onSelectPaper || onOpenSource)
                                       ? {
                                           onOpenLiterature: (hit: ToolCallLiteratureHit) => {
