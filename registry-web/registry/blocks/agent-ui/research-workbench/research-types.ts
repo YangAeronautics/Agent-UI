@@ -19,11 +19,11 @@ export type ResearchScreen =
 
 export type ResearchSettingsTab =
   | "profile"
-  | "general"
   | "appearance"
+  | "workflow"
   | "models"
+  | "engines"
   | "storage"
-  | "agents"
 
 /** Host-owned content shown as an additional view in the research capability library. */
 export interface ResearchCapabilityModule {
@@ -52,8 +52,12 @@ export function researchContributionViews<T extends { id: string }>(entries: rea
 }
 
 export type ResearchSkin = "studio" | "caffeine" | "mono"
-export type ResearchColorMode = "light" | "dark"
+/** `system` means "follow the DSH host theme"; the workbench resolves it for rendering. */
+export type ResearchColorMode = "system" | "light" | "dark"
 export type ResearchDensity = "compact" | "default" | "comfortable"
+export type ResearchReadingScale = "small" | "normal" | "large"
+export type ResearchCanvasCreatePolicy = "propose" | "draft-only"
+export type ResearchCitationStyle = "apa" | "ieee" | "gbt7714" | "bibtex"
 export type ResearchAgentKind = "auto" | "specialist" | "custom"
 export const RESEARCH_OBJECT_KINDS = [
   "survey", "idea", "experiment", "dataset", "figure", "manuscript", "patent", "deck",
@@ -897,6 +901,33 @@ export interface ReadinessCheck {
   detail: string
 }
 
+/** One row of the aggregated environment self-check (`GET /werden/api/diagnostics`). */
+export interface ResearchDiagnosticCheck {
+  id: string
+  label: string
+  status: Readiness
+  /** 收起时的一行状态。 */
+  summary: string
+  /** 不可用时研究者会失去什么，绝不伪装成已经就绪。 */
+  detail: string
+  details?: string[]
+  /** 只有真正能修复时才给动作。 */
+  action?: { id: "return-dsh" | "open-engines" | "open-models"; label: string }
+}
+
+/** 真实运行时诊断：真实数据根、Schema 版本、已加载子组件与各引擎健康度。 */
+export interface ResearchDiagnostics {
+  storageRoot: string
+  schemaVersion: number
+  layoutVersion: number
+  components: string[]
+  checks: ResearchDiagnosticCheck[]
+  index: { figures: number; texts: number }
+  degraded: boolean
+  reason: string | null
+  generatedAt: number
+}
+
 export interface ResearchGraphNode {
   id: string
   topicId: string
@@ -928,6 +959,10 @@ export interface ResearchSidebarProps {
   userName: string
   userRole?: string
   colorMode?: ResearchColorMode
+  /** 解析后的实际明暗，决定用户菜单的切换方向。 */
+  resolvedColorMode?: "light" | "dark"
+  /** 环境自检是否存在未就绪项，决定「环境就绪检查」右侧的状态点。 */
+  diagnosticsDegraded?: boolean
   onScreenChange: (screen: ResearchScreen) => void
   onTopicChange: (topicId: string) => void
   onOpenSession: (sessionId: string) => void
@@ -985,7 +1020,20 @@ export interface ResearchSessionLineage {
 export interface ResearchPreferences {
   auditBeforeReportWrite: boolean
   defaultPageCitations: boolean
-  autoBindCanvasNode: boolean
+  notifyApprovals: boolean
+  notifyLongTasks: boolean
+  notifySound: boolean
+  reducedMotion: boolean
+  readingScale: ResearchReadingScale
+  canvasCreatePolicy: ResearchCanvasCreatePolicy
+  defaultStartAgentId?: string
+  /** 深度推演与审计模型；空值表示同默认模型。 */
+  reasoningModel?: string
+  /** 快速后台整理模型；空值表示同默认模型。 */
+  fastModel?: string
+  defaultJournalPreset?: string
+  defaultPlotPalette?: string
+  citationStyle: ResearchCitationStyle
 }
 
 /** 可编辑的研究者跨课题画像（对应 `.werden/dossier/profile.json`）。 */
@@ -1097,6 +1145,8 @@ export interface ResearchSettingsProps {
   settingsSections?: readonly ResearchSettingsSection[] | undefined
   skin: ResearchSkin
   colorMode: ResearchColorMode
+  /** 解析后的实际明暗，供 `system` 时展示“当前跟随宿主：浅色/深色”。 */
+  resolvedColorMode?: "light" | "dark"
   density: ResearchDensity
   onSkinChange: (skin: ResearchSkin) => void
   onColorModeChange: (mode: ResearchColorMode) => void
@@ -1105,6 +1155,10 @@ export interface ResearchSettingsProps {
   onPreferencesChange?: (patch: Partial<ResearchPreferences>) => void
   storageRoot?: string
   checks?: ReadinessCheck[]
+  diagnostics?: ResearchDiagnostics | null
+  onRecheckDiagnostics?: () => void
+  onDiagnosticAction?: (action: "return-dsh" | "open-engines" | "open-models") => void
+  onExportTopic?: () => void
   profile?: ResearcherProfileData
   onSaveProfile?: (profile: ResearcherProfileData) => void
   dossierMetrics?: ResearchDossierMetrics | null
@@ -1406,6 +1460,11 @@ export interface ResearchWorkbenchProps extends ResearchCanvasActions {
   preferences?: ResearchPreferences
   onPreferencesChange?: (patch: Partial<ResearchPreferences>) => void
   storageRoot?: string
+  diagnostics?: ResearchDiagnostics | null
+  onRecheckDiagnostics?: () => void
+  onDiagnosticAction?: (action: "return-dsh" | "open-engines" | "open-models") => void
+  /** 宿主持有的实际明暗。`colorMode` 为 `system` 时用它解析。 */
+  hostColorMode?: "light" | "dark"
   researcherProfile?: ResearcherProfileData
   onSaveResearcherProfile?: (profile: ResearcherProfileData) => void
   dossierMetrics?: ResearchDossierMetrics | null

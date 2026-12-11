@@ -67,7 +67,9 @@ function ResearchSidebar({
   screen,
   userName,
   userRole = "科研工作台",
-  colorMode = "light",
+  colorMode = "system",
+  resolvedColorMode,
+  diagnosticsDegraded = false,
   onScreenChange,
   onExit,
   onOpenSettings,
@@ -81,6 +83,8 @@ function ResearchSidebar({
   const [status, setStatus] = React.useState<UserStatusId>("online")
   const currentStatus =
     USER_STATUSES.find((item) => item.id === status) ?? USER_STATUSES[0]
+  // `system` has no toggle direction of its own; resolve it to the host's current palette.
+  const effectiveMode = resolvedColorMode ?? (colorMode === "dark" ? "dark" : "light")
 
   function openSettingsTab(tab: ResearchSettingsTab) {
     setMenuOpen(false)
@@ -336,7 +340,7 @@ function ResearchSidebar({
                 <button
                   type="button"
                   data-slot="research-user-menu-settings"
-                  onClick={() => openSettingsTab("general")}
+                  onClick={() => openSettingsTab("workflow")}
                   className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50"
                 >
                   <SettingsIcon className="size-4 text-muted-foreground" />
@@ -346,15 +350,15 @@ function ResearchSidebar({
               <li className="list-none">
                 <button
                   type="button"
-                  data-slot="research-user-menu-onboarding"
-                  onClick={() => {
-                    setMenuOpen(false)
-                    onScreenChange("onboarding")
-                  }}
+                  data-slot="research-user-menu-environment"
+                  onClick={() => openSettingsTab("storage")}
                   className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50"
                 >
                   <CompassIcon className="size-4 text-muted-foreground" />
-                  <span>环境就绪引导</span>
+                  <span className="flex-1">环境就绪检查</span>
+                  {diagnosticsDegraded ? (
+                    <span aria-hidden className="size-1.5 rounded-full bg-warning" />
+                  ) : null}
                 </button>
               </li>
               {onColorModeChange ? (
@@ -363,17 +367,20 @@ function ResearchSidebar({
                     type="button"
                     data-slot="research-user-menu-mode"
                     onClick={() => {
-                      onColorModeChange(colorMode === "dark" ? "light" : "dark")
+                      onColorModeChange(effectiveMode === "dark" ? "light" : "dark")
                       setMenuOpen(false)
                     }}
                     className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50"
                   >
-                    {colorMode === "dark" ? (
+                    {effectiveMode === "dark" ? (
                       <SunIcon className="size-4 text-muted-foreground" />
                     ) : (
                       <MoonIcon className="size-4 text-muted-foreground" />
                     )}
-                    <span>{colorMode === "dark" ? "切换浅色模式" : "切换深色模式"}</span>
+                    <span>
+                      {effectiveMode === "dark" ? "切换浅色模式" : "切换深色模式"}
+                      {colorMode === "system" ? "（当前跟随宿主）" : ""}
+                    </span>
                   </button>
                 </li>
               ) : null}

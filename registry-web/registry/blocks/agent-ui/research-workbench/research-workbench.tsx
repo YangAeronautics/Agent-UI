@@ -328,6 +328,10 @@ export function ResearchWorkbench({
   preferences,
   onPreferencesChange,
   storageRoot,
+  diagnostics,
+  onRecheckDiagnostics,
+  onDiagnosticAction,
+  hostColorMode,
   researcherProfile,
   onSaveResearcherProfile,
   dossierMetrics, libraryData, modelSettings,
@@ -367,6 +371,11 @@ export function ResearchWorkbench({
   const [objectAction, setObjectAction] = React.useState<{ key: string; status: "pending" | "done" | "error" }>()
   const [settingsOpen, setSettingsOpen] = React.useState(false)
   const [settingsTab, setSettingsTab] = React.useState<ResearchSettingsTab>("profile")
+  // `system` defers to the host palette; everything visual reads the resolved value.
+  const resolvedColorMode =
+    colorMode === "system" ? (hostColorMode ?? "light") : colorMode
+  const reducedMotion = preferences?.reducedMotion === true
+  const readingScale = preferences?.readingScale ?? "normal"
   // 独立预览页没有宿主替它保管折叠状态，自己保管。
   const [localCollapsed, setLocalCollapsed] = React.useState(false)
   const [portalEl, setPortalEl] = React.useState<HTMLElement | null>(null)
@@ -496,7 +505,20 @@ export function ResearchWorkbench({
     onDensityChange?.(next)
   }
 
-  function openSettingsModal(tab: ResearchSettingsTab = "general") {
+  /** Diagnostics actions stay inside the panel unless the host overrides them. */
+  function handleDiagnosticAction(action: "return-dsh" | "open-engines" | "open-models") {
+    if (onDiagnosticAction) {
+      onDiagnosticAction(action)
+      return
+    }
+    if (action === "return-dsh") {
+      onExit?.()
+      return
+    }
+    openSettingsModal(action === "open-models" ? "models" : "engines")
+  }
+
+  function openSettingsModal(tab: ResearchSettingsTab = "workflow") {
     setSettingsTab(tab)
     setSettingsOpen(true)
     setNavOpen(false)
@@ -779,6 +801,8 @@ export function ResearchWorkbench({
       userName={userName}
       userRole={userRole}
       colorMode={colorMode}
+      resolvedColorMode={resolvedColorMode}
+      diagnosticsDegraded={diagnostics?.degraded === true}
       onScreenChange={setScreen}
       onTopicChange={setTopic}
       onOpenSession={(sessionId) => {
@@ -1014,7 +1038,7 @@ export function ResearchWorkbench({
             {...(modelSettings !== undefined ? { modelSettings } : {})}
             settingsSections={settingsSections}
             embedded
-            initialTab="general"
+            initialTab="workflow"
             skin={skin}
             colorMode={colorMode}
             density={density}
@@ -1022,6 +1046,11 @@ export function ResearchWorkbench({
             {...(onPreferencesChange ? { onPreferencesChange } : {})}
             {...(storageRoot !== undefined ? { storageRoot } : {})}
             checks={checks}
+            resolvedColorMode={resolvedColorMode}
+            {...(diagnostics !== undefined ? { diagnostics } : {})}
+            {...(onRecheckDiagnostics ? { onRecheckDiagnostics } : {})}
+            onDiagnosticAction={handleDiagnosticAction}
+            {...(topicId && onExportTopic ? { onExportTopic: () => void onExportTopic(topicId) } : {})}
             {...(researcherProfile !== undefined ? { profile: researcherProfile } : {})}
             {...(onSaveResearcherProfile ? { onSaveProfile: onSaveResearcherProfile } : {})}
             {...(dossierMetrics !== undefined ? { dossierMetrics } : {})}
@@ -1051,6 +1080,11 @@ export function ResearchWorkbench({
             {...(onPreferencesChange ? { onPreferencesChange } : {})}
             {...(storageRoot !== undefined ? { storageRoot } : {})}
             checks={checks}
+            resolvedColorMode={resolvedColorMode}
+            {...(diagnostics !== undefined ? { diagnostics } : {})}
+            {...(onRecheckDiagnostics ? { onRecheckDiagnostics } : {})}
+            onDiagnosticAction={handleDiagnosticAction}
+            {...(topicId && onExportTopic ? { onExportTopic: () => void onExportTopic(topicId) } : {})}
             {...(researcherProfile !== undefined ? { profile: researcherProfile } : {})}
             {...(onSaveResearcherProfile ? { onSaveProfile: onSaveResearcherProfile } : {})}
             {...(dossierMetrics !== undefined ? { dossierMetrics } : {})}
@@ -1091,7 +1125,7 @@ export function ResearchWorkbench({
   const frame = (extraClass: string) =>
     cn(
       "bg-sidebar text-foreground",
-      colorMode === "dark" && "dark",
+      resolvedColorMode === "dark" && "dark",
       extraClass
     )
 
@@ -1412,6 +1446,11 @@ export function ResearchWorkbench({
       {...(onPreferencesChange ? { onPreferencesChange } : {})}
       {...(storageRoot !== undefined ? { storageRoot } : {})}
       checks={checks}
+      resolvedColorMode={resolvedColorMode}
+      {...(diagnostics !== undefined ? { diagnostics } : {})}
+      {...(onRecheckDiagnostics ? { onRecheckDiagnostics } : {})}
+      onDiagnosticAction={handleDiagnosticAction}
+      {...(topicId && onExportTopic ? { onExportTopic: () => void onExportTopic(topicId) } : {})}
       {...(researcherProfile !== undefined ? { profile: researcherProfile } : {})}
       {...(onSaveResearcherProfile ? { onSaveProfile: onSaveResearcherProfile } : {})}
       {...(dossierMetrics !== undefined ? { dossierMetrics } : {})}
@@ -1437,8 +1476,10 @@ export function ResearchWorkbench({
       data-theme={skin}
       data-density={density}
       data-slot="research-workbench"
+      data-reading-scale={readingScale}
+      data-reduced-motion={reducedMotion ? "" : undefined}
       className={frame("relative flex h-full min-h-0 min-w-0 flex-1 flex-col")}
-      style={{ colorScheme: colorMode }}
+      style={{ colorScheme: resolvedColorMode }}
     >
       {!hasFullOverlay ? windowsTitlebarToggle : null}
       <div
@@ -1462,7 +1503,9 @@ export function ResearchWorkbench({
       data-theme={skin}
       data-density={density}
       data-slot="research-sidebar-root"
-      style={{ colorScheme: colorMode }}
+      data-reading-scale={readingScale}
+      data-reduced-motion={reducedMotion ? "" : undefined}
+      style={{ colorScheme: resolvedColorMode }}
       className={frame("relative h-full")}
     >
       <div className="h-full" {...(settingsOpen && !hasFullOverlay ? { inert: true } : {})}>
@@ -1486,10 +1529,12 @@ export function ResearchWorkbench({
       data-theme={skin}
       data-density={density}
       data-slot="research-overlay-root"
-      style={{ colorScheme: colorMode }}
+      data-reading-scale={readingScale}
+      data-reduced-motion={reducedMotion ? "" : undefined}
+      style={{ colorScheme: resolvedColorMode }}
       className={cn(
         "pointer-events-none relative h-full w-full text-foreground",
-        colorMode === "dark" && "dark"
+        resolvedColorMode === "dark" && "dark"
       )}
     >
       {windowsTitlebarToggle}
@@ -1517,7 +1562,9 @@ export function ResearchWorkbench({
       data-werden-ui=""
       data-theme={skin}
       data-density={density}
-      style={{ colorScheme: colorMode }}
+      data-reading-scale={readingScale}
+      data-reduced-motion={reducedMotion ? "" : undefined}
+      style={{ colorScheme: resolvedColorMode }}
       className={frame(cn("relative flex h-[820px] w-full flex-row overflow-hidden rounded-2xl border", className))}
     >
       <PortalContainerProvider container={portalEl}>

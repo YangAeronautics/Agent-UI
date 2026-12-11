@@ -501,9 +501,9 @@ export const DEMO_MODULES: CapabilityModule[] = [
 ]
 
 export const DEMO_CHECKS: ReadinessCheck[] = [
-  { id: "check-workspace", label: "数据目录", status: "ready", detail: "已选定一个本地目录，课题和论文都会放在这里。" },
-  { id: "check-model", label: "模型凭据", status: "missing", detail: "还没有可用的模型密钥。对话目前是演示，不会真正发给模型。" },
-  { id: "check-parse", label: "解析服务", status: "failed", detail: "解析服务没有响应。导入的 PDF 暂时不能变成可引用的段落。" },
+  { id: "check-workspace", label: "科研数据仓读写", status: "ready", detail: "所有课题共用同一个数据根：objects/ 存对象真身、library/ 存共享论文与素材、topics/ 只做按需导出。" },
+  { id: "check-model", label: "对话模型目录", status: "missing", detail: "宿主还没有可用模型。对话目前是演示，不会真正发给模型。" },
+  { id: "check-parse", label: "MinerU 版面解析", status: "failed", detail: "解析服务没有响应。导入的 PDF 暂时退回纯文本，不生成图表切片。" },
 ]
 
 const HEAT_CITE: ResearchCite = {

@@ -3501,13 +3501,23 @@
       "name": "block-model-settings",
       "type": "registry:block",
       "title": "block-model-settings",
-      "dependencies": [],
+      "dependencies": [
+        "lucide-react"
+      ],
       "registryDependencies": [
+        "alert",
+        "badge",
         "block-library-contract",
+        "block-research-types",
+        "block-settings-primitives",
         "button",
-        "input",
+        "collapsible",
+        "input-group",
+        "popover",
         "progress",
-        "switch"
+        "select",
+        "switch",
+        "utils"
       ],
       "files": [
         {
@@ -4003,13 +4013,17 @@
         "lucide-react"
       ],
       "registryDependencies": [
+        "alert",
         "badge",
         "block-model-settings",
         "block-research-types",
+        "block-settings-primitives",
         "button",
+        "collapsible",
         "empty",
         "input",
-        "segmented-control",
+        "progress",
+        "select",
         "switch",
         "textarea",
         "utils"
@@ -4207,6 +4221,30 @@
           "path": "registry/blocks/agent-ui/research-workbench/sentence-detail-view.tsx",
           "type": "registry:block",
           "target": "components/blocks/agent-ui/research-workbench/sentence-detail-view.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-settings-primitives",
+      "type": "registry:block",
+      "title": "block-settings-primitives",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "badge",
+        "block-research-types",
+        "button",
+        "collapsible",
+        "input-group",
+        "segmented-control",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/research-workbench/settings-primitives.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/research-workbench/settings-primitives.tsx"
         }
       ]
     },

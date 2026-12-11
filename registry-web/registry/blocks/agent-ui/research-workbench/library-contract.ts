@@ -81,15 +81,30 @@ export interface EnginePrefs {
   digupDownloadSource: "huggingface" | "hf-mirror" | "local"
   defaultModel: string
   visionModel: string
+  visionEndpoint: string
+  localMineruCommand: string
+  pythonCommand: string
+  scholarMailto: string
+  maxSearchResults: number
 }
-export type EngineCommand =
-  | "speed"
-  | "directory"
-  | "reindex"
-  | "probe-local"
-  | "test-cloud"
+/** Only the two commands the bridge actually implements; dead buttons stay out of the panel. */
+export type EngineCommand = "speed" | "reindex"
 export type PackageAction = "download" | "pause" | "resume" | "verify"
 export type KeyName = "mineruApiKey" | "visionApiKey"
+export interface ModelOption {
+  id: string
+  label: string
+  provider: string
+  providerName: string
+  name: string
+  description?: string
+}
+export interface ExternalSourceState {
+  id: "openalex" | "crossref" | "arxiv" | "pubmed" | "dblp"
+  name: string
+  status: "ready" | "missing" | "failed"
+  hint: string
+}
 export interface ModelSettingsData {
   prefs?: Partial<EnginePrefs>
   credentials?: Partial<
@@ -101,10 +116,19 @@ export interface ModelSettingsData {
   directory?: string
   indexedFigures?: number
   indexedTexts?: number
-  models?: Array<{ id: string; label: string }>
+  models?: ModelOption[]
+  /** 当前默认模型声明的推理档位；缺省时不画推理控件。 */
+  reasoningEfforts?: Array<{ id: string; name: string }>
+  reasoningEffort?: string
+  /** 内置免费检索源的最近状态；`missing` 表示宿主未报告、不代表已连通。 */
+  sources?: ExternalSourceState[]
   feedback?: string
+  degraded?: boolean
   onPreferences?: (patch: Partial<EnginePrefs>) => void
   onCredential?: (name: KeyName, value: string | null) => void
   onPackage?: (id: PackageId, action: PackageAction) => void
   onCommand?: (command: EngineCommand) => void
+  onReasoningEffort?: (effort: string) => void
+  onReturnToHost?: () => void
+  onRecheck?: () => void
 }

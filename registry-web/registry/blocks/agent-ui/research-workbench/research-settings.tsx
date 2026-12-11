@@ -2,30 +2,42 @@
 
 import * as React from "react"
 import {
-  ArrowUpRightIcon,
+  AlertTriangleIcon,
   BookCheckIcon,
   BotIcon,
   CheckCircle2Icon,
   CheckIcon,
+  ChevronDownIcon,
   DatabaseIcon,
   FileCheck2Icon,
   FolderTreeIcon,
+  GaugeIcon,
+  HardDriveIcon,
+  NetworkIcon,
   PaletteIcon,
   PencilLineIcon,
   PlusIcon,
   PuzzleIcon,
+  RefreshCwIcon,
   SettingsIcon,
   ShieldAlertIcon,
+  ShieldCheckIcon,
   SparklesIcon,
   UserRoundIcon,
   XIcon,
   type LucideIcon,
 } from "lucide-react"
 
-import { ModelSettings } from "./model-settings"
+import { EngineSettings, ModelRoutingSettings } from "./model-settings"
 import { cn } from "@/registry/lib/utils"
+import { Alert, AlertDescription, AlertTitle } from "@/registry/ui/alert"
 import { Badge } from "@/registry/ui/badge"
 import { Button } from "@/registry/ui/button"
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/registry/ui/collapsible"
 import {
   Empty,
   EmptyDescription,
@@ -33,25 +45,44 @@ import {
   EmptyTitle,
 } from "@/registry/ui/empty"
 import { Input } from "@/registry/ui/input"
+import { Progress } from "@/registry/ui/progress"
 import {
-  SegmentedControl,
-  SegmentedControlItem,
-} from "@/registry/ui/segmented-control"
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+  SelectTrigger,
+  SelectValue,
+} from "@/registry/ui/select"
 import { Switch } from "@/registry/ui/switch"
 import { Textarea } from "@/registry/ui/textarea"
 
+import {
+  PathCopyChip,
+  ReadinessBadge,
+  SectionLabel,
+  SegmentedSetting,
+  ServiceAccordionCard,
+  SettingsCard,
+  SettingsRow,
+  StatusDot,
+} from "./settings-primitives"
 import { researchContributionViews } from "./research-types"
 import type {
   Readiness,
   ResearchAgent,
   ResearchAgentTone,
+  ResearchDiagnostics,
   ResearchDensity,
   ResearchDossierMetrics,
-  ResearcherProfileData,
   ResearchPreferences,
+  ResearchReadingScale,
   ResearchSettingsProps,
   ResearchSettingsTab,
+  ResearchSkin,
   ResearchTopic,
+  ResearcherProfileData,
 } from "./research-types"
 
 const NAV_GROUPS: Array<{
@@ -59,30 +90,42 @@ const NAV_GROUPS: Array<{
   items: Array<{ id: string; label: string; icon: LucideIcon }>
 }> = [
   {
-    label: "研究者与贡献",
+    label: "个人与界面",
     items: [
-      { id: "profile", label: "AI 贡献档案", icon: UserRoundIcon },
-      { id: "general", label: "学术与证据纪律", icon: SettingsIcon },
-      { id: "appearance", label: "外观与密度", icon: PaletteIcon },
+      { id: "profile", label: "研究者档案", icon: UserRoundIcon },
+      { id: "appearance", label: "外观与阅读", icon: PaletteIcon },
     ],
   },
   {
-    label: "单一数据仓",
+    label: "科研工作流与引擎",
     items: [
-      { id: "models", label: "模型与解析配置", icon: SparklesIcon },
-      { id: "storage", label: "数据目录与环境", icon: DatabaseIcon },
-      { id: "agents", label: "智能体与预设", icon: BotIcon },
+      { id: "workflow", label: "科研偏好与严谨度", icon: SettingsIcon },
+      { id: "models", label: "模型路由", icon: SparklesIcon },
+      { id: "engines", label: "文献解析与检索", icon: NetworkIcon },
     ],
+  },
+  {
+    label: "底座与诊断",
+    items: [{ id: "storage", label: "数据仓与环境诊断", icon: DatabaseIcon }],
   },
 ]
 
 const PAGE_TITLES: Record<ResearchSettingsTab, string> = {
-  profile: "研究者画像与 AI 贡献档案",
-  general: "学术严谨度与证据纪律",
-  appearance: "工作台外观与排版密度",
-  models: "模型与解析配置",
-  storage: "单一数据仓与环境健康度",
-  agents: "智能体预设清单",
+  profile: "研究者档案",
+  appearance: "外观与阅读",
+  workflow: "科研偏好与严谨度",
+  models: "模型路由",
+  engines: "文献解析与检索",
+  storage: "数据仓与环境诊断",
+}
+
+const TAB_HINTS: Partial<Record<ResearchSettingsTab, string>> = {
+  profile: "跨课题画像与 AI 辅助声明",
+  appearance: "皮肤、明暗与动效",
+  workflow: "证据纪律、协作策略与写作体例",
+  models: "对话与任务模型路由",
+  engines: "版面解析、语义检索与学术源",
+  storage: "唯一数据根与服务自检",
 }
 
 const ACADEMIC_STAGES: ResearcherProfileData["academicStage"][] = [
@@ -95,7 +138,13 @@ const ACADEMIC_STAGES: ResearcherProfileData["academicStage"][] = [
 const DEFAULT_PREFERENCES: ResearchPreferences = {
   auditBeforeReportWrite: true,
   defaultPageCitations: true,
-  autoBindCanvasNode: true,
+  notifyApprovals: true,
+  notifyLongTasks: true,
+  notifySound: false,
+  reducedMotion: false,
+  readingScale: "normal",
+  canvasCreatePolicy: "propose",
+  citationStyle: "apa",
 }
 
 const TONE_BAR_BG: Record<ResearchAgentTone, string> = {
@@ -106,6 +155,73 @@ const TONE_BAR_BG: Record<ResearchAgentTone, string> = {
   5: "bg-chart-5",
 }
 
+/** 15 套常见期刊/会议版面预设；供绘图与写作分身读取默认值。 */
+const JOURNAL_PRESETS: Array<{ id: string; label: string; group: string }> = [
+  { id: "nature", label: "Nature 单栏 / 双栏", group: "综合顶刊" },
+  { id: "science", label: "Science", group: "综合顶刊" },
+  { id: "cell", label: "Cell Press", group: "综合顶刊" },
+  { id: "pnas", label: "PNAS", group: "综合顶刊" },
+  { id: "lancet", label: "The Lancet", group: "医学" },
+  { id: "nejm", label: "NEJM", group: "医学" },
+  { id: "ieee", label: "IEEE Transactions", group: "工程与计算" },
+  { id: "acm", label: "ACM 双栏", group: "工程与计算" },
+  { id: "neurips", label: "NeurIPS", group: "工程与计算" },
+  { id: "icml", label: "ICML", group: "工程与计算" },
+  { id: "iclr", label: "ICLR", group: "工程与计算" },
+  { id: "cvpr", label: "CVPR", group: "工程与计算" },
+  { id: "chi", label: "ACM CHI", group: "工程与计算" },
+  { id: "elsevier", label: "Elsevier 通用", group: "通用模板" },
+  { id: "springer-lncs", label: "Springer LNCS", group: "通用模板" },
+]
+
+/** 色盲与灰阶安全的科研色板，色块仅供预览。 */
+const PLOT_PALETTES: Array<{ id: string; label: string; swatches: string[] }> = [
+  { id: "okabe-ito", label: "Okabe-Ito", swatches: ["oklch(0.62 0.16 45)", "oklch(0.72 0.14 210)", "oklch(0.72 0.16 140)", "oklch(0.80 0.14 90)", "oklch(0.55 0.14 300)"] },
+  { id: "tol-bright", label: "Tol Bright", swatches: ["oklch(0.66 0.19 45)", "oklch(0.70 0.14 215)", "oklch(0.70 0.17 140)", "oklch(0.82 0.13 95)", "oklch(0.58 0.16 330)"] },
+  { id: "tol-muted", label: "Tol Muted", swatches: ["oklch(0.60 0.10 45)", "oklch(0.62 0.08 215)", "oklch(0.62 0.10 140)", "oklch(0.72 0.09 95)", "oklch(0.55 0.10 330)"] },
+  { id: "viridis", label: "Viridis", swatches: ["oklch(0.35 0.11 280)", "oklch(0.48 0.12 250)", "oklch(0.58 0.12 200)", "oklch(0.70 0.14 140)", "oklch(0.86 0.16 95)"] },
+  { id: "cividis", label: "Cividis", swatches: ["oklch(0.28 0.05 265)", "oklch(0.42 0.06 250)", "oklch(0.58 0.07 190)", "oklch(0.72 0.10 110)", "oklch(0.88 0.14 95)"] },
+  { id: "grayscale", label: "灰阶安全", swatches: ["oklch(0.30 0 0)", "oklch(0.45 0 0)", "oklch(0.60 0 0)", "oklch(0.75 0 0)", "oklch(0.88 0 0)"] },
+]
+
+const CITATION_STYLES: Array<{ id: ResearchPreferences["citationStyle"]; label: string }> = [
+  { id: "apa", label: "APA" },
+  { id: "ieee", label: "IEEE" },
+  { id: "gbt7714", label: "GB/T 7714" },
+  { id: "bibtex", label: "BibTeX" },
+]
+
+const READING_SCALES: Array<{ id: ResearchReadingScale; label: string }> = [
+  { id: "small", label: "小" },
+  { id: "normal", label: "标准" },
+  { id: "large", label: "大" },
+]
+
+/** 三套皮肤的微缩骨架样本（OKLCH 静态样本，明暗各自一套，不跟随外层翻转）。 */
+const SKIN_SAMPLE: Record<
+  ResearchSkin,
+  Record<"light" | "dark", { frame: string; stage: string; card: string; line: string; accent: string }>
+> = {
+  studio: {
+    light: { frame: "oklch(0.94 0.004 260)", stage: "oklch(0.978 0.002 260)", card: "oklch(1 0 0)", line: "oklch(0.24 0.006 260)", accent: "oklch(0.55 0.22 263)" },
+    dark: { frame: "oklch(0.165 0.004 260)", stage: "oklch(0.235 0.005 260)", card: "oklch(0.285 0.006 260)", line: "oklch(0.95 0.002 260)", accent: "oklch(0.62 0.21 260)" },
+  },
+  caffeine: {
+    light: { frame: "oklch(0.932 0.010 72)", stage: "oklch(0.974 0.005 75)", card: "oklch(0.996 0.002 75)", line: "oklch(0.25 0.012 50)", accent: "oklch(0.4341 0.0392 41.99)" },
+    dark: { frame: "oklch(0.20 0.008 55)", stage: "oklch(0.228 0.008 55)", card: "oklch(0.268 0.010 55)", line: "oklch(0.949 0.006 75)", accent: "oklch(0.76 0.14 72)" },
+  },
+  mono: {
+    light: { frame: "oklch(0.90 0 0)", stage: "oklch(0.965 0 0)", card: "oklch(1 0 0)", line: "oklch(0.18 0 0)", accent: "oklch(0.36 0 0)" },
+    dark: { frame: "oklch(0.15 0 0)", stage: "oklch(0.22 0 0)", card: "oklch(0.27 0 0)", line: "oklch(0.92 0 0)", accent: "oklch(0.75 0 0)" },
+  },
+}
+
+const SKIN_META: Array<{ id: ResearchSkin; title: string; hint: string }> = [
+  { id: "studio", title: "Studio", hint: "理性科研蓝，层次清晰" },
+  { id: "caffeine", title: "Caffeine", hint: "暖纸护眼，适合长文精读" },
+  { id: "mono", title: "Mono", hint: "等宽线框，高对比无阴影" },
+]
+
 function formatCompactCount(value: number | null): string {
   if (value === null) return "未统计"
   if (value < 1_000) return String(value)
@@ -113,92 +229,29 @@ function formatCompactCount(value: number | null): string {
   return `${(value / 1_000_000).toFixed(2).replace(/\.00$/, "")}M`
 }
 
-function SectionLabel({ children }: { children: React.ReactNode }) {
-  return (
-    <p className="ps-1 text-xs font-medium text-muted-foreground">{children}</p>
-  )
-}
-
-function SettingsCard({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="flex w-full flex-col rounded-2xl border border-border/70 bg-card px-4">
-      {children}
-    </div>
-  )
-}
-
-function SettingsRow({
-  label,
-  description,
-  children,
-}: {
-  label: string
-  description?: string
-  children?: React.ReactNode
-}) {
-  return (
-    <div className="flex min-h-12 items-center justify-between gap-4 border-b border-border/60 py-3 last:border-b-0">
-      <div className="min-w-0">
-        <p className="text-sm font-medium text-card-foreground">{label}</p>
-        {description ? (
-          <p className="mt-0.5 text-xs/relaxed text-muted-foreground">
-            {description}
-          </p>
-        ) : null}
-      </div>
-      <div className="shrink-0">{children}</div>
-    </div>
-  )
-}
-
-/**
- * 固定语义色阶预览卡：使用静态 OKLCH 样本，绝不跟随外层深浅模式颠倒黑白。
- */
-function ThemeTile({
+function SkinPreviewTile({
+  skin,
+  mode,
   title,
   hint,
   selected,
-  variant,
   onClick,
 }: {
+  skin: ResearchSkin
+  mode: "light" | "dark"
   title: string
   hint: string
   selected: boolean
-  variant: "light" | "dark" | "mono"
   onClick: () => void
 }) {
-  const palette =
-    variant === "light"
-      ? {
-          frame: "oklch(0.932 0.004 260)",
-          stage: "oklch(0.976 0.002 260)",
-          card: "oklch(1 0 0)",
-          line: "oklch(0.20 0.006 260)",
-          accent: "oklch(0.55 0.22 263)",
-        }
-      : variant === "dark"
-        ? {
-            frame: "oklch(0.165 0.004 260)",
-            stage: "oklch(0.235 0.005 260)",
-            card: "oklch(0.285 0.006 260)",
-            line: "oklch(0.95 0.002 260)",
-            accent: "oklch(0.62 0.21 260)",
-          }
-        : {
-            frame: "oklch(0.15 0 0)",
-            stage: "oklch(0.22 0 0)",
-            card: "oklch(0.27 0 0)",
-            line: "oklch(0.92 0 0)",
-            accent: "oklch(0.75 0 0)",
-          }
-
+  const palette = SKIN_SAMPLE[skin][mode]
   return (
     <button
       type="button"
       aria-pressed={selected}
       onClick={onClick}
       className={cn(
-        "flex cursor-pointer flex-col gap-2 rounded-xl border p-2.5 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50",
+        "flex cursor-pointer flex-col gap-2 rounded-xl border p-2.5 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 motion-reduce:transition-none",
         selected
           ? "border-primary bg-card ring-2 ring-primary/20"
           : "border-border/80 bg-card/60 hover:bg-accent/40"
@@ -213,56 +266,95 @@ function ThemeTile({
           className="flex flex-1 flex-col gap-1.5 rounded-md p-1.5"
           style={{ background: palette.stage }}
         >
-          <span
-            className="h-1.5 w-8 rounded-full opacity-85"
-            style={{ background: palette.line }}
-          />
-          <span
-            className="h-1.5 w-12 rounded-full opacity-40"
-            style={{ background: palette.line }}
-          />
+          <span className="h-1.5 w-8 rounded-full opacity-85" style={{ background: palette.line }} />
+          <span className="h-1.5 w-12 rounded-full opacity-40" style={{ background: palette.line }} />
           <span
             className="mt-auto flex h-4 items-center rounded-sm px-1.5"
             style={{ background: palette.card }}
           >
-            <span
-              className="h-1.5 w-6 rounded-full opacity-75"
-              style={{ background: palette.accent }}
-            />
+            <span className="h-1.5 w-6 rounded-full opacity-75" style={{ background: palette.accent }} />
           </span>
         </span>
       </span>
-      <span className="flex flex-col px-0.5">
-        <span className="text-xs font-medium text-foreground">{title}</span>
-        <span className="truncate text-xs text-muted-foreground">{hint}</span>
+      <span className="flex items-start justify-between gap-1 px-0.5">
+        <span className="flex min-w-0 flex-col">
+          <span className="text-xs font-medium text-foreground">{title}</span>
+          <span className="truncate text-xs text-muted-foreground">{hint}</span>
+        </span>
+        {selected ? <CheckIcon aria-hidden className="mt-0.5 size-3.5 shrink-0 text-primary" /> : null}
       </span>
     </button>
   )
 }
 
-function ReadinessBadge({ status }: { status: Readiness }) {
-  if (status === "ready") {
-    return <Badge variant="secondary">已就绪</Badge>
+function worst(readiness: Readiness[]): Readiness | undefined {
+  if (readiness.includes("failed")) return "failed"
+  if (readiness.some((item) => item !== "ready")) return "missing"
+  return undefined
+}
+
+/** 页签左侧状态点：只有真正未就绪时才亮，避免变成装饰。 */
+function tabIssue(
+  diagnostics: ResearchDiagnostics | null | undefined,
+  tab: ResearchSettingsTab
+): Readiness | undefined {
+  if (!diagnostics) return undefined
+  const ids: Partial<Record<ResearchSettingsTab, string[]>> = {
+    models: ["model", "vision"],
+    engines: ["mineru", "digup"],
+    storage: diagnostics.checks.map((check) => check.id),
   }
-  if (status === "missing") {
-    return <Badge variant="outline">降级运行</Badge>
+  const targets = ids[tab]
+  if (!targets) return undefined
+  return worst(
+    diagnostics.checks.filter((check) => targets.includes(check.id)).map((check) => check.status)
+  )
+}
+
+function buildDeclaration(
+  profile: ResearcherProfileData,
+  metrics: ResearchDossierMetrics | null | undefined
+): string {
+  const lines = [
+    `# AI 辅助科研声明（草稿）`,
+    "",
+    `- 研究者：${profile.userName || "未填写"}${profile.institution ? `（${profile.institution}）` : ""}`,
+    `- 学术阶段：${profile.academicStage}`,
+    `- 生成时间：${new Date().toISOString().slice(0, 10)}`,
+    "",
+    "本声明由 Werden 科研工作台按真实运行账本聚合，供论文致谢 / 投稿声明参考：",
+    "",
+  ]
+  if (metrics) {
+    lines.push(
+      `- 已核实原文锚点：${metrics.anchors.verified} 条（摘要降级 ${metrics.anchors.abstractOnly}，待对齐 ${metrics.anchors.stale}）`,
+      `- 入库文献：${metrics.papersCount} 篇，其中已解析 ${metrics.parsedPapersCount} 篇`,
+      `- 通过出处审计的交付物：${metrics.deliverablesCount} 件`,
+      `- 累计科研 Token：${metrics.totalTokens === null ? "宿主未统计" : metrics.totalTokens}`
+    )
+  } else {
+    lines.push("- 统计账本当前不可用，未获取任何数值。")
   }
-  return <Badge variant="destructive">异常</Badge>
+  lines.push("", "所有结论均由研究者本人复核并对最终稿负责。")
+  return lines.join("\n")
 }
 
 /**
- * 研究者画像（可编辑持久化至 `.werden/dossier/profile.json`）+ 真实可回溯科研贡献账本（零伪造统计）。
+ * Tab 1「研究者档案」：跨课题画像 + 可核查的人机科研贡献账本。
+ * 所有数字来自 `<UserScienceRoot>/.werden` 事实账本；宿主未统计时如实留空。
  */
-function AiProfileSection({
+function ResearcherProfileSection({
   profile,
   onSaveProfile,
   metrics,
   topics,
+  onCopyDeclaration,
 }: {
   profile: ResearcherProfileData
   onSaveProfile: (next: ResearcherProfileData) => void
   metrics: ResearchDossierMetrics | null | undefined
   topics: ResearchTopic[]
+  onCopyDeclaration: (text: string) => void
 }) {
   const [editing, setEditing] = React.useState(false)
   const [draft, setDraft] = React.useState<ResearcherProfileData>(profile)
@@ -275,53 +367,31 @@ function AiProfileSection({
 
   const allNodes = topics.flatMap((topic) => topic.nodes)
   const stageCounts = [
-    {
-      key: "idea",
-      label: "构想与选题",
-      count: allNodes.filter((n) => n.kind === "idea").length,
-      bar: "bg-chart-1",
-    },
-    {
-      key: "survey",
-      label: "文献与证据",
-      count: allNodes.filter((n) => n.kind === "survey").length,
-      bar: "bg-chart-2",
-    },
-    {
-      key: "experiment",
-      label: "实验与验证",
-      count: allNodes.filter((n) => n.kind === "experiment").length,
-      bar: "bg-chart-3",
-    },
+    { key: "idea", label: "构想与选题", count: allNodes.filter((n) => n.kind === "idea").length, bar: "bg-chart-1" },
+    { key: "survey", label: "文献与证据", count: allNodes.filter((n) => n.kind === "survey").length, bar: "bg-chart-2" },
+    { key: "experiment", label: "实验与验证", count: allNodes.filter((n) => n.kind === "experiment").length, bar: "bg-chart-3" },
     {
       key: "manuscript",
       label: "成稿与汇报",
-      count: allNodes.filter(
-        (n) => n.kind === "manuscript" || n.kind === "patent" || n.kind === "deck"
-      ).length,
+      count: allNodes.filter((n) => n.kind === "manuscript" || n.kind === "patent" || n.kind === "deck").length,
       bar: "bg-chart-4",
     },
   ]
   const totalStageNodes = stageCounts.reduce((acc, item) => acc + item.count, 0)
+  const activityDays = metrics?.activityDays ?? []
+  const maxRuns = Math.max(1, ...activityDays.map((day) => day.runs))
+  const hoveredDay = hoverIdx !== null ? activityDays[hoverIdx] : undefined
 
-  const addInterest = () => {
+  function addInterest() {
     const clean = tagInput.trim()
     if (!clean || draft.interests.includes(clean)) return
     setDraft((prev) => ({ ...prev, interests: [...prev.interests, clean] }))
     setTagInput("")
   }
 
-  const activityDays = metrics?.activityDays ?? []
-  const maxRuns = Math.max(1, ...activityDays.map((d) => d.runs))
-  const hoveredDay = hoverIdx !== null ? activityDays[hoverIdx] : undefined
-
   return (
-    <div
-      data-slot="research-settings-profile"
-      className="flex flex-col gap-4"
-    >
-      {/* 1. 可编辑研究者跨课题画像 */}
-      <section className="overflow-hidden rounded-2xl border border-border/70 bg-card">
+    <div data-slot="research-settings-profile" className="flex flex-col gap-4">
+      <section className="overflow-hidden rounded-2xl bg-muted">
         <div
           aria-hidden
           className="h-20 w-full"
@@ -330,25 +400,20 @@ function AiProfileSection({
               "linear-gradient(135deg, color-mix(in oklab, var(--chart-2) 32%, var(--card)), color-mix(in oklab, var(--chart-1) 18%, var(--card)), color-mix(in oklab, var(--chart-4) 16%, var(--card)))",
           }}
         />
-        <div className="relative -mt-8 flex flex-col gap-3.5 px-4 pb-4">
+        <div className="relative -mt-8 flex flex-col gap-3.5 px-5 pb-5">
           <div className="flex flex-wrap items-end justify-between gap-2">
             <span
               aria-hidden
               className="flex size-14 items-center justify-center rounded-2xl border-2 border-card text-lg font-semibold text-primary-foreground shadow-xs"
               style={{
-                background:
-                  "linear-gradient(135deg, var(--chart-2), var(--chart-3), var(--chart-4))",
+                background: "linear-gradient(135deg, var(--chart-2), var(--chart-3), var(--chart-4))",
               }}
             >
               {(editing ? draft.userName : profile.userName).slice(0, 1) || "研"}
             </span>
-            <div className="flex items-center gap-2">
-              <Badge variant="secondary">
-                {topics.length} 个在研课题
-              </Badge>
-              {profile.revision !== undefined ? (
-                <Badge variant="outline">画像修订 v{profile.revision}</Badge>
-              ) : null}
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              <Badge variant="secondary">{topics.length} 个在研课题</Badge>
+              {profile.revision !== undefined ? <Badge variant="outline">画像修订 v{profile.revision}</Badge> : null}
               {!editing ? (
                 <Button
                   type="button"
@@ -367,56 +432,44 @@ function AiProfileSection({
           {editing ? (
             <div
               data-slot="research-profile-editor"
-              className="grid gap-3 rounded-xl border border-border/70 bg-muted/40 p-3.5"
+              className="grid gap-3 rounded-xl border border-border/70 bg-background p-3.5"
             >
               <div className="grid gap-3 @lg/settings-body:grid-cols-2">
                 <label className="grid gap-1 text-xs font-medium text-muted-foreground">
                   称呼 / 署名
                   <Input
                     value={draft.userName}
-                    onChange={(e) =>
-                      setDraft((prev) => ({ ...prev, userName: e.target.value }))
-                    }
+                    onChange={(event) => setDraft((prev) => ({ ...prev, userName: event.target.value }))}
                     placeholder="如：陈予安"
                   />
                 </label>
-                <div className="grid gap-1 text-xs font-medium text-muted-foreground">
-                  <span>学术阶段（决定小准解释颗粒度）</span>
-                  <div className="flex flex-wrap gap-1 pt-0.5">
-                    {ACADEMIC_STAGES.map((stage) => {
-                      const active = draft.academicStage === stage
-                      return (
-                        <button
-                          key={stage}
-                          type="button"
-                          aria-pressed={active}
-                          onClick={() =>
-                            setDraft((prev) => ({ ...prev, academicStage: stage }))
-                          }
-                          className={cn(
-                            "cursor-pointer rounded-lg px-2.5 py-1 text-xs font-medium transition-colors",
-                            active
-                              ? "bg-primary text-primary-foreground"
-                              : "bg-card text-muted-foreground hover:text-foreground"
-                          )}
-                        >
-                          {stage}
-                        </button>
-                      )
-                    })}
-                  </div>
-                </div>
+                <label className="grid gap-1 text-xs font-medium text-muted-foreground">
+                  所属机构 / 实验室（可选）
+                  <Input
+                    value={draft.institution ?? ""}
+                    onChange={(event) => setDraft((prev) => ({ ...prev, institution: event.target.value }))}
+                    placeholder="如：北京航空航天大学 · 气动热力学实验室"
+                  />
+                </label>
+              </div>
+
+              <div className="grid gap-1 text-xs font-medium text-muted-foreground">
+                <span>学术阶段（决定小准解释的颗粒度）</span>
+                <SegmentedSetting
+                  ariaLabel="学术阶段"
+                  value={draft.academicStage}
+                  options={ACADEMIC_STAGES.map((stage) => ({ id: stage, label: stage }))}
+                  onChange={(stage) => setDraft((prev) => ({ ...prev, academicStage: stage }))}
+                />
               </div>
 
               <label className="grid gap-1 text-xs font-medium text-muted-foreground">
-                当前研究主线与跨课题记忆提示（注入总控与分身上下文）
+                当前研究主线与跨课题记忆提示（注入总控与各分身上下文）
                 <Textarea
                   rows={2}
                   value={draft.headline}
-                  onChange={(e) =>
-                    setDraft((prev) => ({ ...prev, headline: e.target.value }))
-                  }
-                  placeholder="描述你正在攻关的方向、方法偏好与严谨度要求…"
+                  onChange={(event) => setDraft((prev) => ({ ...prev, headline: event.target.value }))}
+                  placeholder="描述正在攻关的方向、方法偏好与严谨度要求…"
                 />
               </label>
 
@@ -433,10 +486,7 @@ function AiProfileSection({
                         type="button"
                         aria-label={`移除关键词 ${tag}`}
                         onClick={() =>
-                          setDraft((prev) => ({
-                            ...prev,
-                            interests: prev.interests.filter((item) => item !== tag),
-                          }))
+                          setDraft((prev) => ({ ...prev, interests: prev.interests.filter((item) => item !== tag) }))
                         }
                         className="cursor-pointer rounded-full p-0.5 text-muted-foreground hover:text-foreground"
                       >
@@ -447,22 +497,15 @@ function AiProfileSection({
                   <div className="flex items-center gap-1">
                     <Input
                       value={tagInput}
-                      onChange={(e) => setTagInput(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter") {
-                          e.preventDefault()
-                          addInterest()
-                        }
+                      onChange={(event) => setTagInput(event.target.value)}
+                      onKeyDown={(event) => {
+                        if (event.key !== "Enter") return
+                        event.preventDefault()
+                        addInterest()
                       }}
                       placeholder="新增关键词…"
                     />
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="icon-sm"
-                      aria-label="添加关键词"
-                      onClick={addInterest}
-                    >
+                    <Button type="button" variant="outline" size="icon-sm" aria-label="添加关键词" onClick={addInterest}>
                       <PlusIcon aria-hidden />
                     </Button>
                   </div>
@@ -490,26 +533,23 @@ function AiProfileSection({
                     onSaveProfile({
                       ...draft,
                       userName: draft.userName.trim(),
+                      institution: (draft.institution ?? "").trim(),
                       headline: draft.headline.trim(),
                     })
                     setEditing(false)
                   }}
                 >
-                  保存至研究者画像
+                  保存研究者画像
                 </Button>
               </div>
             </div>
           ) : (
             <div className="flex flex-col gap-1.5">
               <div className="flex flex-wrap items-center gap-2">
-                <h3 className="text-base font-semibold tracking-tight text-card-foreground">
-                  {profile.userName}
-                </h3>
+                <h3 className="text-base font-semibold tracking-tight text-card-foreground">{profile.userName}</h3>
                 <Badge variant="outline">{profile.academicStage}</Badge>
                 {profile.institution ? (
-                  <span className="text-xs text-muted-foreground">
-                    {profile.institution}
-                  </span>
+                  <span className="text-xs text-muted-foreground">{profile.institution}</span>
                 ) : null}
               </div>
               <p className="text-sm/relaxed text-muted-foreground">
@@ -518,10 +558,7 @@ function AiProfileSection({
               {profile.interests.length > 0 ? (
                 <div className="mt-0.5 flex flex-wrap gap-1.5">
                   {profile.interests.map((tag) => (
-                    <span
-                      key={tag}
-                      className="rounded-full bg-secondary px-2.5 py-0.5 text-xs text-secondary-foreground"
-                    >
+                    <span key={tag} className="rounded-full bg-secondary px-2.5 py-0.5 text-xs text-secondary-foreground">
                       {tag}
                     </span>
                   ))}
@@ -532,26 +569,30 @@ function AiProfileSection({
         </div>
       </section>
 
-      {/* 2. 可信科研证据与人机协作账本（严格真实聚合，无伪造热力图） */}
-      <section className="flex flex-col gap-3.5 rounded-2xl border border-border/70 bg-card p-4">
+      <section className="flex flex-col gap-3.5 rounded-2xl bg-muted p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h4 className="text-sm font-semibold text-card-foreground">
-              人机科研贡献与证据核验账本
-            </h4>
+            <h4 className="text-sm font-semibold text-card-foreground">人机科研贡献与证据核验账本</h4>
             <p className="text-xs text-muted-foreground">
-              统计自 &lt;UserScienceRoot&gt;/.werden 事实库与真实智能体运行账本，支撑论文 AI 辅助声明复盘
+              统计自真实事实库与运行账本，支撑论文 AI 辅助声明复盘
             </p>
           </div>
-          {metrics?.isDemoSample ? (
-            <Badge variant="outline">演示样本数据</Badge>
-          ) : (
-            <Badge variant="secondary">实时事实聚合</Badge>
-          )}
+          <div className="flex items-center gap-2">
+            {metrics?.isDemoSample ? <Badge variant="outline">演示样本</Badge> : <Badge variant="secondary">实时聚合</Badge>}
+            <Button
+              type="button"
+              variant="outline"
+              size="xs"
+              data-slot="research-declaration-copy"
+              onClick={() => onCopyDeclaration(buildDeclaration(profile, metrics))}
+            >
+              复制 AI 辅助声明
+            </Button>
+          </div>
         </div>
 
         <div className="grid grid-cols-2 gap-2.5 @xl/settings-body:grid-cols-4">
-          <div className="flex flex-col gap-1 rounded-xl border border-border/60 bg-muted/50 px-3 py-2.5">
+          <div className="flex flex-col gap-1 rounded-xl bg-background px-3 py-2.5">
             <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
               <BookCheckIcon className="size-3.5 text-success" />
               已核实原文锚点
@@ -560,39 +601,30 @@ function AiProfileSection({
               {metrics ? metrics.anchors.verified : 0}
             </span>
             <span className="truncate text-xs text-muted-foreground">
-              {metrics
-                ? `摘要降级 ${metrics.anchors.abstractOnly} · 待对齐 ${metrics.anchors.stale}`
-                : "尚无解析锚点"}
+              {metrics ? `摘要降级 ${metrics.anchors.abstractOnly} · 待对齐 ${metrics.anchors.stale}` : "尚无解析锚点"}
             </span>
           </div>
-
-          <div className="flex flex-col gap-1 rounded-xl border border-border/60 bg-muted/50 px-3 py-2.5">
+          <div className="flex flex-col gap-1 rounded-xl bg-background px-3 py-2.5">
             <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
               <DatabaseIcon className="size-3.5 text-info" />
-              入库与精排文献
+              入库与已解析文献
             </span>
             <span className="text-lg font-semibold tabular-nums text-card-foreground">
               {metrics ? `${metrics.parsedPapersCount} / ${metrics.papersCount}` : "0 / 0"}
             </span>
-            <span className="truncate text-xs text-muted-foreground">
-              跨课题去重共享 PDF 库
-            </span>
+            <span className="truncate text-xs text-muted-foreground">跨课题去重共享 PDF 库</span>
           </div>
-
-          <div className="flex flex-col gap-1 rounded-xl border border-border/60 bg-muted/50 px-3 py-2.5">
+          <div className="flex flex-col gap-1 rounded-xl bg-background px-3 py-2.5">
             <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
               <FileCheck2Icon className="size-3.5 text-chart-2" />
-              定稿报告与卡片
+              定稿交付物
             </span>
             <span className="text-lg font-semibold tabular-nums text-card-foreground">
               {metrics ? metrics.deliverablesCount : 0}
             </span>
-            <span className="truncate text-xs text-muted-foreground">
-              通过出处审计的交付物
-            </span>
+            <span className="truncate text-xs text-muted-foreground">通过出处审计的交付物</span>
           </div>
-
-          <div className="flex flex-col gap-1 rounded-xl border border-border/60 bg-muted/50 px-3 py-2.5">
+          <div className="flex flex-col gap-1 rounded-xl bg-background px-3 py-2.5">
             <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
               <SparklesIcon className="size-3.5 text-chart-3" />
               累计科研 Token
@@ -601,22 +633,15 @@ function AiProfileSection({
               {formatCompactCount(metrics ? metrics.totalTokens : null)}
             </span>
             <span className="truncate text-xs text-muted-foreground">
-              {metrics?.totalSessions != null
-                ? `关联 ${metrics.totalSessions} 个真实会话`
-                : "宿主未提供用量时如实留空"}
+              {metrics?.totalSessions != null ? `关联 ${metrics.totalSessions} 个真实会话` : "宿主未提供用量时如实留空"}
             </span>
           </div>
         </div>
 
-        {/* 课题研究闭环节点分布 */}
-        <div className="flex flex-col gap-2 rounded-xl border border-border/60 bg-muted/35 p-3">
+        <div className="flex flex-col gap-2 rounded-xl bg-background/70 p-3">
           <div className="flex items-center justify-between text-xs">
-            <span className="font-medium text-card-foreground">
-              在研画布节点闭环分布（构想 → 证据 → 实验 → 成稿）
-            </span>
-            <span className="tabular-nums text-muted-foreground">
-              共 {totalStageNodes} 个节点
-            </span>
+            <span className="font-medium text-card-foreground">在研画布节点闭环分布（构想 → 证据 → 实验 → 成稿）</span>
+            <span className="tabular-nums text-muted-foreground">共 {totalStageNodes} 个节点</span>
           </div>
           {totalStageNodes > 0 ? (
             <div className="flex h-2 w-full overflow-hidden rounded-full bg-muted">
@@ -636,39 +661,26 @@ function AiProfileSection({
               <div key={stage.key} className="flex items-center gap-1.5">
                 <span className={cn("size-2 shrink-0 rounded-full", stage.bar)} />
                 <span className="truncate text-muted-foreground">{stage.label}</span>
-                <span className="ml-auto font-medium tabular-nums text-card-foreground">
-                  {stage.count}
-                </span>
+                <span className="ml-auto font-medium tabular-nums text-card-foreground">{stage.count}</span>
               </div>
             ))}
           </div>
         </div>
 
-        {/* 真实近期活动轨迹与分身调用分布（无数据时展示诚实空态） */}
         {activityDays.length > 0 ? (
           <div className="grid gap-3 @xl/settings-body:grid-cols-2">
-            <div className="flex flex-col justify-between gap-2 rounded-xl border border-border/60 bg-muted/35 p-3">
+            <div className="flex flex-col justify-between gap-2 rounded-xl bg-background/70 p-3">
               <div className="flex items-baseline justify-between gap-2">
-                <span className="text-xs font-medium text-card-foreground">
-                  近期科研运行轨迹
-                </span>
-                <span className="text-xs tabular-nums text-muted-foreground">
+                <span className="text-xs font-medium text-card-foreground">近期科研运行轨迹</span>
+                <span className="truncate text-xs tabular-nums text-muted-foreground">
                   {hoveredDay
-                    ? `${hoveredDay.date} · ${hoveredDay.runs} 次运行${
-                        hoveredDay.verifiedCitations !== undefined
-                          ? ` · 核实 ${hoveredDay.verifiedCitations} 处引文`
-                          : ""
-                      }`
+                    ? `${hoveredDay.date} · ${hoveredDay.runs} 次运行${hoveredDay.verifiedCitations !== undefined ? ` · 核实 ${hoveredDay.verifiedCitations} 处引文` : ""}`
                     : `最近 ${activityDays.length} 个活跃日`}
                 </span>
               </div>
-              <div
-                className="flex h-20 items-end gap-1 pt-2"
-                onMouseLeave={() => setHoverIdx(null)}
-              >
+              <div className="flex h-20 items-end gap-1 pt-2" onMouseLeave={() => setHoverIdx(null)}>
                 {activityDays.map((day, idx) => {
                   const pct = day.runs === 0 ? 8 : Math.max(16, Math.round((day.runs / maxRuns) * 100))
-                  const active = hoverIdx === idx
                   return (
                     <button
                       key={day.date}
@@ -681,12 +693,8 @@ function AiProfileSection({
                       <span
                         style={{ height: `${pct}%` }}
                         className={cn(
-                          "block w-full rounded-sm transition-colors",
-                          day.runs === 0
-                            ? "bg-muted"
-                            : active
-                              ? "bg-chart-2"
-                              : "bg-chart-3/80"
+                          "block w-full rounded-sm transition-colors motion-reduce:transition-none",
+                          day.runs === 0 ? "bg-muted" : hoverIdx === idx ? "bg-chart-2" : "bg-chart-3/80"
                         )}
                       />
                     </button>
@@ -699,32 +707,23 @@ function AiProfileSection({
               </div>
             </div>
 
-            <div className="flex flex-col gap-2 rounded-xl border border-border/60 bg-muted/35 p-3">
-              <span className="text-xs font-medium text-card-foreground">
-                专业分身协作明细
-              </span>
+            <div className="flex flex-col gap-2 rounded-xl bg-background/70 p-3">
+              <span className="text-xs font-medium text-card-foreground">专业分身协作明细</span>
               <div className="flex flex-col gap-2">
                 {(metrics?.agentUsage ?? []).map((item, idx) => {
                   const tone = item.tone ?? (((idx % 5) + 1) as ResearchAgentTone)
-                  const maxAgentRuns = Math.max(
-                    1,
-                    ...(metrics?.agentUsage ?? []).map((u) => u.runs)
-                  )
+                  const maxAgentRuns = Math.max(1, ...(metrics?.agentUsage ?? []).map((usage) => usage.runs))
                   return (
                     <div key={item.agentId} className="flex flex-col gap-1">
                       <div className="flex items-center justify-between gap-2 text-xs">
-                        <span className="truncate font-medium text-card-foreground">
-                          {item.name}
-                        </span>
+                        <span className="truncate font-medium text-card-foreground">{item.name}</span>
                         <span className="shrink-0 tabular-nums text-muted-foreground">
                           {item.runs} 次 · {formatCompactCount(item.tokens)} Token
                         </span>
                       </div>
                       <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
                         <span
-                          style={{
-                            width: `${Math.max(8, Math.round((item.runs / maxAgentRuns) * 100))}%`,
-                          }}
+                          style={{ width: `${Math.max(8, Math.round((item.runs / maxAgentRuns) * 100))}%` }}
                           className={cn("block h-full rounded-full", TONE_BAR_BG[tone])}
                         />
                       </div>
@@ -739,7 +738,7 @@ function AiProfileSection({
             <EmptyHeader>
               <EmptyTitle>尚无智能体运行记录</EmptyTitle>
               <EmptyDescription>
-                发起首轮文献检索、PDF 解析或出处审计后，这里将按真实运行账本展示每日轨迹与各专业分身贡献占比，绝不展示伪造热力图。
+                发起首轮文献检索、PDF 解析或出处审计后，这里会按真实运行账本展示每日轨迹与各专业分身贡献，绝不画伪造热力图。
               </EmptyDescription>
             </EmptyHeader>
           </Empty>
@@ -749,19 +748,552 @@ function AiProfileSection({
   )
 }
 
+function AppearanceSection({
+  skin,
+  colorMode,
+  resolvedColorMode,
+  density,
+  preferences,
+  onSkinChange,
+  onColorModeChange,
+  onDensityChange,
+  onPreferencesChange,
+}: {
+  skin: ResearchSkin
+  colorMode: "system" | "light" | "dark"
+  resolvedColorMode: "light" | "dark"
+  density: ResearchDensity
+  preferences: ResearchPreferences
+  onSkinChange: (skin: ResearchSkin) => void
+  onColorModeChange: (mode: "system" | "light" | "dark") => void
+  onDensityChange: (density: ResearchDensity) => void
+  onPreferencesChange: (patch: Partial<ResearchPreferences>) => void
+}) {
+  return (
+    <div className="flex flex-col gap-4" data-slot="research-settings-appearance">
+      <div className="flex flex-col gap-2">
+        <SectionLabel>主题皮肤（随当前明暗同步预览）</SectionLabel>
+        <div className="grid grid-cols-1 gap-3 @md/settings-body:grid-cols-3">
+          {SKIN_META.map((item) => (
+            <SkinPreviewTile
+              key={item.id}
+              skin={item.id}
+              mode={resolvedColorMode}
+              title={item.title}
+              hint={item.hint}
+              selected={skin === item.id}
+              onClick={() => onSkinChange(item.id)}
+            />
+          ))}
+        </div>
+      </div>
+
+      <SettingsCard>
+        <SettingsRow
+          label="明暗外观"
+          description={
+            colorMode === "system"
+              ? `当前跟随宿主：${resolvedColorMode === "dark" ? "深色" : "浅色"}`
+              : "已手动覆盖，可随时改回跟随宿主"
+          }
+        >
+          <SegmentedSetting
+            ariaLabel="明暗外观"
+            value={colorMode}
+            options={[
+              { id: "system", label: "跟随宿主" },
+              { id: "light", label: "浅色" },
+              { id: "dark", label: "深色" },
+            ]}
+            onChange={onColorModeChange}
+          />
+        </SettingsRow>
+        <SettingsRow label="界面密度" description="等比调节留白与列表呼吸度，不改变字号可读性。">
+          <SegmentedSetting
+            ariaLabel="界面密度"
+            value={density}
+            options={[
+              { id: "compact", label: "紧凑" },
+              { id: "default", label: "标准" },
+              { id: "comfortable", label: "舒展" },
+            ]}
+            onChange={onDensityChange}
+          />
+        </SettingsRow>
+        <SettingsRow
+          label="阅读字号"
+          description="作用于论文精读与调研报告的正文段落。"
+        >
+          <SegmentedSetting
+            ariaLabel="阅读字号"
+            value={preferences.readingScale}
+            options={READING_SCALES}
+            onChange={(scale) => onPreferencesChange({ readingScale: scale })}
+          />
+        </SettingsRow>
+        <SettingsRow
+          label="减少动效"
+          description="关闭流式脉冲、缩放与过渡动画；默认也会尊重系统的无障碍偏好。"
+        >
+          <Switch
+            aria-label="减少动效"
+            checked={preferences.reducedMotion}
+            onCheckedChange={(value) => onPreferencesChange({ reducedMotion: value })}
+          />
+        </SettingsRow>
+      </SettingsCard>
+
+      <p className="ps-1 text-xs/relaxed text-muted-foreground">
+        以上视觉设置只作用于科研工作台，返回 DSH 原生会话时会自动还原宿主的界面外观。
+      </p>
+    </div>
+  )
+}
+
+function WorkflowSection({
+  preferences,
+  onPreferencesChange,
+  agents,
+  onOpenCapabilities,
+}: {
+  preferences: ResearchPreferences
+  onPreferencesChange: (patch: Partial<ResearchPreferences>) => void
+  agents: ResearchAgent[]
+  onOpenCapabilities?: (() => void) | undefined
+}) {
+  const agentOptions = agents
+  return (
+    <div className="flex flex-col gap-4" data-slot="research-settings-workflow">
+      <div className="flex flex-col gap-2">
+        <SectionLabel>证据可回溯与出处纪律</SectionLabel>
+        <SettingsCard>
+          <SettingsRow
+            label="定稿前强制出处审计"
+            description="生成或冻结文献调研报告与论文段落前，自动核验每条核心结论是否绑定已核实的原文锚点。"
+          >
+            <Switch
+              aria-label="定稿前强制出处审计"
+              checked={preferences.auditBeforeReportWrite}
+              onCheckedChange={(value) => onPreferencesChange({ auditBeforeReportWrite: value })}
+            />
+          </SettingsRow>
+          <SettingsRow
+            label="正文默认渲染页级引用角标"
+            description="引文展示为可悬停核对原文、点击跳到右栏定位的交互角标。"
+          >
+            <Switch
+              aria-label="正文默认渲染页级引用角标"
+              checked={preferences.defaultPageCitations}
+              onCheckedChange={(value) => onPreferencesChange({ defaultPageCitations: value })}
+            />
+          </SettingsRow>
+          <SettingsRow
+            label="降级与无全文显式标示"
+            description="仅读到摘要或纯文本降级时始终显式标注，这是不可关闭的科研可信底线。"
+          >
+            <Badge variant="secondary">
+              <ShieldCheckIcon aria-hidden className="size-3" />
+              始终开启
+            </Badge>
+          </SettingsRow>
+        </SettingsCard>
+      </div>
+
+      <div className="flex flex-col gap-2">
+        <SectionLabel>课题画布与协作</SectionLabel>
+        <SettingsCard>
+          <SettingsRow label="默认起步智能体" description="新开课题会话默认选中的 Preset。">
+            <div className="flex items-center gap-2">
+              <Select
+                value={preferences.defaultStartAgentId && preferences.defaultStartAgentId.length > 0 ? preferences.defaultStartAgentId : "__auto"}
+                onValueChange={(value) =>
+                  onPreferencesChange({ defaultStartAgentId: value === "__auto" ? "" : value })
+                }
+              >
+                <SelectTrigger size="sm" className="w-52" aria-label="默认起步智能体">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="__auto">小准 · 课题总控（推荐）</SelectItem>
+                  {agentOptions.map((agent) => (
+                    <SelectItem key={agent.id} value={agent.id}>
+                      {agent.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {onOpenCapabilities ? (
+                <Button type="button" variant="ghost" size="xs" onClick={onOpenCapabilities}>
+                  <BotIcon aria-hidden />
+                  管理团队与预设
+                </Button>
+              ) : null}
+            </div>
+          </SettingsRow>
+          <SettingsRow
+            label="画布新增对象策略"
+            description="建点必须经确认，绝不静默往画布塞节点。"
+          >
+            <SegmentedSetting
+              ariaLabel="画布新增对象策略"
+              value={preferences.canvasCreatePolicy}
+              options={[
+                { id: "propose", label: "提案确认后上画布" },
+                { id: "draft-only", label: "仅在对话中生成草稿" },
+              ]}
+              onChange={(policy) => onPreferencesChange({ canvasCreatePolicy: policy })}
+            />
+          </SettingsRow>
+        </SettingsCard>
+      </div>
+
+      <div className="flex flex-col gap-2">
+        <SectionLabel>通知与中断提醒</SectionLabel>
+        <SettingsCard>
+          <SettingsRow label="关键决策提醒" description="需要工具审批或确认画布建点提案时提示。">
+            <Switch
+              aria-label="关键决策提醒"
+              checked={preferences.notifyApprovals}
+              onCheckedChange={(value) => onPreferencesChange({ notifyApprovals: value })}
+            />
+          </SettingsRow>
+          <SettingsRow label="长任务完成提醒" description="PDF 批量解析、实验或证明结束时提示。">
+            <Switch
+              aria-label="长任务完成提醒"
+              checked={preferences.notifyLongTasks}
+              onCheckedChange={(value) => onPreferencesChange({ notifyLongTasks: value })}
+            />
+          </SettingsRow>
+          <SettingsRow label="完成提示音" description="长任务结束时轻响一声，默认关闭。">
+            <Switch
+              aria-label="完成提示音"
+              checked={preferences.notifySound}
+              onCheckedChange={(value) => onPreferencesChange({ notifySound: value })}
+            />
+          </SettingsRow>
+        </SettingsCard>
+      </div>
+
+      <div className="flex flex-col gap-2">
+        <SectionLabel>学术写作与制图默认体例</SectionLabel>
+        <SettingsCard>
+          <SettingsRow label="默认目标期刊版面" description="绘图与写作分身按这套版面建画布与排图。">
+            <Select
+              value={preferences.defaultJournalPreset && preferences.defaultJournalPreset.length > 0 ? preferences.defaultJournalPreset : "__default"}
+              onValueChange={(value) =>
+                onPreferencesChange({ defaultJournalPreset: value === "__default" ? "" : value })
+              }
+            >
+              <SelectTrigger size="sm" className="w-60" aria-label="默认目标期刊版面">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="__default">未指定（按目标期刊临时选择）</SelectItem>
+                {[...new Set(JOURNAL_PRESETS.map((preset) => preset.group))].map((group) => (
+                  <SelectGroup key={group}>
+                    <SelectLabel>{group}</SelectLabel>
+                    {JOURNAL_PRESETS.filter((preset) => preset.group === group).map((preset) => (
+                      <SelectItem key={preset.id} value={preset.id}>
+                        {preset.label}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                ))}
+              </SelectContent>
+            </Select>
+          </SettingsRow>
+          <SettingsRow stacked label="默认科研图表色板" description="色盲与灰阶安全；基线保持中性灰。">
+            <div className="grid w-full gap-1.5 pt-1 @md/settings-body:grid-cols-2">
+              {PLOT_PALETTES.map((palette) => {
+                const selected =
+                  (preferences.defaultPlotPalette && preferences.defaultPlotPalette.length > 0
+                    ? preferences.defaultPlotPalette
+                    : "okabe-ito") === palette.id
+                return (
+                  <button
+                    key={palette.id}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => onPreferencesChange({ defaultPlotPalette: palette.id })}
+                    className={cn(
+                      "flex cursor-pointer items-center gap-2 rounded-lg border px-2 py-1.5 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 motion-reduce:transition-none",
+                      selected ? "border-primary bg-background" : "border-border/70 bg-background/60 hover:bg-accent/40"
+                    )}
+                  >
+                    <span className="flex overflow-hidden rounded-sm">
+                      {palette.swatches.map((color, idx) => (
+                        <span key={idx} aria-hidden className="h-4 w-3" style={{ background: color }} />
+                      ))}
+                    </span>
+                    <span className="min-w-0 flex-1 truncate text-xs text-foreground">{palette.label}</span>
+                    {selected ? <CheckIcon aria-hidden className="size-3.5 shrink-0 text-primary" /> : null}
+                  </button>
+                )
+              })}
+            </div>
+          </SettingsRow>
+          <SettingsRow label="默认文献引用体例" description="生成 .bib 与正文引文时使用的格式。">
+            <SegmentedSetting
+              ariaLabel="默认文献引用体例"
+              value={preferences.citationStyle}
+              options={CITATION_STYLES}
+              onChange={(style) => onPreferencesChange({ citationStyle: style })}
+            />
+          </SettingsRow>
+        </SettingsCard>
+      </div>
+    </div>
+  )
+}
+
+function DiagnosticRow({
+  check,
+  onAction,
+  actionAvailable,
+}: {
+  check: ResearchDiagnostics["checks"][number]
+  onAction?: ((action: "return-dsh" | "open-engines" | "open-models") => void) | undefined
+  actionAvailable: boolean
+}) {
+  const icon =
+    check.id === "workspace"
+      ? HardDriveIcon
+      : check.id === "model"
+        ? BotIcon
+        : check.id === "vision"
+          ? SparklesIcon
+          : check.id === "digup"
+            ? GaugeIcon
+            : check.id === "mineru"
+              ? FileCheck2Icon
+              : check.id === "math"
+                ? ShieldCheckIcon
+                : FolderTreeIcon
+  return (
+    <ServiceAccordionCard
+      icon={icon}
+      title={check.label}
+      summary={check.summary}
+      status={check.status}
+      defaultOpen={check.status === "failed"}
+      {...(check.action && onAction && actionAvailable
+        ? {
+            action: (
+              <Button
+                type="button"
+                size="xs"
+                variant="outline"
+                onClick={() => onAction(check.action!.id)}
+              >
+                {check.action.label}
+              </Button>
+            ),
+          }
+        : {})}
+    >
+      <p>{check.detail}</p>
+      {check.details?.map((line) => (
+        <p key={line} className="flex items-start gap-1.5 break-all">
+          <span aria-hidden className="mt-1 size-1 shrink-0 rounded-full bg-muted-foreground/60" />
+          {line}
+        </p>
+      ))}
+    </ServiceAccordionCard>
+  )
+}
+
+function StorageSection({
+  storageRoot,
+  diagnostics,
+  checks,
+  components,
+  onRecheckDiagnostics,
+  onDiagnosticAction,
+  onExportTopic,
+  onCopyDiagnostics,
+}: {
+  storageRoot?: string | undefined
+  diagnostics?: ResearchDiagnostics | null | undefined
+  checks: NonNullable<ResearchSettingsProps["checks"]>
+  components: React.ReactNode
+  onRecheckDiagnostics?: (() => void) | undefined
+  onDiagnosticAction?: ((action: "return-dsh" | "open-engines" | "open-models") => void) | undefined
+  onExportTopic?: (() => void) | undefined
+  onCopyDiagnostics: () => void
+}) {
+  const root = diagnostics?.storageRoot ?? storageRoot ?? "宿主尚未提供数据仓路径"
+  const ready = diagnostics?.checks.filter((check) => check.status === "ready").length ?? checks.filter((check) => check.status === "ready").length
+  const total = diagnostics?.checks.length ?? checks.length
+  const coreIds = ["workspace", "model", "vision"]
+  const core = diagnostics?.checks.filter((check) => coreIds.includes(check.id)) ?? []
+  const domain = diagnostics?.checks.filter((check) => !coreIds.includes(check.id)) ?? []
+  return (
+    <div className="flex flex-col gap-4" data-slot="research-settings-storage">
+      <div className="flex flex-col gap-2">
+        <SectionLabel>单一科研数据仓（&lt;UserScienceRoot&gt;）</SectionLabel>
+        <SettingsCard>
+          <SettingsRow stacked label="数据仓根路径" description="所有课题共用同一个数据根，切换课题绝不切换操作系统目录。">
+            <div className="pt-1">
+              <PathCopyChip label="数据仓根路径" value={root} />
+            </div>
+          </SettingsRow>
+          <SettingsRow label="objects/&lt;objectId&gt;/" description="8 类科研对象的版本化唯一真身（草稿、冻结版本与附件）。">
+            <PathCopyChip label="对象目录" value="objects/<objectId>/" />
+          </SettingsRow>
+          <SettingsRow label="library/{papers,materials}/" description="跨课题哈希去重共享的论文 PDF、不可变解析产物与素材池。">
+            <PathCopyChip label="共享库目录" value="library/{papers,materials}/" />
+          </SettingsRow>
+          <SettingsRow label="topics/&lt;topic-slug&gt;/" description="按需导出的人类可读课题交付包，平时不双写。">
+            <PathCopyChip label="课题目录" value="topics/<topic-slug>/" />
+          </SettingsRow>
+          <SettingsRow label=".werden/" description="SQLite 事实账本、证据锚点、会话绑定、画像与可重建索引。">
+            <PathCopyChip label="控制面目录" value=".werden/" />
+          </SettingsRow>
+          <SettingsRow label="导出当前课题交付包" description="把当前课题的文稿、表格与图表复制成人类可读目录。">
+            {onExportTopic ? (
+              <Button type="button" size="xs" variant="outline" onClick={onExportTopic}>
+                <FolderTreeIcon aria-hidden />
+                导出交付包
+              </Button>
+            ) : (
+              <span className="text-xs text-muted-foreground">先在左栏选中一个课题</span>
+            )}
+          </SettingsRow>
+        </SettingsCard>
+      </div>
+
+      <div className="flex flex-col gap-2">
+        <div className="flex items-end justify-between gap-2">
+          <SectionLabel>环境健康度与运行诊断</SectionLabel>
+          {onRecheckDiagnostics ? (
+            <Button type="button" size="xs" variant="outline" onClick={onRecheckDiagnostics}>
+              <RefreshCwIcon aria-hidden />
+              重新检测
+            </Button>
+          ) : null}
+        </div>
+
+        {diagnostics ? (
+          <>
+            <div className="flex flex-col gap-2 rounded-2xl bg-muted p-5">
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <span className="font-medium text-card-foreground">
+                  已就绪 {ready} / {total} 项
+                </span>
+                {diagnostics.degraded ? (
+                  <Badge variant="outline">
+                    <AlertTriangleIcon aria-hidden className="size-3" />
+                    {diagnostics.reason ?? "存在未就绪项"}
+                  </Badge>
+                ) : (
+                  <Badge variant="secondary">全部就绪</Badge>
+                )}
+              </div>
+              <Progress
+                aria-label="环境健康度"
+                value={total === 0 ? 100 : Math.round((100 * ready) / total)}
+              />
+            </div>
+            {core.length > 0 ? (
+              <div className="flex flex-col gap-2">
+                <SectionLabel>核心底座</SectionLabel>
+                {core.map((check) => (
+                  <DiagnosticRow
+                    key={check.id}
+                    check={check}
+                    actionAvailable={Boolean(onDiagnosticAction)}
+                    onAction={onDiagnosticAction}
+                  />
+                ))}
+              </div>
+            ) : null}
+            {domain.length > 0 ? (
+              <div className="flex flex-col gap-2">
+                <SectionLabel>专业领域引擎（未启用的子组件不显示）</SectionLabel>
+                {domain.map((check) => (
+                  <DiagnosticRow
+                    key={check.id}
+                    check={check}
+                    actionAvailable={Boolean(onDiagnosticAction)}
+                    onAction={onDiagnosticAction}
+                  />
+                ))}
+              </div>
+            ) : null}
+          </>
+        ) : checks.length > 0 ? (
+          <SettingsCard>
+            {checks.map((check) => (
+              <SettingsRow key={check.id} label={check.label} description={check.detail}>
+                <div className="flex items-center gap-1.5">
+                  {check.status === "ready" ? (
+                    <CheckCircle2Icon className="size-4 text-success" />
+                  ) : (
+                    <ShieldAlertIcon className="size-4 text-warning" />
+                  )}
+                  <ReadinessBadge status={check.status} />
+                </div>
+              </SettingsRow>
+            ))}
+          </SettingsCard>
+        ) : (
+          <p className="ps-1 text-xs text-muted-foreground">尚未获取诊断结果，点击「重新检测」再试。</p>
+        )}
+      </div>
+
+      <div className="flex flex-col gap-2">
+        <SectionLabel>已加载的科研子组件</SectionLabel>
+        <SettingsCard>
+          <SettingsRow
+            label="子组件清单"
+            description="子组件的启停归 DSH 插件管理页；停用后对应诊断项会自动消失。"
+          >
+            <div className="flex flex-wrap justify-end gap-1">{components}</div>
+          </SettingsRow>
+          <SettingsRow label="高级与诊断信息" description="排障时复制这段脱敏摘要给维护者。">
+            <Collapsible>
+              <CollapsibleTrigger asChild>
+                <Button type="button" size="xs" variant="ghost">
+                  展开
+                  <ChevronDownIcon aria-hidden />
+                </Button>
+              </CollapsibleTrigger>
+              <CollapsibleContent>
+                <div className="flex flex-col items-start gap-1.5 pt-2 text-xs text-muted-foreground">
+                  <span>Bridge：{diagnostics ? "已接通" : "状态未知"}</span>
+                  <span>SQLite Schema：{diagnostics ? `v${diagnostics.schemaVersion}` : "未报告"}</span>
+                  <span>数据目录布局：{diagnostics ? `v${diagnostics.layoutVersion}` : "未报告"}</span>
+                  <Button type="button" size="xs" variant="outline" onClick={onCopyDiagnostics}>
+                    复制诊断摘要
+                  </Button>
+                </div>
+              </CollapsibleContent>
+            </Collapsible>
+          </SettingsRow>
+        </SettingsCard>
+      </div>
+    </div>
+  )
+}
+
 function ResearchSettings({
   modelSettings,
   settingsSections,
   skin,
   colorMode,
+  resolvedColorMode = colorMode === "dark" ? "dark" : "light",
   density,
   onSkinChange,
   onColorModeChange,
   onDensityChange,
   preferences: preferencesProp,
   onPreferencesChange,
-  storageRoot = "~/WerdenScience",
+  storageRoot,
   checks = [],
+  diagnostics,
+  onRecheckDiagnostics,
+  onDiagnosticAction,
+  onExportTopic,
   profile: profileProp,
   onSaveProfile,
   dossierMetrics,
@@ -781,11 +1313,11 @@ function ResearchSettings({
   const [selectedTab, setTab] = React.useState<string>(initialTab)
   const sections = researchContributionViews(settingsSections)
   const activeSection = sections.get(selectedTab)
-  const tab = activeSection
-    ? undefined
-    : Object.hasOwn(PAGE_TITLES, selectedTab)
-      ? (selectedTab as ResearchSettingsTab)
-      : initialTab
+  const tab: ResearchSettingsTab = Object.hasOwn(PAGE_TITLES, selectedTab)
+    ? (selectedTab as ResearchSettingsTab)
+    : initialTab
+  /** Built-in content is skipped while a contributed section owns the pane. */
+  const builtInTab: ResearchSettingsTab | undefined = activeSection ? undefined : tab
   const navGroups = sections.size ? [
     ...NAV_GROUPS,
     {
@@ -794,25 +1326,24 @@ function ResearchSettings({
     },
   ] : NAV_GROUPS
   const [savedLabel, setSavedLabel] = React.useState<string | null>(null)
-  const [localPrefs, setLocalPrefs] = React.useState<ResearchPreferences>(
-    preferencesProp ?? DEFAULT_PREFERENCES
-  )
+  const [localPrefs, setLocalPrefs] = React.useState<ResearchPreferences>({
+    ...DEFAULT_PREFERENCES,
+    ...(preferencesProp ?? {}),
+  })
   const [localProfile, setLocalProfile] = React.useState<ResearcherProfileData>({
     userName,
     academicStage:
-      userRole === "本科生" ||
-      userRole === "硕士研究生" ||
-      userRole === "博士研究生" ||
-      userRole === "青年学者"
+      userRole === "本科生" || userRole === "硕士研究生" || userRole === "博士研究生" || userRole === "青年学者"
         ? userRole
         : "硕士研究生",
+    institution: "",
     headline: dossierHeadline,
     interests: dossierInterests,
     revision: 1,
   })
   const timerRef = React.useRef<number | null>(null)
 
-  const prefs = preferencesProp ?? localPrefs
+  const prefs = preferencesProp ? { ...DEFAULT_PREFERENCES, ...preferencesProp } : localPrefs
   const activeProfile = profileProp ?? localProfile
 
   React.useEffect(() => {
@@ -838,15 +1369,14 @@ function ResearchSettings({
     return () => window.removeEventListener("keydown", onKeyDown)
   }, [open, embedded, onOpenChange])
 
-  function flashSaved(text = "偏好已同步至工作区") {
+  function flashSaved(text = "偏好已保存") {
     setSavedLabel(text)
     if (timerRef.current !== null) window.clearTimeout(timerRef.current)
-    timerRef.current = window.setTimeout(() => setSavedLabel(null), 1600)
+    timerRef.current = window.setTimeout(() => setSavedLabel(null), prefs.reducedMotion ? 700 : 1600)
   }
 
   function updatePref(patch: Partial<ResearchPreferences>) {
-    const next = { ...prefs, ...patch }
-    setLocalPrefs(next)
+    setLocalPrefs((prev) => ({ ...prev, ...patch }))
     onPreferencesChange?.(patch)
     flashSaved()
   }
@@ -858,33 +1388,49 @@ function ResearchSettings({
     flashSaved("研究者画像已保存")
   }
 
+  async function copyText(text: string, message: string) {
+    try {
+      await navigator.clipboard?.writeText(text)
+      flashSaved(message)
+    } catch {
+      flashSaved("当前环境不允许写剪贴板")
+    }
+  }
+
   if (!open && !embedded) return null
 
-  const activeTabKey = activeSection ? selectedTab : tab
+  const activeTabKey = selectedTab
+  const components = (diagnostics?.components ?? []).map((component) => (
+    <Badge key={component} variant="outline">
+      {component}
+    </Badge>
+  ))
+
   const modalBody = (
     <div
       role={embedded ? undefined : "dialog"}
       aria-modal={embedded ? undefined : true}
       aria-label="科研工作台设置"
       data-slot="research-settings"
+      data-density={density}
       className={cn(
         "@container/settings relative flex w-full overflow-hidden rounded-2xl border border-border/80 bg-background text-foreground shadow-2xl outline-none",
-        embedded ? "h-full min-h-0 rounded-none border-0 shadow-none" : "h-[min(42rem,calc(100%-2rem))] max-w-4xl",
+        embedded ? "h-full min-h-0 rounded-none border-0 shadow-none" : "h-[min(42rem,calc(100%-2rem))] max-w-5xl",
         className
       )}
     >
       <nav
         aria-label="设置分区"
-        className="hidden w-52 shrink-0 flex-col gap-4 overflow-y-auto border-r border-border/70 bg-sidebar p-3 text-sidebar-foreground @2xl/settings:flex"
+        className="hidden w-56 shrink-0 flex-col gap-4 overflow-y-auto border-r border-border/70 bg-sidebar p-3 text-sidebar-foreground @2xl/settings:flex"
       >
         {navGroups.map((group) => (
           <div key={group.label} className="flex flex-col gap-1">
-            <span className="px-2 pt-1 text-xs font-medium text-muted-foreground">
-              {group.label}
-            </span>
+            <span className="px-2 pt-1 text-xs font-medium text-muted-foreground">{group.label}</span>
             {group.items.map((item) => {
               const Icon = item.icon
               const selected = activeTabKey === item.id
+              const issue =
+                item.id === activeTabKey ? tabIssue(diagnostics, item.id as ResearchSettingsTab) : undefined
               return (
                 <button
                   key={item.id}
@@ -894,26 +1440,38 @@ function ResearchSettings({
                   data-tab={item.id}
                   onClick={() => setTab(item.id)}
                   className={cn(
-                    "flex h-8 cursor-pointer items-center gap-2 rounded-lg px-2 text-left text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50",
+                    "flex h-8 cursor-pointer items-center gap-2 rounded-lg px-2 text-left text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 motion-reduce:transition-none",
                     selected
                       ? "bg-card font-medium text-card-foreground shadow-2xs"
                       : "text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
                   )}
                 >
                   <Icon aria-hidden className="size-4 shrink-0" />
-                  <span className="truncate">{item.label}</span>
+                  <span className="min-w-0 flex-1 truncate">{item.label}</span>
+                  {issue ? <StatusDot status={issue} /> : null}
                 </button>
               )
             })}
           </div>
         ))}
+        <div className="mt-auto flex flex-col gap-1.5 border-t border-border/60 pt-2.5 text-xs text-muted-foreground">
+          <span className="px-2">
+            已启用 {diagnostics?.components.length ?? 0} 个科研子组件
+          </span>
+          <span className="px-2">宿主凭据与插件由 DSH 管理</span>
+        </div>
       </nav>
 
       <div className="@container/settings-body flex min-w-0 flex-1 flex-col bg-background">
         <header className="flex shrink-0 items-center justify-between gap-2 border-b border-border/60 px-5 py-3.5">
-          <h2 className="truncate text-base font-semibold tracking-tight">
-            {tab === undefined ? activeSection?.label : PAGE_TITLES[tab]}
-          </h2>
+          <div className="flex min-w-0 flex-col">
+            <h2 className="truncate text-base font-semibold tracking-tight">
+              {activeSection ? activeSection.label : PAGE_TITLES[tab]}
+            </h2>
+            {activeSection ? null : TAB_HINTS[tab] ? (
+              <p className="truncate text-xs text-muted-foreground">{TAB_HINTS[tab]}</p>
+            ) : null}
+          </div>
           {!embedded && onOpenChange ? (
             <Button
               type="button"
@@ -932,313 +1490,136 @@ function ResearchSettings({
           data-hide-scrollbar=""
           className="flex gap-1 overflow-x-auto border-b border-border/60 px-4 py-2 @2xl/settings:hidden"
         >
-          {navGroups.flatMap((g) => g.items).map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              aria-current={activeTabKey === item.id ? "page" : undefined}
-              data-slot="research-settings-tab"
-              data-tab={item.id}
-              onClick={() => setTab(item.id)}
-              className={cn(
-                "shrink-0 cursor-pointer rounded-full px-3 py-1 text-xs font-medium transition-colors",
-                activeTabKey === item.id
-                  ? "bg-card text-card-foreground shadow-2xs"
-                  : "text-muted-foreground hover:text-foreground"
-              )}
-            >
-              {item.label}
-            </button>
-          ))}
+          {navGroups.flatMap((group) => group.items).map((item) => {
+            const issue =
+              item.id === activeTabKey ? tabIssue(diagnostics, item.id as ResearchSettingsTab) : undefined
+            return (
+              <button
+                key={item.id}
+                type="button"
+                aria-current={activeTabKey === item.id ? "page" : undefined}
+                data-slot="research-settings-tab"
+                data-tab={item.id}
+                onClick={() => setTab(item.id)}
+                className={cn(
+                  "flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-colors motion-reduce:transition-none",
+                  activeTabKey === item.id
+                    ? "bg-card text-card-foreground shadow-2xs"
+                    : "text-muted-foreground hover:text-foreground"
+                )}
+              >
+                {item.label}
+                {issue ? <StatusDot status={issue} /> : null}
+              </button>
+            )
+          })}
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
+        <div
+          data-hide-scrollbar=""
+          className="min-h-0 flex-1 overflow-y-auto px-5 py-5"
+        >
           {activeSection ? (
             <section key={selectedTab} aria-label={activeSection.label} data-slot="research-settings-section">
               {activeSection.content}
             </section>
           ) : null}
-          {tab === "profile" ? (
-            <AiProfileSection
+          {builtInTab === "profile" ? (
+            <ResearcherProfileSection
               profile={activeProfile}
               onSaveProfile={handleSaveProfile}
               metrics={dossierMetrics}
               topics={topics}
+              onCopyDeclaration={(text) => void copyText(text, "AI 辅助声明已复制")}
             />
           ) : null}
 
-          {tab === "general" ? (
-            <div className="flex flex-col gap-4">
-              <div className="flex flex-col gap-2">
-                <SectionLabel>证据可回溯与审计策略（持久化至 .werden/preferences.json）</SectionLabel>
-                <SettingsCard>
-                  <SettingsRow
-                    label="定稿写入前强制出处审计"
-                    description="调用 werden_survey_report_write 落盘报告前，强制校验每条核心论断均绑定 verified 原文锚点"
-                  >
-                    <Switch
-                      checked={prefs.auditBeforeReportWrite}
-                      onCheckedChange={(checked) =>
-                        updatePref({ auditBeforeReportWrite: checked })
-                      }
-                      aria-label="定稿写入前强制出处审计"
-                    />
-                  </SettingsRow>
-                  <SettingsRow
-                    label="回复正文默认渲染页级引用角标"
-                    description="将模型输出的 [[cite:anchorId]] 渲染为可悬停核对原文、点击跳右栏的 [n · P.x] 角标"
-                  >
-                    <Switch
-                      checked={prefs.defaultPageCitations}
-                      onCheckedChange={(checked) =>
-                        updatePref({ defaultPageCitations: checked })
-                      }
-                      aria-label="回复正文默认渲染页级引用角标"
-                    />
-                  </SettingsRow>
-                </SettingsCard>
-              </div>
-              <div className="flex flex-col gap-2">
-                <SectionLabel>会话与研究画布联动</SectionLabel>
-                <SettingsCard>
-                  <SettingsRow
-                    label="专业分身直聊自动挂载画布节点"
-                    description="从顶栏直接切换到文献/实验等分身对话并产生调研卡或报告时，自动在当前课题画布补建对应节点"
-                  >
-                    <Switch
-                      checked={prefs.autoBindCanvasNode}
-                      onCheckedChange={(checked) =>
-                        updatePref({ autoBindCanvasNode: checked })
-                      }
-                      aria-label="专业分身直聊自动挂载画布节点"
-                    />
-                  </SettingsRow>
-                </SettingsCard>
-              </div>
-            </div>
+          {builtInTab === "appearance" ? (
+            <AppearanceSection
+              skin={skin}
+              colorMode={colorMode}
+              resolvedColorMode={resolvedColorMode}
+              density={density}
+              preferences={prefs}
+              onSkinChange={(next) => {
+                onSkinChange(next)
+                flashSaved()
+              }}
+              onColorModeChange={(next) => {
+                onColorModeChange(next)
+                flashSaved()
+              }}
+              onDensityChange={(next) => {
+                onDensityChange(next)
+                flashSaved()
+              }}
+              onPreferencesChange={updatePref}
+            />
           ) : null}
 
-          {tab === "appearance" ? (
-            <div className="flex flex-col gap-4">
-              <div className="grid grid-cols-1 gap-3 @md/settings-body:grid-cols-3">
-                <ThemeTile
-                  title="浅色 Studio"
-                  hint="深框 + 浅灰主舞台 + 纯白卡片"
-                  variant="light"
-                  selected={colorMode === "light" && skin !== "mono"}
-                  onClick={() => {
-                    onColorModeChange("light")
-                    if (skin === "mono") onSkinChange("studio")
-                    flashSaved("已切换至浅色外观")
-                  }}
-                />
-                <ThemeTile
-                  title="深色模式"
-                  hint="炭灰外框 + 岩灰舞台清晰分层"
-                  variant="dark"
-                  selected={colorMode === "dark" && skin !== "mono"}
-                  onClick={() => {
-                    onColorModeChange("dark")
-                    if (skin === "mono") onSkinChange("studio")
-                    flashSaved("已切换至深色外观")
-                  }}
-                />
-                <ThemeTile
-                  title="Mono 终端"
-                  hint="等宽无阴影极客线框风"
-                  variant="mono"
-                  selected={skin === "mono"}
-                  onClick={() => {
-                    onSkinChange("mono")
-                    flashSaved("已切换至 Mono 终端皮肤")
-                  }}
-                />
-              </div>
-
-              <div className="flex flex-col gap-2">
-                <SectionLabel>工作台皮肤与排版密度（严格隔离于 [data-werden-ui]，不污染 DSH 宿主）</SectionLabel>
-                <SettingsCard>
-                  <SettingsRow
-                    label="主题皮肤"
-                    description="独立切换 Studio 科技蓝、Caffeine 暖纸护眼与 Mono 终端风"
-                  >
-                    <div className="flex flex-wrap gap-1">
-                      {(
-                        [
-                          { id: "studio", label: "Studio" },
-                          { id: "caffeine", label: "Caffeine" },
-                          { id: "mono", label: "Mono" },
-                        ] as const
-                      ).map((item) => (
-                        <Button
-                          key={item.id}
-                          type="button"
-                          variant={skin === item.id ? "default" : "outline"}
-                          size="xs"
-                          onClick={() => {
-                            onSkinChange(item.id)
-                            flashSaved()
-                          }}
-                        >
-                          {item.label}
-                        </Button>
-                      ))}
-                    </div>
-                  </SettingsRow>
-                  <SettingsRow label="明暗外观" description="默认跟随宿主主题，也可手动覆盖并持久化">
-                    <div className="flex gap-1">
-                      {(
-                        [
-                          { id: "light", label: "浅色" },
-                          { id: "dark", label: "深色" },
-                        ] as const
-                      ).map((item) => (
-                        <Button
-                          key={item.id}
-                          type="button"
-                          variant={colorMode === item.id ? "default" : "outline"}
-                          size="xs"
-                          onClick={() => {
-                            onColorModeChange(item.id)
-                            flashSaved()
-                          }}
-                        >
-                          {item.label}
-                        </Button>
-                      ))}
-                    </div>
-                  </SettingsRow>
-                  <SettingsRow label="界面密度" description="等比调节卡片留白与列表呼吸度">
-                    <SegmentedControl
-                      selectedKeys={[density]}
-                      onSelectionChange={(keys) => {
-                        const next = [...keys][0]
-                        if (
-                          next === "compact" ||
-                          next === "default" ||
-                          next === "comfortable"
-                        ) {
-                          onDensityChange(next as ResearchDensity)
-                          flashSaved()
-                        }
-                      }}
-                      aria-label="界面密度"
-                    >
-                      <SegmentedControlItem id="compact">紧</SegmentedControlItem>
-                      <SegmentedControlItem id="default">标准</SegmentedControlItem>
-                      <SegmentedControlItem id="comfortable">松</SegmentedControlItem>
-                    </SegmentedControl>
-                  </SettingsRow>
-                </SettingsCard>
-              </div>
-            </div>
+          {builtInTab === "workflow" ? (
+            <WorkflowSection
+              preferences={prefs}
+              onPreferencesChange={updatePref}
+              agents={agents}
+              onOpenCapabilities={onOpenCapabilities}
+            />
           ) : null}
 
-          {tab === "models" && <ModelSettings data={modelSettings}/>}
-          {tab === "storage" ? (
-            <div className="flex flex-col gap-4">
-              <div className="flex flex-col gap-2">
-                <SectionLabel>全局唯一数据根目录（&lt;UserScienceRoot&gt;）</SectionLabel>
-                <SettingsCard>
-                  <SettingsRow
-                    label="当前数据仓根路径"
-                    description="所有课题会话共用同一数据根，切换课题绝不切换操作系统工作目录"
-                  >
-                    <code className="inline-flex items-center gap-1.5 rounded-md border border-border/70 bg-muted px-2.5 py-1 font-mono text-xs text-foreground">
-                      <FolderTreeIcon className="size-3.5 shrink-0 text-muted-foreground" />
-                      {storageRoot}
-                    </code>
-                  </SettingsRow>
-                  <SettingsRow
-                    label="人类可读课题交付目录"
-                    description="按课题 slug 归档调研综述、实验方案与定稿文档"
-                  >
-                    <code className="rounded-md bg-muted px-2 py-1 font-mono text-xs text-muted-foreground">
-                      topics/&lt;topic-slug&gt;/
-                    </code>
-                  </SettingsRow>
-                  <SettingsRow
-                    label="跨课题共享论文与素材库"
-                    description="PDF 原文、不可变解析产物与提取图表自动按哈希去重共享"
-                  >
-                    <code className="rounded-md bg-muted px-2 py-1 font-mono text-xs text-muted-foreground">
-                      {"library/{papers,materials}/"}
-                    </code>
-                  </SettingsRow>
-                  <SettingsRow
-                    label="系统控制面与事实账本"
-                    description="SQLite 图谱、不可变证据锚点、会话绑定与团队预设修订"
-                  >
-                    <code className="rounded-md bg-muted px-2 py-1 font-mono text-xs text-muted-foreground">
-                      .werden/
-                    </code>
-                  </SettingsRow>
-                </SettingsCard>
-              </div>
-
-              {checks.length > 0 ? (
-                <div className="flex flex-col gap-2">
-                  <SectionLabel>外部依赖与解析引擎健康度（缺失显式降级，绝不静默失败）</SectionLabel>
-                  <SettingsCard>
-                    {checks.map((check) => (
-                      <SettingsRow
-                        key={check.id}
-                        label={check.label}
-                        description={check.detail}
-                      >
-                        <div className="flex items-center gap-1.5">
-                          {check.status === "ready" ? (
-                            <CheckCircle2Icon className="size-4 text-success" />
-                          ) : (
-                            <ShieldAlertIcon className="size-4 text-warning" />
-                          )}
-                          <ReadinessBadge status={check.status} />
-                        </div>
-                      </SettingsRow>
-                    ))}
-                  </SettingsCard>
-                </div>
-              ) : null}
-            </div>
+          {builtInTab === "models" ? (
+            <ModelRoutingSettings
+              data={modelSettings}
+              preferences={prefs}
+              onPreferencesChange={updatePref}
+              onOpenCapabilities={onOpenCapabilities}
+            />
           ) : null}
 
-          {tab === "agents" ? (
-            <div className="flex flex-col gap-4">
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-xs text-muted-foreground">
-                  每个专业分身均为真实 DSH Preset（会话首轮后锁定），可在「智能体」工作台深度定制提示词、技能与权限。
-                </p>
-                {onOpenCapabilities ? (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="xs"
-                    onClick={() => {
-                      onOpenChange?.(false)
-                      onOpenCapabilities()
-                    }}
-                  >
-                    前往智能体工作台
-                    <ArrowUpRightIcon aria-hidden />
-                  </Button>
-                ) : null}
-              </div>
-              <SettingsCard>
-                {agents.length === 0 ? (
-                  <SettingsRow label="暂无智能体预设" description="接入 DSH 宿主后将自动枚举已注册预设。" />
-                ) : (
-                  agents.map((agent: ResearchAgent) => (
-                    <SettingsRow
-                      key={agent.id}
-                      label={agent.name}
-                      description={agent.description}
-                    >
-                      <Badge variant="secondary">{agent.role}</Badge>
-                    </SettingsRow>
-                  ))
-                )}
-              </SettingsCard>
-            </div>
+          {builtInTab === "engines" ? (
+            <EngineSettings data={modelSettings} preferences={prefs} onPreferencesChange={updatePref} />
+          ) : null}
+
+          {builtInTab === "storage" ? (
+            <>
+              {diagnostics || checks.length > 0 ? null : (
+                <Alert className="mb-3">
+                  <AlertTriangleIcon aria-hidden />
+                  <AlertTitle>尚未接通环境自检</AlertTitle>
+                  <AlertDescription>
+                    当前宿主未返回诊断结果，以下数据仓信息可能来自上次缓存。
+                  </AlertDescription>
+                </Alert>
+              )}
+              <StorageSection
+                storageRoot={storageRoot}
+                diagnostics={diagnostics}
+                checks={checks}
+                components={components}
+                onRecheckDiagnostics={onRecheckDiagnostics}
+                onDiagnosticAction={onDiagnosticAction}
+                onExportTopic={onExportTopic}
+                onCopyDiagnostics={() =>
+                  void copyText(
+                    JSON.stringify(
+                      {
+                        storageRoot: diagnostics?.storageRoot ?? storageRoot ?? null,
+                        schemaVersion: diagnostics?.schemaVersion ?? null,
+                        layoutVersion: diagnostics?.layoutVersion ?? null,
+                        components: diagnostics?.components ?? [],
+                        checks: (diagnostics?.checks ?? []).map((check) => ({
+                          id: check.id,
+                          status: check.status,
+                          summary: check.summary,
+                        })),
+                      },
+                      null,
+                      2
+                    ),
+                    "诊断摘要已复制"
+                  )
+                }
+              />
+            </>
           ) : null}
         </div>
       </div>
@@ -1246,7 +1627,7 @@ function ResearchSettings({
       <div
         aria-live="polite"
         className={cn(
-          "pointer-events-none absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-border/80 bg-card px-3 py-1 text-xs font-medium text-card-foreground shadow-md transition-all duration-200",
+          "pointer-events-none absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-border/80 bg-card px-3 py-1 text-xs font-medium text-card-foreground shadow-md transition-all motion-reduce:transition-none",
           savedLabel ? "translate-y-0 opacity-100" : "translate-y-2 opacity-0"
         )}
       >
@@ -1269,9 +1650,7 @@ function ResearchSettings({
         onClick={() => onOpenChange?.(false)}
         className="absolute inset-0 bg-foreground/35 backdrop-blur-xs"
       />
-      <div className="relative z-10 flex h-full w-full items-center justify-center">
-        {modalBody}
-      </div>
+      <div className="relative z-10 flex h-full w-full items-center justify-center">{modalBody}</div>
     </div>
   )
 }

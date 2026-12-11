@@ -1,0 +1,323 @@
+"use client"
+
+import * as React from "react"
+import {
+  CheckIcon,
+  ChevronDownIcon,
+  CopyIcon,
+  type LucideIcon,
+} from "lucide-react"
+
+import { cn } from "@/registry/lib/utils"
+import { Badge } from "@/registry/ui/badge"
+import { Button } from "@/registry/ui/button"
+import { Collapsible, CollapsibleContent } from "@/registry/ui/collapsible"
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+} from "@/registry/ui/input-group"
+import {
+  SegmentedControl,
+  SegmentedControlItem,
+} from "@/registry/ui/segmented-control"
+import type { Readiness } from "./research-types"
+
+/**
+ * Settings primitives shared by every tab. They follow Agent-UI's inset-divider grammar
+ * (`bg-muted` card + indented dividers + grid rhythm) without pulling the preview site's
+ * template-copy context into the host. Spacing utilities read the density-scaled `--spacing`
+ * token, so `compact / default / comfortable` still retunes every inset live.
+ */
+
+export function SectionLabel({ children }: { children: React.ReactNode }) {
+  return (
+    <p className="ps-5 text-xs font-medium text-muted-foreground">
+      {children}
+    </p>
+  )
+}
+
+export function SettingsCard({
+  children,
+  className,
+}: {
+  children: React.ReactNode
+  className?: string
+}) {
+  return (
+    <div
+      data-slot="settings-card"
+      className={cn(
+        "flex w-full flex-col rounded-2xl bg-muted ps-5",
+        className
+      )}
+    >
+      {children}
+    </div>
+  )
+}
+
+export function SettingsRow({
+  label,
+  description,
+  children,
+  stacked = false,
+}: {
+  label: React.ReactNode
+  description?: React.ReactNode
+  children?: React.ReactNode
+  /** 长文本或整宽输入时把控件折到下一行，避免右侧被挤成一条缝。 */
+  stacked?: boolean
+}) {
+  return (
+    <div
+      data-slot="settings-row"
+      className={cn(
+        "flex gap-4 border-b border-border/80 py-3 pe-5 last:border-b-0",
+        stacked ? "flex-col" : "min-h-12 flex-wrap items-center justify-between"
+      )}
+    >
+      <div className="min-w-0">
+        <p className="text-sm text-foreground">{label}</p>
+        {description ? (
+          <p className="mt-0.5 text-xs/relaxed text-muted-foreground">{description}</p>
+        ) : null}
+      </div>
+      {children === undefined ? null : (
+        <div className={cn("min-w-0", stacked ? "w-full" : "shrink-0")}>{children}</div>
+      )}
+    </div>
+  )
+}
+
+export function StatusDot({ status, className }: { status: Readiness; className?: string }) {
+  return (
+    <span
+      aria-hidden
+      data-status={status}
+      className={cn(
+        "size-1.5 shrink-0 rounded-full",
+        status === "ready" ? "bg-success" : status === "failed" ? "bg-destructive" : "bg-warning",
+        className
+      )}
+    />
+  )
+}
+
+export function ReadinessBadge({ status }: { status: Readiness }) {
+  if (status === "ready") return <Badge variant="secondary">已就绪</Badge>
+  if (status === "missing") return <Badge variant="outline">降级运行</Badge>
+  return <Badge variant="destructive">异常</Badge>
+}
+
+export function SegmentedSetting<T extends string>({
+  value,
+  options,
+  onChange,
+  ariaLabel,
+  disabled = false,
+}: {
+  value: T | undefined
+  options: ReadonlyArray<{ id: T; label: string }>
+  onChange: (next: T) => void
+  ariaLabel: string
+  disabled?: boolean
+}) {
+  return (
+    <span
+      className={cn(
+        "inline-flex w-fit rounded-lg bg-background p-0.5",
+        disabled && "pointer-events-none opacity-60"
+      )}
+    >
+      <SegmentedControl
+        aria-label={ariaLabel}
+        aria-disabled={disabled || undefined}
+        selectedKeys={value === undefined ? [] : [value]}
+        onSelectionChange={(keys) => {
+          const next = [...keys][0]
+          const match = options.find((option) => option.id === next)
+          if (match) onChange(match.id)
+        }}
+      >
+        {options.map((option) => (
+          <SegmentedControlItem key={option.id} id={option.id}>
+            {option.label}
+          </SegmentedControlItem>
+        ))}
+      </SegmentedControl>
+    </span>
+  )
+}
+
+/**
+ * Short free text that saves on Enter / blur, mirroring Agent-UI's `SavableField`
+ * (机构名称、礼貌池邮箱、自定义 CLI 路径).
+ */
+export function SavableField({
+  label,
+  value,
+  placeholder,
+  icon: Icon,
+  disabled = false,
+  inputType = "text",
+  onCommit,
+}: {
+  label: string
+  value: string
+  placeholder?: string
+  icon?: LucideIcon
+  disabled?: boolean
+  inputType?: "text" | "email" | "url"
+  onCommit: (next: string) => void
+}) {
+  const [draft, setDraft] = React.useState(value)
+  const committed = React.useRef(value)
+  React.useEffect(() => {
+    setDraft(value)
+    committed.current = value
+  }, [value])
+  const commit = () => {
+    const next = draft.trim()
+    if (next === committed.current.trim()) return
+    committed.current = next
+    onCommit(next)
+  }
+  return (
+    <InputGroup className={cn("h-8 w-full max-w-80 bg-background", disabled && "opacity-60")}>
+      {Icon ? (
+        <InputGroupAddon>
+          <Icon aria-hidden />
+        </InputGroupAddon>
+      ) : null}
+      <InputGroupInput
+        aria-label={label}
+        type={inputType}
+        value={draft}
+        placeholder={placeholder}
+        disabled={disabled}
+        className="text-sm"
+        onChange={(event) => setDraft(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === "Enter") {
+            event.preventDefault()
+            commit()
+            event.currentTarget.blur()
+          }
+        }}
+        onBlur={commit}
+      />
+      {draft.trim() !== committed.current.trim() && !disabled ? (
+        <InputGroupAddon align="inline-end">
+          <CheckIcon aria-hidden className="text-success" />
+        </InputGroupAddon>
+      ) : null}
+    </InputGroup>
+  )
+}
+
+/** Read-only path/identifier chip with a copy affordance; never a dead static string. */
+export function PathCopyChip({ value, label }: { value: string; label: string }) {
+  const [copied, setCopied] = React.useState(false)
+  React.useEffect(() => {
+    if (!copied) return
+    const timer = window.setTimeout(() => setCopied(false), 1400)
+    return () => window.clearTimeout(timer)
+  }, [copied])
+  async function copy() {
+    try {
+      await navigator.clipboard?.writeText(value)
+      setCopied(true)
+    } catch {
+      setCopied(false)
+    }
+  }
+  return (
+    <span className="inline-flex max-w-full items-center gap-1 rounded-lg border border-border/80 bg-background py-1 ps-2.5 pe-1">
+      <code className="min-w-0 truncate font-mono text-xs text-foreground">{value}</code>
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon-xs"
+        aria-label={`复制${label}`}
+        title={`复制${label}`}
+        onClick={() => void copy()}
+      >
+        {copied ? <CheckIcon aria-hidden className="text-success" /> : <CopyIcon aria-hidden />}
+      </Button>
+    </span>
+  )
+}
+
+/**
+ * Collapsible service row: one line of state when closed, full version/paths/repair
+ * inside. Used for the environment self-check and the external source list.
+ */
+export function ServiceAccordionCard({
+  icon: Icon,
+  title,
+  summary,
+  status,
+  children,
+  action,
+  defaultOpen = false,
+}: {
+  icon?: LucideIcon
+  title: string
+  summary: string
+  status: Readiness
+  children?: React.ReactNode
+  action?: React.ReactNode
+  defaultOpen?: boolean
+}) {
+  const [open, setOpen] = React.useState(defaultOpen)
+  return (
+    <Collapsible open={open} onOpenChange={setOpen}>
+      <div
+        data-slot="service-accordion-card"
+        className="rounded-2xl bg-muted px-3"
+      >
+        <div className="flex items-center gap-3 py-3">
+          <button
+            type="button"
+            className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+            aria-expanded={open}
+            onClick={() => setOpen((current) => !current)}
+          >
+            <span
+              aria-hidden
+              className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-background text-muted-foreground"
+            >
+              {Icon ? <Icon className="size-4" /> : null}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="flex items-center gap-2 text-sm text-foreground">
+                <span className="truncate">{title}</span>
+                <StatusDot status={status} />
+              </span>
+              <span className="mt-0.5 block truncate text-xs text-muted-foreground">
+                {summary}
+              </span>
+            </span>
+            <ChevronDownIcon
+              aria-hidden
+              className={cn(
+                "size-4 shrink-0 text-muted-foreground transition-transform motion-reduce:transition-none",
+                open && "rotate-180"
+              )}
+            />
+          </button>
+          {action}
+        </div>
+        {children ? (
+          <CollapsibleContent>
+            <div className="flex flex-col gap-1.5 border-t border-border/80 py-3 pe-1 text-xs/relaxed text-muted-foreground">
+              {children}
+            </div>
+          </CollapsibleContent>
+        ) : null}
+      </div>
+    </Collapsible>
+  )
+}
