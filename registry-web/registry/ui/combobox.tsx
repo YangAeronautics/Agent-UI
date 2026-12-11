@@ -238,7 +238,7 @@ interface TagFieldProps<T extends object> {
   leadingIcon?: IconComponent | undefined
   renderTag?: ((item: T, text: string) => React.ReactNode) | undefined
   tagColor?: ChipColor | ((item: T) => ChipColor | undefined) | undefined
-  removeTagLabel: ((text: string) => string) | undefined
+  removeTagLabel: (text: string) => string
   isLocked: boolean
   isDisabled: boolean
   toggle: React.ReactNode
