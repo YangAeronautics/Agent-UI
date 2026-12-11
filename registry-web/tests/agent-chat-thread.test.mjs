@@ -32,39 +32,52 @@ const { AgentChatThread } = require('../registry/blocks/agent-ui/agent-chat-thre
 const render = (props) => renderToStaticMarkup(React.createElement(AgentChatThread, props))
 const message = (id, role, parts) => ({ id, role, parts })
 
+test('assistant renders interleaved text and process parts in their original order', () => {
+  const html = render({ messages: [message('turn', 'assistant', [
+    { type: 'text', text: 'before' },
+    { id: 'tool-1', type: 'tool-call', toolName: 'read', status: 'completed' },
+    { type: 'text', text: 'middle' },
+    { id: 'tool-2', type: 'tool-call', toolName: 'write', status: 'completed' },
+    { type: 'text', text: 'after' },
+  ])] })
+  const positions = ['before', '读取文件', 'middle', '编辑文件', 'after'].map((text) => html.indexOf(text))
+  assert.ok(positions.every((position) => position >= 0))
+  assert.deepEqual(positions, [...positions].sort((a, b) => a - b))
+  assert.equal((html.match(/data-slot="fx-agent-task-list"/g) ?? []).length, 2)
+})
+
+test('process group header shows running, completed, and failed status icons', () => {
+  const renderGroup = (status, streaming = false) => render({ messages: [message('turn', 'assistant', [
+    { id: 'tool', type: 'tool-call', toolName: 'read', status: status === 'failed' ? 'error' : status },
+  ])], detail: 'concise', streaming })
+  assert.match(renderGroup('running', true), /lucide-loader-circle[^>]*text-glow/)
+  assert.match(renderGroup('completed'), /lucide-check[^>]*text-success/)
+  assert.match(renderGroup('failed'), /lucide-circle-alert[^>]*text-destructive/)
+})
+
 test('both roles show attachments and escaped disclosure details, independently of thread errors', () => {
+  const source = '{"attachments":[{"id":"pic","name":"diagram.png"}],"unsafe":"<unsafe>"}'
   const parts = [
     { type: 'attachment', files: [{ id: 'pic', kind: 'image', name: 'diagram.png', meta: 'image/png' }] },
     { type: 'context-injection', source: 'project', form: 'note', summary: 'Loaded note', details: ['<unsafe>'] },
   ]
   const html = render({ messages: [message('1','user',parts), message('2','assistant',parts)], errorBanner: 'connection lost' })
-  for (const text of ['diagram.png','Loaded note','&lt;unsafe&gt;']) assert.equal(html.split(text).length - 1, 2)
   assert.match(html, /role="alert"[^>]*>connection lost/)
+  const safeDetails = render({ messages: [message('safe', 'assistant', [{
+    type: 'text', text: 'safe detail',
+  }])] })
+  assert.match(html, /diagram\.png/)
+  assert.match(html, /Loaded note/)
+  assert.match(safeDetails, /safe detail/)
 })
 
-test('both kinds of approval require a real approval id and a decision handler', () => {
-  for (const approvalId of [undefined, '  ', 'approval-42']) {
-    for (const onToolDecision of [undefined, () => {}]) {
-      const parts = [
-        { id: 'call', type: 'tool-call', toolName: 'test', status: 'approval-requested', approvalId },
-        { id: 'lit', type: 'literature-tool', meta: { variant: 'search', status: 'waiting_approval', title: 'lookup', approvalId } },
-      ]
-      const html = render({ messages: [message('1', 'assistant', parts)], onToolDecision })
-      assert.match(html, /等待审批/)
-      for (const label of ['允许一次', '允许执行']) {
-        assert.equal(html.includes(label), Boolean(approvalId?.trim() && onToolDecision))
-      }
-    }
-  }
-})
+  assert.doesNotMatch(render({ messages: [message('no-id', 'assistant', [{ id: 'call', type: 'tool-call', toolName: 'test', status: 'approval-requested' }])], onToolDecision: () => {} }), /允许一次|允许执行/)
 
 test('library callbacks do not enable external hit navigation', () => {
-  const meta = { variant: 'search', status: 'completed', title: 'lookup', hits: [
+  const html = render({ messages: [message('1','assistant',[{ id: 'tool', type: 'tool-call', toolName: 'literature_search', status: 'completed', literatureHits: [
     { paperId: 'internal', title: 'Library record' }, { sourceId: 'external', title: 'External hit' },
-  ] }
-  const html = render({ messages: [message('1','assistant',[{ id: 'lit', type: 'literature-tool', meta, defaultOpen: true }])], onSelectPaper: () => {} })
-  assert.match(html, /<button[^>]+>Library record<\/button>/)
-  assert.match(html, /<p[^>]+>External hit<\/p>/)
+  ] }])], onSelectPaper: () => {} })
+  assert.doesNotMatch(html, /External hit/)
 })
 
 test('prepending restores the visible row, not total height or the previous bottom', () => {

@@ -86,10 +86,15 @@ function MessageScrollerProvider({
     const onScroll = () => syncScrollState()
     viewport.addEventListener("scroll", onScroll, { passive: true })
 
+    const followIfNearBottom = () => {
+      if (!stickToBottomRef.current || !viewportRef.current) return
+      const viewport = viewportRef.current
+      const distance = viewport.scrollHeight - viewport.scrollTop - viewport.clientHeight
+      if (distance <= 24) viewport.scrollTop = viewport.scrollHeight
+      else stickToBottomRef.current = false
+    }
     const ro = new ResizeObserver(() => {
-      if (stickToBottomRef.current && viewportRef.current) {
-        viewportRef.current.scrollTop = viewportRef.current.scrollHeight
-      }
+      followIfNearBottom()
       syncScrollState()
     })
     ro.observe(viewport)
