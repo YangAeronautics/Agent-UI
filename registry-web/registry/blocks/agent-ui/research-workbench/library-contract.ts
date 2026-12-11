@@ -123,6 +123,10 @@ export interface ModelSettingsData {
   indexedFigures?: number
   indexedTexts?: number
   models?: ModelOption[]
+  /** 未固定默认模型（偏好里为空串）：界面显示「跟随 DSH 宿主默认」。 */
+  followsHostDefault?: boolean
+  /** 只读提示：宿主当前解析到的模型，例如「当前：DeepSeek · DeepSeek Chat」。 */
+  followHint?: string
   /** 当前默认模型声明的推理档位；缺省时不画推理控件。 */
   reasoningEfforts?: Array<{ id: string; name: string }>
   reasoningEffort?: string
@@ -134,7 +138,8 @@ export interface ModelSettingsData {
   onCredential?: (name: KeyName, value: string | null) => void
   onPackage?: (id: PackageId, action: PackageAction) => void
   onCommand?: (command: EngineCommand) => void
-  onReasoningEffort?: (effort: string) => void
+  /** 写入宿主默认模型的推理档位；返回的 Promise 在写入失败时 reject，界面据此回滚并报错。 */
+  onReasoningEffort?: (effort: string) => void | Promise<void>
   onReturnToHost?: () => void
   onRecheck?: () => void
   /** 省略时不显示「领域知识与强弱模型」卡片。 */

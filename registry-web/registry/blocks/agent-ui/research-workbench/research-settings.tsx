@@ -58,6 +58,7 @@ import {
 } from "@/registry/ui/select"
 import { Switch } from "@/registry/ui/switch"
 import { Textarea } from "@/registry/ui/textarea"
+import { PortalContainerProvider } from "../../../ui/portal-container"
 
 import {
   PathCopyChip,
@@ -71,7 +72,9 @@ import {
 } from "./settings-primitives"
 import { researchContributionViews } from "./research-types"
 import type {
+  DiagnosticsRecheckOutcome,
   Readiness,
+  RecheckDiagnosticsHandler,
   ResearchAgent,
   ResearchAgentTone,
   ResearchDiagnostics,
@@ -1110,6 +1113,40 @@ function DiagnosticRow({
   )
 }
 
+/**
+ * Minimum time the recheck button stays in its busy state.
+ *
+ * The bridge answers `/werden/api/diagnostics` from the local host in a few milliseconds. Without
+ * a floor, `setRechecking(true)` and the reset in `finally` are committed in the same React pass,
+ * so `aria-busy` stays "false" and the label never leaves 「重新检测」 — i.e. the run looks like a
+ * click that did nothing.
+ */
+const RECHECK_MIN_BUSY_MS = 450
+
+/** Turns whatever the host returned into the one line the live region announces. */
+function describeRecheckOutcome(outcome: void | boolean | DiagnosticsRecheckOutcome): string {
+  if (outcome === true) return "环境自检已完成"
+  if (outcome === false) return "环境自检失败：HOST_REPORTED_FAILURE"
+  if (typeof outcome === "object" && outcome !== null) {
+    if (outcome.ok === true) return "环境自检已完成"
+    const code = outcome.code && outcome.code.length > 0 ? outcome.code : "DIAGNOSTICS_FAILED"
+    return outcome.message ? `环境自检失败：${code}（${outcome.message}）` : `环境自检失败：${code}`
+  }
+  // A host that returns nothing cannot claim a fresh result; say so instead of faking success.
+  return "已触发环境自检，但宿主未回报结果"
+}
+
+/** Stable code for a thrown bridge error, so the announcement never degrades to 「请稍后重试」. */
+function recheckErrorCode(error: unknown): string {
+  if (error && typeof error === "object") {
+    const code = (error as { code?: unknown }).code
+    if (typeof code === "string" && code.length > 0) return code
+    const status = (error as { status?: unknown }).status
+    if (typeof status === "number") return `HTTP_${status}`
+  }
+  return "RECHECK_THREW"
+}
+
 function StorageSection({
   storageRoot,
   diagnostics,
@@ -1119,16 +1156,71 @@ function StorageSection({
   onDiagnosticAction,
   onExportTopic,
   onCopyDiagnostics,
+  onFlash,
 }: {
   storageRoot?: string | undefined
   diagnostics?: ResearchDiagnostics | null | undefined
   checks: NonNullable<ResearchSettingsProps["checks"]>
   components: React.ReactNode
-  onRecheckDiagnostics?: (() => void) | undefined
+  /** Returns a promise when the host can report completion; `false` / `{ ok: false }` means it failed. */
+  onRecheckDiagnostics?: RecheckDiagnosticsHandler | undefined
   onDiagnosticAction?: ((action: "return-dsh" | "open-engines" | "open-models") => void) | undefined
   onExportTopic?: (() => void) | undefined
   onCopyDiagnostics: () => void
+  /** Pushes a visible + announced one-liner into the settings live region. */
+  onFlash: (text: string, options?: { sticky?: boolean }) => void
 }) {
+  const [rechecking, setRechecking] = React.useState(false)
+  const inFlight = React.useRef(false)
+  const alive = React.useRef(true)
+  React.useEffect(() => () => {
+    // A recheck can outlive the dialog; never flash into an unmounted live region.
+    alive.current = false
+  }, [])
+  const flashIfAlive = (text: string, options?: { sticky?: boolean }) => {
+    if (alive.current) onFlash(text, options)
+  }
+  const flashCopy = (label: string) => (copied: boolean) =>
+    flashIfAlive(copied ? `已复制${label}` : `无法复制${label}，当前环境不允许写剪贴板`)
+  async function recheck() {
+    // State alone is not a lock: two clicks in the same batch would both read `rechecking === false`.
+    if (!onRecheckDiagnostics || inFlight.current) return
+    inFlight.current = true
+    setRechecking(true)
+    /*
+     * The progress line is sticky for the same reason the result is: this host really can take
+     * 10 s+ to answer `/werden/api/diagnostics`. As an auto-erasing toast it vanished at 1.6 s and
+     * left the live region empty for the rest of the run, so a slow recheck looked like a dead
+     * click until it finished. The outcome below always replaces it.
+     */
+    flashIfAlive("正在重新检测本地环境…", { sticky: true })
+    try {
+      /*
+       * Hold the busy state for at least one paint. The bridge answers `diagnostics` from the
+       * local host in a few milliseconds, so `setRechecking(true)` here and the `finally` reset
+       * below used to land in the same React commit: 「检测中…」 never reached the DOM and
+       * `aria-busy` stayed "false" for the whole run — measured in a real browser as “no loading
+       * state at all”, which is exactly what a same-commit state flip produces.
+       */
+      const [outcome] = await Promise.all([
+        Promise.resolve().then(() => onRecheckDiagnostics()),
+        new Promise<void>((resolve) => {
+          window.setTimeout(resolve, RECHECK_MIN_BUSY_MS)
+        }),
+      ])
+      /*
+       * Every outcome is written as a sticky message. The old flow reused the 「已保存」 toast,
+       * which auto-erased after 1.6 s: by the time anyone looked (a 2.5 s sample, a screen reader,
+       * a screenshot) the live region was empty again and the click read as a no-op.
+       */
+      flashIfAlive(describeRecheckOutcome(outcome), { sticky: true })
+    } catch (error) {
+      flashIfAlive(`环境自检失败：${recheckErrorCode(error)}`, { sticky: true })
+    } finally {
+      inFlight.current = false
+      if (alive.current) setRechecking(false)
+    }
+  }
   const root = diagnostics?.storageRoot ?? storageRoot ?? "宿主尚未提供数据仓路径"
   const ready = diagnostics?.checks.filter((check) => check.status === "ready").length ?? checks.filter((check) => check.status === "ready").length
   const total = diagnostics?.checks.length ?? checks.length
@@ -1142,20 +1234,20 @@ function StorageSection({
         <SettingsCard>
           <SettingsRow stacked label="数据仓根路径" description="所有课题共用同一个数据根，切换课题绝不切换操作系统目录。">
             <div className="pt-1">
-              <PathCopyChip label="数据仓根路径" value={root} />
+              <PathCopyChip label="数据仓根路径" value={root} onCopyResult={flashCopy("数据仓根路径")} />
             </div>
           </SettingsRow>
           <SettingsRow label="objects/&lt;objectId&gt;/" description="8 类科研对象的版本化唯一真身（草稿、冻结版本与附件）。">
-            <PathCopyChip label="对象目录" value="objects/<objectId>/" />
+            <PathCopyChip label="对象目录" value="objects/<objectId>/" onCopyResult={flashCopy("对象目录路径")} />
           </SettingsRow>
           <SettingsRow label="library/{papers,materials}/" description="跨课题哈希去重共享的论文 PDF、不可变解析产物与素材池。">
-            <PathCopyChip label="共享库目录" value="library/{papers,materials}/" />
+            <PathCopyChip label="共享库目录" value="library/{papers,materials}/" onCopyResult={flashCopy("共享库路径")} />
           </SettingsRow>
           <SettingsRow label="topics/&lt;topic-slug&gt;/" description="按需导出的人类可读课题交付包，平时不双写。">
-            <PathCopyChip label="课题目录" value="topics/<topic-slug>/" />
+            <PathCopyChip label="课题目录" value="topics/<topic-slug>/" onCopyResult={flashCopy("课题目录路径")} />
           </SettingsRow>
           <SettingsRow label=".werden/" description="SQLite 事实账本、证据锚点、会话绑定、画像与可重建索引。">
-            <PathCopyChip label="控制面目录" value=".werden/" />
+            <PathCopyChip label="控制面目录" value=".werden/" onCopyResult={flashCopy("控制面目录路径")} />
           </SettingsRow>
           <SettingsRow label="导出当前课题交付包" description="把当前课题的文稿、表格与图表复制成人类可读目录。">
             {onExportTopic ? (
@@ -1174,9 +1266,17 @@ function StorageSection({
         <div className="flex items-end justify-between gap-2">
           <SectionLabel>环境健康度与运行诊断</SectionLabel>
           {onRecheckDiagnostics ? (
-            <Button type="button" size="xs" variant="outline" onClick={onRecheckDiagnostics}>
+            <Button
+              type="button"
+              size="xs"
+              variant="outline"
+              disabled={rechecking}
+              aria-busy={rechecking}
+              data-slot="research-diagnostics-recheck"
+              onClick={() => void recheck()}
+            >
               <RefreshCwIcon aria-hidden />
-              重新检测
+              {rechecking ? "检测中…" : "重新检测"}
             </Button>
           ) : null}
         </div>
@@ -1258,16 +1358,21 @@ function StorageSection({
           >
             <div className="flex flex-wrap justify-end gap-1">{components}</div>
           </SettingsRow>
-          <SettingsRow label="高级与诊断信息" description="排障时复制这段脱敏摘要给维护者。">
-            <Collapsible>
-              <CollapsibleTrigger asChild>
-                <Button type="button" size="xs" variant="ghost">
-                  展开
-                  <ChevronDownIcon aria-hidden />
-                </Button>
-              </CollapsibleTrigger>
+          <Collapsible>
+            <SettingsRow
+              stacked
+              label={
+                <CollapsibleTrigger asChild>
+                  <Button type="button" size="xs" variant="ghost" data-slot="settings-collapsible-trigger" className="-ms-2">
+                    高级与诊断信息
+                    <ChevronDownIcon aria-hidden />
+                  </Button>
+                </CollapsibleTrigger>
+              }
+              description="排障时复制这段脱敏摘要给维护者。"
+            >
               <CollapsibleContent>
-                <div className="flex flex-col items-start gap-1.5 pt-2 text-xs text-muted-foreground">
+                <div className="flex flex-col items-start gap-1.5 text-xs text-muted-foreground">
                   <span>Bridge：{diagnostics ? "已接通" : "状态未知"}</span>
                   <span>SQLite Schema：{diagnostics ? `v${diagnostics.schemaVersion}` : "未报告"}</span>
                   <span>数据目录布局：{diagnostics ? `v${diagnostics.layoutVersion}` : "未报告"}</span>
@@ -1276,8 +1381,8 @@ function StorageSection({
                   </Button>
                 </div>
               </CollapsibleContent>
-            </Collapsible>
-          </SettingsRow>
+            </SettingsRow>
+          </Collapsible>
         </SettingsCard>
       </div>
     </div>
@@ -1316,23 +1421,32 @@ function ResearchSettings({
   topics = [],
   agents = [],
   onOpenCapabilities,
+  hostDrawerNotice,
   account,
   accountActions,
   onOpenAccountModal,
   className,
 }: ResearchSettingsProps) {
   const [selectedTab, setTab] = React.useState<string>(initialTab)
+  const [modalPortalEl, setModalPortalEl] = React.useState<HTMLDivElement | null>(null)
   const [redeemInput, setRedeemInput] = React.useState("")
   const [accountBusy, setAccountBusy] = React.useState(false)
   const [accountFeedback, setAccountFeedback] = React.useState<string | null>(null)
   const [accountError, setAccountError] = React.useState<string | null>(null)
   const sections = researchContributionViews(settingsSections)
   const activeSection = sections.get(selectedTab)
-  const tab: ResearchSettingsTab = Object.hasOwn(PAGE_TITLES, selectedTab)
+  /**
+   * 内置页与贡献页的 id 空间不相交（贡献页键为 `contribution:<id>`）。
+   * 解析不到就如实算「未就绪」，绝不静默回落到 `initialTab` —— 那会让点击贡献页签后
+   * 右侧仍旧停在上一页，用户再点也没有反应。
+   */
+  const tab: ResearchSettingsTab | undefined = Object.hasOwn(PAGE_TITLES, selectedTab)
     ? (selectedTab as ResearchSettingsTab)
-    : initialTab
+    : undefined
   /** Built-in content is skipped while a contributed section owns the pane. */
   const builtInTab: ResearchSettingsTab | undefined = activeSection ? undefined : tab
+  /** 既不是内置页也不是已注册的贡献页：渲染明确空态，而不是别的页。 */
+  const missingSection = activeSection === undefined && tab === undefined
   const navGroups = sections.size ? [
     ...NAV_GROUPS,
     {
@@ -1366,10 +1480,6 @@ function ResearchSettings({
   }, [initialTab, open])
 
   React.useEffect(() => {
-    if (tab !== undefined && tab !== selectedTab) setTab(tab)
-  }, [selectedTab, tab])
-
-  React.useEffect(() => {
     return () => {
       if (timerRef.current !== null) window.clearTimeout(timerRef.current)
     }
@@ -1384,10 +1494,32 @@ function ResearchSettings({
     return () => window.removeEventListener("keydown", onKeyDown)
   }, [open, embedded, onOpenChange])
 
-  function flashSaved(text = "偏好已保存") {
-    setSavedLabel(text)
-    if (timerRef.current !== null) window.clearTimeout(timerRef.current)
-    timerRef.current = window.setTimeout(() => setSavedLabel(null), prefs.reducedMotion ? 700 : 1600)
+  function flashSaved(text = "偏好已保存", options: { sticky?: boolean } = {}) {
+    if (timerRef.current !== null) {
+      window.clearTimeout(timerRef.current)
+      timerRef.current = null
+    }
+    /*
+     * 先清空再上字：`aria-live` 只播报**内容真正发生变化**的节点。以前重复点同一个
+     * 复制按钮 / 重新检测时两句话完全一样，DOM 没变，屏幕阅读器一声不响（视觉上倒是
+     * 会闪）。空一拍再写回，保证每次都有可播报的文本变化。
+     */
+    setSavedLabel(null)
+    timerRef.current = window.setTimeout(() => {
+      setSavedLabel(text)
+      if (options.sticky) {
+        /*
+         * 环境自检的结果是“当前状态”，不是一闪而过的提示：自动擦除会让 1.6 s 之后
+         * 采样到的 live region 变成空字符串，看上去就像点击没发生。
+         */
+        timerRef.current = null
+        return
+      }
+      timerRef.current = window.setTimeout(() => {
+        setSavedLabel(null)
+        timerRef.current = null
+      }, prefs.reducedMotion ? 700 : 1600)
+    }, 16)
   }
 
   function updatePref(patch: Partial<ResearchPreferences>) {
@@ -1405,7 +1537,10 @@ function ResearchSettings({
 
   async function copyText(text: string, message: string) {
     try {
-      await navigator.clipboard?.writeText(text)
+      // `clipboard?.writeText` resolving to `undefined` used to be reported as a successful copy.
+      const write = navigator.clipboard?.writeText
+      if (typeof write !== "function") throw new Error("CLIPBOARD_UNAVAILABLE")
+      await write.call(navigator.clipboard, text)
       flashSaved(message)
     } catch {
       flashSaved("当前环境不允许写剪贴板")
@@ -1493,9 +1628,9 @@ function ResearchSettings({
         <header className="flex shrink-0 items-center justify-between gap-2 border-b border-border/60 px-5 py-3.5">
           <div className="flex min-w-0 flex-col">
             <h2 className="truncate text-base font-semibold tracking-tight">
-              {activeSection ? activeSection.label : PAGE_TITLES[tab]}
+              {activeSection ? activeSection.label : builtInTab ? PAGE_TITLES[builtInTab] : selectedTab}
             </h2>
-            {activeSection ? null : TAB_HINTS[tab] ? (
+            {activeSection ? null : tab && TAB_HINTS[tab] ? (
               <p className="truncate text-xs text-muted-foreground">{TAB_HINTS[tab]}</p>
             ) : null}
           </div>
@@ -1546,10 +1681,28 @@ function ResearchSettings({
           data-hide-scrollbar=""
           className="min-h-0 flex-1 overflow-y-auto px-5 py-5"
         >
+          {hostDrawerNotice ? (
+            <Alert data-slot="research-settings-drawer-notice" className="mb-4">
+              <AlertTriangleIcon aria-hidden />
+              <AlertTitle>窄屏下宿主左栏抽屉仍开启</AlertTitle>
+              <AlertDescription>{hostDrawerNotice}</AlertDescription>
+            </Alert>
+          ) : null}
           {activeSection ? (
             <section key={selectedTab} aria-label={activeSection.label} data-slot="research-settings-section">
               {activeSection.content}
             </section>
+          ) : null}
+          {missingSection ? (
+            <Empty data-slot="research-settings-missing" className="border-0">
+              <EmptyHeader>
+                <EmptyTitle>这个设置分区尚未就绪</EmptyTitle>
+                <EmptyDescription>
+                  当前宿主没有提供「{selectedTab}」。请确认对应的科研子组件已启用；
+                  停用或尚未加载的分区不会借用其它页的内容。
+                </EmptyDescription>
+              </EmptyHeader>
+            </Empty>
           ) : null}
 {builtInTab === "account" ? (
             <div data-slot="research-settings-account" className="flex flex-col gap-4">
@@ -1872,21 +2025,34 @@ function ResearchSettings({
                     "诊断摘要已复制"
                   )
                 }
+                onFlash={flashSaved}
               />
             </>
           ) : null}
         </div>
       </div>
 
+      {/*
+        The live region is always mounted and always holds the text that was just flashed:
+        it used to sit permanently on “已保存”, which both announces a fake save on mount and
+        hides the real message from anyone not looking at the opacity animation.
+      */}
       <div
+        role="status"
         aria-live="polite"
+        aria-atomic="true"
+        data-slot="research-settings-flash"
         className={cn(
           "pointer-events-none absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-border/80 bg-card px-3 py-1 text-xs font-medium text-card-foreground shadow-md transition-all motion-reduce:transition-none",
           savedLabel ? "translate-y-0 opacity-100" : "translate-y-2 opacity-0"
         )}
       >
-        <CheckIcon className="size-3.5 text-success" />
-        {savedLabel ?? "已保存"}
+        {savedLabel ? (
+          <>
+            <CheckIcon className="size-3.5 text-success" />
+            {savedLabel}
+          </>
+        ) : null}
       </div>
     </div>
   )
@@ -1904,9 +2070,26 @@ function ResearchSettings({
         onClick={() => onOpenChange?.(false)}
         className="absolute inset-0 bg-foreground/35 backdrop-blur-xs"
       />
-      <div className="relative z-10 flex h-full w-full items-center justify-center">{modalBody}</div>
+      {/*
+        模态作用域浮层。背板自成一个 `z-50` 层叠上下文，浮层挂在它里面（`z-20`）
+        才压得住不透明的设置卡片（`z-10`），又不会跑到舞台侧浮层上去；
+        指针事件由 werden-tokens.css 的 `[data-werden-portal] > *` 交还给浮层内容。
+      */}
+      <PortalContainerProvider container={modalPortalEl}>
+        <div
+          data-slot="research-settings-modal-layer"
+          className="relative z-10 flex h-full w-full items-center justify-center"
+        >
+          {modalBody}
+        </div>
+        <div
+          ref={setModalPortalEl}
+          data-werden-portal
+          className="pointer-events-none absolute inset-0 z-20"
+        />
+      </PortalContainerProvider>
     </div>
   )
 }
 
-export { ResearchSettings }
+export { RECHECK_MIN_BUSY_MS, ResearchSettings }
