@@ -9,12 +9,14 @@ import { cn } from "@/registry/lib/utils"
 import { Button } from "@/registry/ui/button"
 
 /* ============================================================================
- * 纯源码资产卡片
+ * 注册资产元数据卡
  *
- * 306 项资产里有 129 项没有独立展位（复合块的内部依赖、工具库、Hook、主题）。
- * 它们此前只能靠搜索碰运气，这里给一张「元数据卡」：
- * 注册名、层级、一句话说明、源码路径、安装命令。
- * 卡片本身不渲染组件，因此可以一次性铺满整页而不用背 129 个渲染树。
+ * 306 项注册资产里，只有一部分能独立预览；其余是复合块的内部依赖、尚未补
+ * 演示的叶子组件与主题变量集。卡片本身不渲染组件，只交代「这是哪一层、能不
+ * 能看、去哪看、怎么装」，因此可以一次性铺满整页而不用背渲染树。
+ *
+ * 没有预览目标时不放预览按钮，改为一句状态说明——宁可说清楚，也不给一个点
+ * 下去什么都不会发生的按钮。
  * ============================================================================ */
 
 export const ASSET_TYPE_META: Record<
@@ -44,7 +46,7 @@ export const COVERAGE_META: Record<
   },
   leaf: {
     label: "待补展位",
-    hint: "已注册、可由 CLI 安装，但还没有预览",
+    hint: "已注册、可由 CLI 安装，但还没有独立预览",
     pill: "border-info/25 bg-info/12 text-info",
   },
   theme: {
@@ -72,8 +74,20 @@ export function CatalogAssetCard({
     label: asset.type,
     pill: "border-transparent bg-muted text-muted-foreground",
   }
-  const coverageMeta = COVERAGE_META[asset.coverage]
+  const coverageMeta = asset.type === "theme" && !onPreview && !previewHref
+    ? COVERAGE_META.theme
+    : COVERAGE_META[asset.coverage]
   const cliCommand = `npx shadcn@latest add ${REGISTRY_BASE_URL}/r/${asset.name}.json`
+  const hasPreviewAction = Boolean(onPreview || previewHref)
+
+  // 标记为可预览却没有展位 = 索引与 demo 漂移，直接说出来而不是装作没事
+  const statusNote = hasPreviewAction
+    ? null
+    : asset.type === "theme"
+      ? COVERAGE_META.theme.hint
+      : asset.coverage === "previewed"
+      ? "索引标记为可预览，但没有找到对应展位（数据可能不同步）"
+      : coverageMeta.hint
 
   function copyCommand() {
     navigator.clipboard.writeText(cliCommand).then(() => {
@@ -128,6 +142,10 @@ export function CatalogAssetCard({
       >
         registry-web/{asset.path}
       </code>
+
+      {statusNote && (
+        <p className="text-xs leading-relaxed text-muted-foreground">{statusNote}</p>
+      )}
 
       <div className="mt-auto flex flex-wrap items-center gap-1.5 pt-1">
         <Button

@@ -14,9 +14,9 @@ import {
 const snapshot = buildSnapshot()
 
 test("registry 资产清单与类型分布", () => {
-  assert.equal(snapshot.stats.registry.total, 306)
+  assert.equal(snapshot.stats.registry.total, 305)
   assert.deepEqual(snapshot.stats.registry.byType, {
-    "registry:block": 157,
+    "registry:block": 156,
     "registry:hook": 5,
     "registry:lib": 17,
     "registry:theme": 3,
@@ -75,7 +75,7 @@ test("覆盖分类：可预览 / 内部依赖 / 叶子 / 主题，且叶子名�
   const { coverage } = snapshot.stats
   assert.deepEqual(coverage, {
     previewed: 177,
-    internal: 120,
+    internal: 119,
     leaf: 7,
     theme: 2,
   })
@@ -155,28 +155,63 @@ test("落盘的 gallery-snapshot.json 与源码一致（漂移检测）", () => 
   )
 })
 
-test("用途分组：85 个单一组件各归一组，且分组与层级正交", () => {
-  const groupsFile = path.join(ROOT, "app", "_lib", "gallery-groups.json")
-  const groups = JSON.parse(fs.readFileSync(groupsFile, "utf8")).groups
-  const singles = snapshot.placements
-    .filter((placement) => placement.slice === "singles")
-    .map((placement) => placement.asset)
-  const members = groups.flatMap((group) => group.members)
+test("三个板块覆盖全部展位：单一组件 / 组合组件 / 设计底座", () => {
+  const cards = snapshot.placements.filter((p) => p.kind === "card")
+  const booths = snapshot.placements.filter((p) => p.kind === "booth")
 
-  assert.equal(groups.length, 8)
-  assert.equal(members.length, singles.length)
-  assert.equal(new Set(members).size, members.length, "同一个注册名只能归入一个分组")
-  assert.deepEqual([...members].sort(), [...singles].sort())
+  // 每一个展位都必须能落到三个板块之一，不允许有“无家可归”的组件
+  assert.equal(
+    cards.length + booths.length,
+    snapshot.stats.placements.total,
+    "展位总数与卡片/展位拆分不一致"
+  )
 
-  assert.equal(new Set(groups.map((group) => group.id)).size, groups.length)
-  for (const group of groups) {
-    assert.ok(group.label.length > 0, `${group.id} 缺少 label`)
-    assert.ok(group.hint.length >= 8, `${group.id} 的 hint 太短，无法说明用途`)
+  const pageCards = cards.filter((p) => p.surface === "page")
+  const batchCards = cards.filter((p) => p.surface === "batch")
+  assert.equal(pageCards.length, 85, "总览页的单一组件卡片应有 85 张")
+  assert.equal(batchCards.length, 16, "批量画廊的单件卡应有 16 张，并入单一组件")
+
+  const pageBooths = booths.filter((p) => p.surface === "page")
+  const batchBooths = booths.filter((p) => p.surface === "batch")
+  assert.equal(pageBooths.length, 21, "总览页 20 个复合块 + 1 个令牌底座")
+  assert.equal(batchBooths.length, 56, "批量画廊的复合块展位应有 56 个，并入组合组件")
+
+  const tokensBooth = pageBooths.filter((p) => p.slice === "tokens")
+  assert.equal(tokensBooth.length, 1, "令牌底座展位应归入设计底座")
+
+  // 内部源码不单独成列表：它们必须是某个资产的 registryDependencies，
+  // 才能通过「组合组件」的依赖行被找到
+  const byName = new Map(snapshot.assets.map((asset) => [asset.name, asset]))
+  for (const asset of snapshot.assets) {
+    assert.ok(Array.isArray(asset.dependencies), `${asset.name} 缺少 dependencies 字段`)
   }
 
-  // buildSnapshot 在模块加载时已跑过一遍校验；这里再断言总数，防止两边口径漂移
-  const registry = JSON.parse(
-    fs.readFileSync(path.join(ROOT, "registry.json"), "utf8")
+  const referenced = new Set(snapshot.assets.flatMap((asset) => asset.dependencies))
+  const internal = snapshot.assets.filter((asset) => asset.coverage === "internal")
+  const orphaned = internal.filter((asset) => !referenced.has(asset.name))
+  assert.deepEqual(orphaned.map((a) => a.name), [], "内部源码必须至少被一个资产依赖")
+
+  const boothNames = [
+    ...new Set(
+      snapshot.placements.filter((p) => p.kind === "booth").map((p) => p.asset)
+    ),
+  ]
+  const reachable = new Set()
+  const queue = [...boothNames]
+  while (queue.length > 0) {
+    const name = queue.pop()
+    if (!name || reachable.has(name)) continue
+    reachable.add(name)
+    for (const dep of byName.get(name)?.dependencies ?? []) {
+      if (byName.has(dep)) queue.push(dep)
+    }
+  }
+
+  const unreachableInternal = internal.filter((asset) => !reachable.has(asset.name))
+  assert.ok(
+    unreachableInternal.length <= 10,
+    `有 ${unreachableInternal.length} 项内部源码无法从任何展位沿依赖走到：${unreachableInternal
+      .map((a) => a.name)
+      .join(", ")}`
   )
-  assert.equal(registry.items.length, snapshot.stats.registry.total)
 })

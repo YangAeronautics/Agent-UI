@@ -2,7 +2,11 @@
 
 import * as React from "react"
 
-export type ThemeSkin = "studio" | "caffeine" | "mono"
+import type { ThemeSkin } from "@/registry/lib/theme-skins"
+
+export { THEME_PRESETS } from "@/registry/lib/theme-skins"
+export type { ThemePreset, ThemeSkin } from "@/registry/lib/theme-skins"
+
 export type ColorMode = "light" | "dark"
 export type SpacingDensity = "compact" | "default" | "comfortable"
 
@@ -11,28 +15,6 @@ export interface ThemeConfigState {
   mode: ColorMode
   density: SpacingDensity
 }
-
-export const THEME_PRESETS: ReadonlyArray<{
-  value: ThemeSkin
-  label: string
-  description: string
-}> = [
-  {
-    value: "studio",
-    label: "Studio",
-    description: "高对比旗舰工作台（极简黑白 + 靛蓝微光）",
-  },
-  {
-    value: "caffeine",
-    label: "Caffeine",
-    description: "暖咖纸感护眼（适合长文阅读与深度对话）",
-  },
-  {
-    value: "mono",
-    label: "Mono",
-    description: "零阴影极客终端（全等宽字体 + 扁平线框）",
-  },
-]
 
 export const DENSITY_PRESETS: ReadonlyArray<{
   value: SpacingDensity

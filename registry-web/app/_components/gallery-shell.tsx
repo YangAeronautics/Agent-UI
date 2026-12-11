@@ -9,7 +9,6 @@ import {
   CopyIcon,
   EyeIcon,
   LayersIcon,
-  LibraryIcon,
   MonitorIcon,
   MoonIcon,
   PaletteIcon,
@@ -486,7 +485,7 @@ export function PreviewBooth({
  *    ① 按用途找（任务分组） ② 全部资产（306 项元数据）
  *    ③ 组合案例（全宽展位） ④ 设计底座（令牌与主题）
  * ============================================================================ */
-export type GalleryView = "purpose" | "assets" | "booths" | "tokens"
+export type GalleryView = "singles" | "compounds" | "tokens"
 
 /** 旧命名别名：页面已在 PR3 切换到 GalleryView，保留以免外部引用断裂 */
 export type CorridorView = GalleryView
@@ -538,43 +537,31 @@ export function GalleryShell({
                 className="hidden data-[orientation=vertical]:h-5 sm:block"
               />
 
-              {/* 核心视图切换器：按用途找 → 全部资产 → 组合案例 → 设计底座 */}
+              {/* 三个顶级板块：单一组件 → 组合组件 → 设计底座 */}
               <nav
                 aria-label="组件画廊入口"
                 className="flex items-center rounded-xl border bg-muted/40 p-0.5"
               >
                 <Button
-                  variant={activeView === "purpose" ? "default" : "ghost"}
+                  variant={activeView === "singles" ? "default" : "ghost"}
                   size="xs"
-                  onClick={() => onViewChange("purpose")}
-                  title="按「我要做什么」查找组件"
+                  onClick={() => onViewChange("singles")}
+                  title="原子组件卡片墙：一行四列，可直接交互"
                 >
                   <CompassIcon className="size-3.5" />
-                  <span>按用途找</span>
+                  <span>单一组件</span>
                   <span className="font-mono text-xs opacity-80 tabular-nums">
                     ({singleCount})
                   </span>
                 </Button>
                 <Button
-                  variant={activeView === "assets" ? "default" : "ghost"}
+                  variant={activeView === "compounds" ? "default" : "ghost"}
                   size="xs"
-                  onClick={() => onViewChange("assets")}
-                  title="全部注册资产的元数据、源码路径与安装命令"
-                >
-                  <LibraryIcon className="size-3.5" />
-                  <span>全部资产</span>
-                  <span className="font-mono text-xs opacity-80 tabular-nums">
-                    ({totalRegistryCount})
-                  </span>
-                </Button>
-                <Button
-                  variant={activeView === "booths" ? "default" : "ghost"}
-                  size="xs"
-                  onClick={() => onViewChange("booths")}
-                  title="整块页面与复合业务块的全宽预览"
+                  onClick={() => onViewChange("compounds")}
+                  title="复合块与整块页面的全宽预览，含该块的源码附件"
                 >
                   <BlocksIcon className="size-3.5" />
-                  <span>组合案例</span>
+                  <span>组合组件</span>
                   <span className="font-mono text-xs opacity-80 tabular-nums">
                     ({compoundCount})
                   </span>
@@ -591,7 +578,7 @@ export function GalleryShell({
               </nav>
             </div>
 
-            {/* 右侧：检索 + 18 态皮肤/密度/亮暗实时切换 */}
+            {/* 右侧：检索 + 9 皮肤/密度/亮暗实时切换（9 × 2 × 3 = 54 态） */}
             <div className="flex flex-wrap items-center gap-2">
               <InputGroup className="h-8 w-44 sm:w-56">
                 <InputGroupAddon align="inline-start">
@@ -605,22 +592,43 @@ export function GalleryShell({
                 />
               </InputGroup>
 
-              <div
-                role="group"
-                aria-label="切换主题皮肤"
-                className="flex items-center rounded-lg border bg-muted/40 p-0.5"
-              >
-                {THEME_PRESETS.map((preset) => (
-                  <Button
-                    key={preset.value}
-                    variant={skin === preset.value ? "secondary" : "ghost"}
-                    size="xs"
-                    title={preset.description}
-                    onClick={() => setSkin(preset.value)}
-                  >
-                    {preset.label}
-                  </Button>
-                ))}
+              <div className="flex items-center gap-1.5 rounded-lg border bg-muted/40 p-0.5 pl-2">
+                <span className="text-2xs text-muted-foreground">皮肤</span>
+                <div
+                  role="group"
+                  aria-label="切换主题皮肤"
+                  className="flex items-center gap-0.5"
+                >
+                  {THEME_PRESETS.map((preset) => (
+                    <button
+                      key={preset.value}
+                      type="button"
+                      aria-label={`${preset.label}：${preset.description}`}
+                      aria-pressed={skin === preset.value}
+                      title={`${preset.label} — ${preset.description}`}
+                      onClick={() => setSkin(preset.value)}
+                      className="grid size-6 place-items-center rounded-full transition-colors hover:bg-muted"
+                    >
+                      <span
+                        data-theme={preset.value}
+                        className="flex items-center justify-center"
+                      >
+                        <span
+                          className={cn(
+                            "size-3 rounded-full border border-foreground/15",
+                            skin === preset.value &&
+                              "ring-2 ring-ring ring-offset-1 ring-offset-background"
+                          )}
+                          style={{ backgroundColor: "var(--primary)" }}
+                        />
+                      </span>
+                    </button>
+                  ))}
+                </div>
+                <span className="min-w-14 pr-1.5 text-xs font-medium">
+                  {THEME_PRESETS.find((preset) => preset.value === skin)?.label ??
+                    skin}
+                </span>
               </div>
 
               <div

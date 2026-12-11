@@ -17,7 +17,6 @@ const HERE = path.dirname(fileURLToPath(import.meta.url))
 export const ROOT = path.resolve(HERE, "..")
 const DEMO_DIR = path.join(ROOT, "app", "_demos")
 const SLICES_FILE = path.join(ROOT, "app", "_lib", "gallery-slices.json")
-export const GROUPS_FILE = path.join(ROOT, "app", "_lib", "gallery-groups.json")
 export const SNAPSHOT_FILE = path.join(ROOT, "app", "_lib", "gallery-snapshot.json")
 
 /** 已知「可独立安装但没有独立展位」的叶子资产：新增时把原因写在这里，测试会核对名单 */
@@ -158,58 +157,6 @@ function findExportedArray(name) {
   return arrayIndex.get(name) ?? null
 }
 
-/**
- * 用途分组校验：单一组件走廊里的每个注册名必须且只能归入一个分组。
- * 分组是「拿它做什么」的维度，与 registry.json 的层级正交，所以允许成员表单独维护，
- * 但不允许漂移：漏归类会让 /?group= 找不到组件，重复归类会让卡片出现两次。
- */
-export function validateGroups({ registry, slices, placements }) {
-  const groupsFile = readJson(GROUPS_FILE)
-  const groups = groupsFile.groups ?? []
-
-  const owner = new Map()
-  for (const group of groups) {
-    for (const member of group.members ?? []) {
-      if (owner.has(member)) {
-        throw new Error(
-          `分组冲突：${member} 同时属于 ${owner.get(member)} 与 ${group.id}`
-        )
-      }
-      owner.set(member, group.id)
-    }
-  }
-
-  const singles = slices.find((slice) => slice.id === "singles")
-  if (!singles) return groups
-
-  const singlesAssets = new Set(
-    placements
-      .filter((placement) => placement.slice === "singles")
-      .map((placement) => placement.asset)
-  )
-  const registryNames = new Set(registry.items.map((item) => item.name))
-
-  const ungrouped = [...singlesAssets].filter((name) => !owner.has(name))
-  const notInSingles = [...owner.keys()].filter((name) => !singlesAssets.has(name))
-  const unknown = [...owner.keys()].filter((name) => !registryNames.has(name))
-
-  const problems = []
-  if (ungrouped.length > 0) {
-    problems.push(`未归组的单一组件（${ungrouped.length}）：${ungrouped.join(", ")}`)
-  }
-  if (notInSingles.length > 0) {
-    problems.push(`分组里有、但单一组件走廊没有的注册名：${notInSingles.join(", ")}`)
-  }
-  if (unknown.length > 0) {
-    problems.push(`分组里的注册名不在 registry.json：${unknown.join(", ")}`)
-  }
-  if (problems.length > 0) {
-    throw new Error(`gallery-groups.json 校验失败：\n  ${problems.join("\n  ")}`)
-  }
-
-  return groups
-}
-
 export function buildSnapshot() {
   const registry = readJson(path.join(ROOT, "registry.json"))
   const slicesFile = readJson(SLICES_FILE)
@@ -340,8 +287,6 @@ export function buildSnapshot() {
     }
   }
 
-  validateGroups({ registry, slices, placements })
-
   const placementsByAsset = new Map()
   for (const placement of placements) {
     const bucket = placementsByAsset.get(placement.asset) ?? []
@@ -384,6 +329,11 @@ export function buildSnapshot() {
         pathExists,
         coverage,
         placements: placementIds,
+        // registry.json 的 registryDependencies 是唯一的真实依赖关系：
+        // 目录归属会串味（同一目录常常放多个无关块），不能用它推断附件
+        dependencies: (item.registryDependencies ?? [])
+          .map((dep) => normalizeAssetName(dep))
+          .filter((name) => Boolean(name) && name !== item.name),
       }
     })
     .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))

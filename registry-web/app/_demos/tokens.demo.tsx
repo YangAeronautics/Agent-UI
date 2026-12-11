@@ -6,14 +6,15 @@ export const tokensTypographyDemo: ShowcaseEntry = {
   id: "tokens-typography",
   group: "L0 · 视觉与中文排版",
   navTitle: "OKLCH 色板与中文样张",
-  title: "三皮肤 OKLCH 令牌矩阵与中文混排样张",
-  badge: "3 Skins",
+  title: "九皮肤 OKLCH 令牌矩阵与中文混排样张",
+  badge: "9 Skins",
   sourceOrigin: "tokens",
   registryName: "theme-studio",
   sourcePath: "registry-web/registry/themes/theme-studio.json",
   description:
     "涵盖官方 32 项变量 + 扩展状态色 (success/warning/info/glow) + 中英混排黄金行高与盘古微距。",
-  keywords: "theme token oklch studio caffeine mono 字体 中文 行高 spacing",
+  keywords:
+    "theme token oklch studio aurora ocean forest ember sakura carbon caffeine mono 字体 中文 行高 spacing",
   usageSnippet: `import { useThemeConfig } from "@/registry/hooks/use-theme-config"
 
 const { skin, setSkin, mode, toggleMode, density, setDensity } = useThemeConfig()`,
@@ -44,7 +45,7 @@ const { skin, setSkin, mode, toggleMode, density, setDensity } = useThemeConfig(
 
       <div className="flex flex-col gap-1.5">
         <span className="text-xs font-medium text-muted-foreground">
-          5 阶无撞色图表序列（自动随 Studio / Caffeine / Mono 切换色温）：
+          5 阶无撞色图表序列（自动随 9 套皮肤切换色温）：
         </span>
         <div className="grid h-8 grid-cols-5 overflow-hidden rounded-xl border">
           <div className="bg-chart-1" title="chart-1" />

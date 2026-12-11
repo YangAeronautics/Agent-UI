@@ -8,26 +8,9 @@ import {
   SingleComponentCard,
   SingleComponentInspectorSheet,
 } from "@/app/_components/gallery-shell"
-import { BATCH_A1_ENTRIES } from "@/app/_demos/batch-a1.demo"
-import { BATCH_A2_ENTRIES } from "@/app/_demos/batch-a2.demo"
-import {
-  BATCH_BRAND_ENTRIES,
-  BATCH_BRAND_ITEMS,
-} from "@/app/_demos/batch-brand.demo"
-import { BATCH_M1_ITEMS } from "@/app/_demos/batch-m1.demo"
-import { BATCH_M2_ITEMS } from "@/app/_demos/batch-m2.demo"
-import { BATCH_Q1_ENTRIES } from "@/app/_demos/batch-q1.demo"
-import { BATCH_Q2_ENTRIES } from "@/app/_demos/batch-q2.demo"
-import { BATCH_R1_ENTRIES } from "@/app/_demos/batch-r1.demo"
-import { BATCH_R2_ENTRIES } from "@/app/_demos/batch-r2.demo"
-import { BATCH_S1_ENTRIES } from "@/app/_demos/batch-s1.demo"
-import { BATCH_S2_ENTRIES } from "@/app/_demos/batch-s2.demo"
-import { BATCH_SESSION_AGENT_ENTRIES } from "@/app/_demos/batch-session-agent.demo"
-import { BATCH_SESSION_TREE_ENTRIES } from "@/app/_demos/batch-session-tree.demo"
-import { BATCH_U1_ENTRIES } from "@/app/_demos/batch-u1.demo"
-import { BATCH_U2_ENTRIES } from "@/app/_demos/batch-u2.demo"
+import { BATCH_SLICES, BLOCK_SLICES } from "@/app/_demos/batch-slices"
 import { readGalleryHash, replaceGalleryHash } from "@/app/_lib/gallery-hash"
-import type { ShowcaseEntry, SingleComponentItem } from "@/app/_demos/types"
+import type { SingleComponentItem } from "@/app/_demos/types"
 import { THEME_PRESETS, useThemeConfig } from "@/registry/hooks/use-theme-config"
 import { cn } from "@/registry/lib/utils"
 import { Button } from "@/registry/ui/button"
@@ -40,65 +23,14 @@ import { Button } from "@/registry/ui/button"
  * 新增一个 slice 不需要再改文案。
  *
  * 深链：/batch/#slice-q1 直接落到对应切片，切换切片时用 replaceState 同步，
- * 从总览页「该组件在批量画廊」跳过来不会丢上下文。
+ * 从总览页「查看批量画廊」跳过来不会丢上下文。
+ *
+ * 切片表在 app/_demos/batch-slices.ts：总览页的「单一组件 / 组合组件」也读同一份，
+ * 两个页面不会出现「这边有、那边没有」的漂移。
  */
-interface BatchSlice {
-  id: string
-  label: string
-  hint: string
-  /** 复合块展位；单件片可以没有 */
-  entries?: ShowcaseEntry[]
-  /** 单件卡片；纯复合块片可以没有 */
-  items?: SingleComponentItem[]
-}
+const SLICES = BATCH_SLICES
 
-const BLOCK_SLICES: BatchSlice[] = [
-  { id: "q1", label: "配额卡组", hint: "单账户卡 / 密集表 / 历史折线 / 重置额度 / 窗口条", entries: BATCH_Q1_ENTRIES },
-  { id: "q2", label: "计划与预算", hint: "档位价值 / 余额 / 花费上限 / 供应商预算 / 告警横幅", entries: BATCH_Q2_ENTRIES },
-  { id: "u1", label: "用量图表", hint: "token 堆叠 / 日历热图 / 小时热图 / 占比环 / 模型排行", entries: BATCH_U1_ENTRIES },
-  { id: "u2", label: "用量总览", hint: "筛选条 / 成本卡 / 缓存命中 / 趋势卡 / 覆盖说明", entries: BATCH_U2_ENTRIES },
-  { id: "s1", label: "会话列表", hint: "分组列表 / 单行 / 控件 / 状态徽标 / 今日汇总", entries: BATCH_S1_ENTRIES },
-  { id: "s2", label: "会话详情", hint: "头部 / 指标格 / 轮次柱 / 上下文折线 / 调用表 / 历史正文", entries: BATCH_S2_ENTRIES },
-  { id: "a1", label: "子 Agent 与活动", hint: "时间线 / 份额卡 / 事件流 / 速度排行 / 状态灯", entries: BATCH_A1_ENTRIES },
-  { id: "a2", label: "Agent 配置", hint: "切换行 / 模型选择 / 账户卡 / 供应商额度 / 权限档位", entries: BATCH_A2_ENTRIES },
-  { id: "r1", label: "请求账本", hint: "账本表 / 单行 / 状态 chip / 详情卡 / 筛选条", entries: BATCH_R1_ENTRIES },
-  { id: "r2", label: "请求分析", hint: "延迟分布 / token 拆分 / 错误率 / MCP 排行 / 用途占比", entries: BATCH_R2_ENTRIES },
-]
-
-const SINGLE_SLICES: BatchSlice[] = [
-  { id: "m1", label: "指标动效原语", hint: "fx-delta-badge / mini-bars / progress-ring / legend-list / stat-tile", items: BATCH_M1_ITEMS },
-  { id: "m2", label: "状态与骨架原子", hint: "metric-skeleton / data-empty-state / inline-error / freshness-label / section-heading", items: BATCH_M2_ITEMS },
-]
-
-/** 品牌库同时有两类：看板是复合块，6 个标记件是单件原子 */
-const BRAND_SLICES: BatchSlice[] = [
-  {
-    id: "brand",
-    label: "Agent Logo 库",
-    hint: "36 个客户端品牌 · 官方打包标记（署名与移除方式见 docs/brand-icons-notice.md），未知 id 回退几何 monogram · 标记 / 头像 / 叠层 / 网格 / chip / 行 / 看板",
-    entries: BATCH_BRAND_ENTRIES,
-    items: BATCH_BRAND_ITEMS,
-  },
-]
-
-/** 会话历史管理：两位作者各出两个展位，合到同一片里读起来才是一个页面 */
-const SESSION_MGMT_SLICES: BatchSlice[] = [
-  {
-    id: "session-mgmt",
-    label: "会话历史管理",
-    hint: "按 Agent 的历史页 / 全文检索 / 会话家族树 / 回收站",
-    entries: [...BATCH_SESSION_AGENT_ENTRIES, ...BATCH_SESSION_TREE_ENTRIES],
-  },
-]
-
-const SLICES: BatchSlice[] = [
-  ...BLOCK_SLICES,
-  ...SESSION_MGMT_SLICES,
-  ...SINGLE_SLICES,
-  ...BRAND_SLICES,
-]
-
-function sliceCount(slice: BatchSlice) {
+function sliceCount(slice: (typeof SLICES)[number]) {
   return (slice.entries?.length ?? 0) + (slice.items?.length ?? 0)
 }
 
@@ -143,7 +75,7 @@ export default function BatchGalleryPage() {
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <Button variant="ghost" size="icon-xs" asChild aria-label="返回组件画廊">
-                <a href="../" title="返回组件画廊（按用途找 / 全部资产）">
+                <a href="../" title="返回组件画廊（单一组件 / 组合组件 / 设计底座）">
                   <ArrowLeftIcon />
                 </a>
               </Button>

@@ -215,12 +215,34 @@ function ThemePanelView({
               aria-pressed={skin === preset.value}
               onClick={() => apply({ skin: preset.value })}
               className={cn(
-                "rounded-lg px-3 py-2 text-left",
+                "flex items-start gap-2.5 rounded-lg px-3 py-2 text-left",
                 skin === preset.value ? "bg-accent" : "hover:bg-muted"
               )}
             >
-              <span className="block text-sm font-medium">{preset.label}</span>
-              <span className="block text-xs text-muted-foreground">{preset.description}</span>
+              <span
+                data-theme={preset.value}
+                aria-hidden
+                className="mt-0.5 flex shrink-0 items-center gap-0.5 rounded-full border p-1"
+              >
+                <span
+                  className="size-2 rounded-full"
+                  style={{ backgroundColor: "var(--primary)" }}
+                />
+                <span
+                  className="size-2 rounded-full"
+                  style={{ backgroundColor: "var(--chart-3)" }}
+                />
+                <span
+                  className="size-2 rounded-full"
+                  style={{ backgroundColor: "var(--glow)" }}
+                />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-medium">{preset.label}</span>
+                <span className="block text-xs text-muted-foreground">
+                  {preset.description}
+                </span>
+              </span>
             </button>
           ))}
         </div>

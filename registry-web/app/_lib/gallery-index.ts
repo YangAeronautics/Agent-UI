@@ -35,6 +35,8 @@ export interface GalleryAsset {
   coverage: GalleryCoverage
   /** 该资产出现的展位 id；同一资产可被多个展位预览 */
   placements: string[]
+  /** registry.json 的 registryDependencies（已归一化），用于把内部依赖挂到它的使用者上 */
+  dependencies: string[]
 }
 
 export interface GalleryPlacement {
