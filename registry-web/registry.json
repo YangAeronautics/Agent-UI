@@ -4,151 +4,6 @@
   "homepage": "http://localhost:3000",
   "items": [
     {
-      "name": "block-topic-create-wizard",
-      "type": "registry:block",
-      "title": "新建课题",
-      "description": "新建课题向导：命名、可选资料目录与旧会话，整理期间停留在对话框内，随后变成可编辑的问题卡（课题名 / 核心问题 / 研究目标 / 研究对象），保存后才创建课题与根问题。",
-      "dependencies": [
-        "lucide-react"
-      ],
-      "registryDependencies": [
-        "block-topic-create-wizard-data",
-        "button",
-        "chip",
-        "dialog",
-        "field",
-        "input",
-        "progress",
-        "spinner",
-        "textarea",
-        "utils"
-      ],
-      "files": [
-        {
-          "path": "registry/blocks/agent-ui/topic-create-wizard/topic-create-wizard.tsx",
-          "type": "registry:block",
-          "target": "components/blocks/agent-ui/topic-create-wizard/topic-create-wizard.tsx"
-        }
-      ]
-    },
-    {
-      "name": "block-topic-create-wizard-data",
-      "type": "registry:block",
-      "title": "block-topic-create-wizard-data",
-      "dependencies": [],
-      "registryDependencies": [],
-      "files": [
-        {
-          "path": "registry/blocks/agent-ui/topic-create-wizard/topic-create-wizard-data.ts",
-          "type": "registry:block",
-          "target": "components/blocks/agent-ui/topic-create-wizard/topic-create-wizard-data.ts"
-        }
-      ]
-    },
-    {
-      "name": "block-topic-list",
-      "type": "registry:block",
-      "title": "课题列表",
-      "description": "所有课题的入口页：搜索、排序、课题行（核心问题、会话/对象数、上次打开）与空态。进入课题后才拥有自己的会话、对象与画布。",
-      "dependencies": [
-        "lucide-react"
-      ],
-      "registryDependencies": [
-        "block-topic-list-data",
-        "badge",
-        "button",
-        "empty",
-        "input",
-        "item",
-        "select",
-        "skeleton",
-        "utils"
-      ],
-      "files": [
-        {
-          "path": "registry/blocks/agent-ui/topic-list/topic-list.tsx",
-          "type": "registry:block",
-          "target": "components/blocks/agent-ui/topic-list/topic-list.tsx"
-        }
-      ]
-    },
-    {
-      "name": "block-topic-list-data",
-      "type": "registry:block",
-      "title": "block-topic-list-data",
-      "dependencies": [],
-      "registryDependencies": [],
-      "files": [
-        {
-          "path": "registry/blocks/agent-ui/topic-list/topic-list-data.ts",
-          "type": "registry:block",
-          "target": "components/blocks/agent-ui/topic-list/topic-list-data.ts"
-        }
-      ]
-    },
-    {
-      "name": "block-topic-session-library",
-      "type": "registry:block",
-      "title": "会话库",
-      "description": "其他 Agent 的历史会话：按「来源 → 工作目录 → 会话」三级展开，行尾显示回合数与时间，不可读来源带原因码并收进「其他来源」；选中会话后在下方只读展示片段。",
-      "dependencies": [
-        "lucide-react"
-      ],
-      "registryDependencies": [
-        "block-topic-session-library-data",
-        "badge",
-        "button",
-        "collapsible",
-        "empty",
-        "input",
-        "skeleton",
-        "spinner",
-        "tree-view",
-        "utils"
-      ],
-      "files": [
-        {
-          "path": "registry/blocks/agent-ui/topic-session-library/topic-session-library.tsx",
-          "type": "registry:block",
-          "target": "components/blocks/agent-ui/topic-session-library/topic-session-library.tsx"
-        }
-      ]
-    },
-    {
-      "name": "block-topic-session-library-data",
-      "type": "registry:block",
-      "title": "block-topic-session-library-data",
-      "dependencies": [],
-      "registryDependencies": [],
-      "files": [
-        {
-          "path": "registry/blocks/agent-ui/topic-session-library/session-library-data.ts",
-          "type": "registry:block",
-          "target": "components/blocks/agent-ui/topic-session-library/session-library-data.ts"
-        }
-      ]
-    },
-    {
-      "name": "dialog",
-      "type": "registry:ui",
-      "title": "dialog",
-      "dependencies": [
-        "class-variance-authority",
-        "lucide-react",
-        "radix-ui"
-      ],
-      "registryDependencies": [
-        "portal-container",
-        "utils"
-      ],
-      "files": [
-        {
-          "path": "registry/ui/dialog.tsx",
-          "type": "registry:ui"
-        }
-      ]
-    },
-    {
       "name": "theme-aurora",
       "type": "registry:theme",
       "title": "Aurora (Violet Halo)",
@@ -2061,6 +1916,26 @@
       "files": [
         {
           "path": "registry/ui/deliverable-card.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "dialog",
+      "type": "registry:ui",
+      "title": "dialog",
+      "dependencies": [
+        "class-variance-authority",
+        "lucide-react",
+        "radix-ui"
+      ],
+      "registryDependencies": [
+        "portal-container",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/dialog.tsx",
           "type": "registry:ui"
         }
       ]
@@ -5190,6 +5065,7 @@
         "collapsible",
         "empty",
         "input",
+        "portal-container",
         "progress",
         "select",
         "switch",
@@ -5600,6 +5476,130 @@
           "path": "registry/blocks/agent-ui/tex-visual-editor.tsx",
           "type": "registry:block",
           "target": "components/blocks/agent-ui/tex-visual-editor.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-topic-create-wizard-data",
+      "type": "registry:block",
+      "title": "block-topic-create-wizard-data",
+      "dependencies": [],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/topic-create-wizard/topic-create-wizard-data.ts",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/topic-create-wizard/topic-create-wizard-data.ts"
+        }
+      ]
+    },
+    {
+      "name": "block-topic-create-wizard",
+      "type": "registry:block",
+      "title": "新建课题",
+      "description": "新建课题向导：命名、可选资料目录与旧会话，整理期间停留在对话框内，随后变成可编辑的问题卡（课题名 / 核心问题 / 研究目标 / 研究对象），保存后才创建课题与根问题。",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "block-topic-create-wizard-data",
+        "button",
+        "chip",
+        "dialog",
+        "field",
+        "input",
+        "progress",
+        "spinner",
+        "textarea",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/topic-create-wizard/topic-create-wizard.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/topic-create-wizard/topic-create-wizard.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-topic-list-data",
+      "type": "registry:block",
+      "title": "block-topic-list-data",
+      "dependencies": [],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/topic-list/topic-list-data.ts",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/topic-list/topic-list-data.ts"
+        }
+      ]
+    },
+    {
+      "name": "block-topic-list",
+      "type": "registry:block",
+      "title": "课题列表",
+      "description": "所有课题的入口页：搜索、排序、课题行（核心问题、会话/对象数、上次打开）与空态。进入课题后才有会话、对象与画布。",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "badge",
+        "block-topic-list-data",
+        "button",
+        "empty",
+        "input",
+        "item",
+        "skeleton",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/topic-list/topic-list.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/topic-list/topic-list.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-session-library-data",
+      "type": "registry:block",
+      "title": "block-session-library-data",
+      "dependencies": [],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/topic-session-library/session-library-data.ts",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/topic-session-library/session-library-data.ts"
+        }
+      ]
+    },
+    {
+      "name": "block-topic-session-library",
+      "type": "registry:block",
+      "title": "会话库",
+      "description": "其他 Agent 的历史会话：按「来源 → 工作目录 → 会话」三级展开，行尾显示回合数与时间，不可读的来源带原因码并收进「其他来源」。选中会话后在下方只读展示片段。",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "badge",
+        "block-session-library-data",
+        "button",
+        "collapsible",
+        "empty",
+        "input",
+        "skeleton",
+        "spinner",
+        "tree-view",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/topic-session-library/topic-session-library.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/topic-session-library/topic-session-library.tsx"
         }
       ]
     },

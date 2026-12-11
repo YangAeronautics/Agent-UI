@@ -3,13 +3,13 @@
   "generatedBy": "scripts/gallery-index.mjs --write",
   "stats": {
     "registry": {
-      "total": 312,
+      "total": 319,
       "byType": {
-        "registry:block": 156,
+        "registry:block": 162,
         "registry:hook": 5,
         "registry:lib": 18,
         "registry:theme": 9,
-        "registry:ui": 124
+        "registry:ui": 125
       }
     },
     "placements": {
@@ -22,16 +22,16 @@
     },
     "coverage": {
       "previewed": 177,
-      "internal": 120,
-      "leaf": 7,
+      "internal": 124,
+      "leaf": 10,
       "theme": 8
     }
   },
   "coverageByType": {
     "registry:block": {
       "previewed": 75,
-      "internal": 77,
-      "leaf": 4,
+      "internal": 80,
+      "leaf": 7,
       "theme": 0
     },
     "registry:hook": {
@@ -54,7 +54,7 @@
     },
     "registry:ui": {
       "previewed": 101,
-      "internal": 20,
+      "internal": 21,
       "leaf": 3,
       "theme": 0
     }
@@ -2663,6 +2663,7 @@
         "collapsible",
         "empty",
         "input",
+        "portal-container",
         "progress",
         "select",
         "switch",
@@ -2889,6 +2890,17 @@
         "skeleton",
         "utils"
       ]
+    },
+    {
+      "name": "block-session-library-data",
+      "type": "registry:block",
+      "title": "block-session-library-data",
+      "description": "",
+      "path": "registry/blocks/agent-ui/topic-session-library/session-library-data.ts",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": [],
+      "dependencies": []
     },
     {
       "name": "block-session-list",
@@ -3265,6 +3277,92 @@
         "block-ai-profile-data",
         "template-copy",
         "use-count-up",
+        "utils"
+      ]
+    },
+    {
+      "name": "block-topic-create-wizard",
+      "type": "registry:block",
+      "title": "新建课题",
+      "description": "新建课题向导：命名、可选资料目录与旧会话，整理期间停留在对话框内，随后变成可编辑的问题卡（课题名 / 核心问题 / 研究目标 / 研究对象），保存后才创建课题与根问题。",
+      "path": "registry/blocks/agent-ui/topic-create-wizard/topic-create-wizard.tsx",
+      "pathExists": true,
+      "coverage": "leaf",
+      "placements": [],
+      "dependencies": [
+        "block-topic-create-wizard-data",
+        "button",
+        "chip",
+        "dialog",
+        "field",
+        "input",
+        "progress",
+        "spinner",
+        "textarea",
+        "utils"
+      ]
+    },
+    {
+      "name": "block-topic-create-wizard-data",
+      "type": "registry:block",
+      "title": "block-topic-create-wizard-data",
+      "description": "",
+      "path": "registry/blocks/agent-ui/topic-create-wizard/topic-create-wizard-data.ts",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": [],
+      "dependencies": []
+    },
+    {
+      "name": "block-topic-list",
+      "type": "registry:block",
+      "title": "课题列表",
+      "description": "所有课题的入口页：搜索、排序、课题行（核心问题、会话/对象数、上次打开）与空态。进入课题后才有会话、对象与画布。",
+      "path": "registry/blocks/agent-ui/topic-list/topic-list.tsx",
+      "pathExists": true,
+      "coverage": "leaf",
+      "placements": [],
+      "dependencies": [
+        "badge",
+        "block-topic-list-data",
+        "button",
+        "empty",
+        "input",
+        "item",
+        "skeleton",
+        "utils"
+      ]
+    },
+    {
+      "name": "block-topic-list-data",
+      "type": "registry:block",
+      "title": "block-topic-list-data",
+      "description": "",
+      "path": "registry/blocks/agent-ui/topic-list/topic-list-data.ts",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": [],
+      "dependencies": []
+    },
+    {
+      "name": "block-topic-session-library",
+      "type": "registry:block",
+      "title": "会话库",
+      "description": "其他 Agent 的历史会话：按「来源 → 工作目录 → 会话」三级展开，行尾显示回合数与时间，不可读的来源带原因码并收进「其他来源」。选中会话后在下方只读展示片段。",
+      "path": "registry/blocks/agent-ui/topic-session-library/topic-session-library.tsx",
+      "pathExists": true,
+      "coverage": "leaf",
+      "placements": [],
+      "dependencies": [
+        "badge",
+        "block-session-library-data",
+        "button",
+        "collapsible",
+        "empty",
+        "input",
+        "skeleton",
+        "spinner",
+        "tree-view",
         "utils"
       ]
     },
@@ -3915,6 +4013,20 @@
         "single-deliverable-card"
       ],
       "dependencies": [
+        "utils"
+      ]
+    },
+    {
+      "name": "dialog",
+      "type": "registry:ui",
+      "title": "dialog",
+      "description": "",
+      "path": "registry/ui/dialog.tsx",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": [],
+      "dependencies": [
+        "portal-container",
         "utils"
       ]
     },
@@ -7121,6 +7233,9 @@
     "block-research-office": "调研办公室整页，仅源码",
     "block-research-profile": "研究者档案页，仅源码",
     "block-research-run-log": "运行日志页，仅源码",
-    "block-skill-detail-dialog": "技能详情弹窗，仅源码"
+    "block-skill-detail-dialog": "技能详情弹窗，仅源码",
+    "block-topic-create-wizard": "新建课题向导，暂未接入上游独立展位",
+    "block-topic-list": "课题列表，暂未接入上游独立展位",
+    "block-topic-session-library": "课题会话库，暂未接入上游独立展位"
   }
 }

@@ -204,8 +204,12 @@ test("三个板块覆盖全部展位：单一组件 / 组合组件 / 设计底�
       snapshot.placements.filter((p) => p.kind === "booth").map((p) => p.asset)
     ),
   ]
+  // 已登记的待补展位资产可作为依赖入口，但不计入展位覆盖。
   const reachable = new Set()
-  const queue = [...boothNames]
+  const unpreviewedRoots = snapshot.assets
+    .filter((asset) => asset.coverage === "leaf" && Object.hasOwn(KNOWN_UNPREVIEWED, asset.name))
+    .map((asset) => asset.name)
+  const queue = [...boothNames, ...unpreviewedRoots]
   while (queue.length > 0) {
     const name = queue.pop()
     if (!name || reachable.has(name)) continue
@@ -218,7 +222,7 @@ test("三个板块覆盖全部展位：单一组件 / 组合组件 / 设计底�
   const unreachableInternal = internal.filter((asset) => !reachable.has(asset.name))
   assert.ok(
     unreachableInternal.length <= 10,
-    `有 ${unreachableInternal.length} 项内部源码无法从任何展位沿依赖走到：${unreachableInternal
+    `有 ${unreachableInternal.length} 项内部源码无法从展位或已登记的待补展位资产沿依赖走到：${unreachableInternal
       .map((a) => a.name)
       .join(", ")}`
   )
