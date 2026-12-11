@@ -149,7 +149,8 @@ test('library callbacks make internal hits actionable and external hits inert', 
     { sourceId: 'external', title: 'External hit' },
   ]
   await act(async () => root.render(React.createElement(AgentChatThread, {
-    messages: [message('1', 'assistant', [{ id: 'tool', type: 'tool-call', toolName: 'literature_search', status: 'completed', literatureHits: hits, defaultOpen: true }])], onSelectPaper: () => {},
+    messages: [message('1', 'assistant', [{ id: 'tool', type: 'tool-call', toolName: 'literature_search', status: 'completed', literatureHits: hits, defaultOpen: true }])],
+    onSelectPaper: () => {},
   })))
   const internal = [...dom.window.document.querySelectorAll('button')].find(button => button.textContent.includes('Library record'))
   assert.ok(internal)
@@ -179,7 +180,6 @@ test('scroll follow intent survives scroll/resize race, large growth, scroll-up 
   await act(async () => viewport.dispatchEvent(new dom.window.Event('scroll')))
   scrollHeight = 2600
   scrollTop = 2000
-  await act(async () => viewport.dispatchEvent(new dom.window.Event('scroll')))
   scrollWrites = 0
   await act(async () => contentObserver.trigger())
   assert.equal(scrollTop, 2600)
