@@ -12,7 +12,7 @@ export interface TurnRailItem {
 
 export interface TurnRailProps {
   items: readonly TurnRailItem[]
-  activeId?: string
+  activeId?: string | undefined
   onSelect?: (id: string) => void
   className?: string
 }
