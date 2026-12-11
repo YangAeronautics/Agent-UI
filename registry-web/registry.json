@@ -4632,6 +4632,47 @@
           "target": "components/blocks/agent-ui/workspace/workspace-data.ts"
         }
       ]
+    },
+    {
+      "name": "block-topic-list-data",
+      "type": "registry:block",
+      "title": "block-topic-list-data",
+      "dependencies": [],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/topic-list/topic-list-data.ts",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/topic-list/topic-list-data.ts"
+        }
+      ]
+    },
+    {
+      "name": "block-topic-list",
+      "type": "registry:block",
+      "title": "课题列表",
+      "description": "所有课题的入口页：搜索、排序、课题行（核心问题、会话/对象数、上次打开）与空态。进入课题后才拥有自己的会话、对象与画布。",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "block-topic-list-data",
+        "badge",
+        "button",
+        "empty",
+        "input",
+        "item",
+        "select",
+        "skeleton",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/topic-list/topic-list.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/topic-list/topic-list.tsx"
+        }
+      ]
     }
   ]
 }
