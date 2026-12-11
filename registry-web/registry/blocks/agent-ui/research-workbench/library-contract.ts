@@ -98,6 +98,8 @@ export type EngineCommand = "speed" | "reindex"
 export type PackageAction = "download" | "pause" | "resume" | "verify"
 export type KeyName = "mineruApiKey" | "visionApiKey"
 export interface ModelOption {
+  /** Stable provider-scoped value for host model selections; model IDs may repeat across providers. */
+  selectionKey?: string
   id: string
   label: string
   provider: string
@@ -137,6 +139,8 @@ export interface ModelSettingsData {
   onReasoningEffort?: (effort: string) => void
   onReturnToHost?: () => void
   onRecheck?: () => void
+  onTestMineru?: () => void
+  onTestModel?: () => void
   /** 省略时不显示「领域知识与强弱模型」卡片。 */
   knowledge?: KnowledgeSettingsData
 }

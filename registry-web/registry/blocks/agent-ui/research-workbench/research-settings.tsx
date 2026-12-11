@@ -45,6 +45,7 @@ import {
   EmptyHeader,
   EmptyTitle,
 } from "@/registry/ui/empty"
+import { PortalContainerProvider } from "@/registry/ui/portal-container"
 import { Input } from "@/registry/ui/input"
 import { Progress } from "@/registry/ui/progress"
 import {
@@ -1321,6 +1322,7 @@ function ResearchSettings({
   onOpenAccountModal,
   className,
 }: ResearchSettingsProps) {
+  const [modalPortal, setModalPortal] = React.useState<HTMLElement | null>(null)
   const [selectedTab, setTab] = React.useState<string>(initialTab)
   const [redeemInput, setRedeemInput] = React.useState("")
   const [accountBusy, setAccountBusy] = React.useState(false)
@@ -1328,11 +1330,8 @@ function ResearchSettings({
   const [accountError, setAccountError] = React.useState<string | null>(null)
   const sections = researchContributionViews(settingsSections)
   const activeSection = sections.get(selectedTab)
-  const tab: ResearchSettingsTab = Object.hasOwn(PAGE_TITLES, selectedTab)
-    ? (selectedTab as ResearchSettingsTab)
-    : initialTab
-  /** Built-in content is skipped while a contributed section owns the pane. */
-  const builtInTab: ResearchSettingsTab | undefined = activeSection ? undefined : tab
+  const tab = Object.hasOwn(PAGE_TITLES, selectedTab) ? selectedTab as ResearchSettingsTab : initialTab
+  const builtInTab = activeSection ? undefined : tab
   const navGroups = sections.size ? [
     ...NAV_GROUPS,
     {
@@ -1364,10 +1363,6 @@ function ResearchSettings({
   React.useEffect(() => {
     setTab(initialTab)
   }, [initialTab, open])
-
-  React.useEffect(() => {
-    if (tab !== undefined && tab !== selectedTab) setTab(tab)
-  }, [selectedTab, tab])
 
   React.useEffect(() => {
     return () => {
@@ -1426,7 +1421,7 @@ function ResearchSettings({
 
   if (!open && !embedded) return null
 
-  const activeTabKey = selectedTab
+  const activeTabKey = activeSection ? selectedTab : tab
   const components = (diagnostics?.components ?? []).map((component) => (
     <Badge key={component} variant="outline">
       {component}
@@ -1904,7 +1899,8 @@ function ResearchSettings({
         onClick={() => onOpenChange?.(false)}
         className="absolute inset-0 bg-foreground/35 backdrop-blur-xs"
       />
-      <div className="relative z-10 flex h-full w-full items-center justify-center">{modalBody}</div>
+      <div className="relative z-10 flex h-full w-full items-center justify-center">{modalPortal ? <PortalContainerProvider container={modalPortal}>{modalBody}</PortalContainerProvider> : modalBody}</div>
+      <div ref={setModalPortal} data-werden-portal className="pointer-events-none absolute inset-0 z-20 [&_[data-slot=popover-content]]:pointer-events-auto [&_[data-slot=select-content]]:pointer-events-auto [&_[data-slot=dropdown-menu-content]]:pointer-events-auto" />
     </div>
   )
 }
