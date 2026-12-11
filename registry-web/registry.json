@@ -4715,6 +4715,48 @@
           "target": "components/blocks/agent-ui/topic-session-library/topic-session-library.tsx"
         }
       ]
+    },
+    {
+      "name": "block-topic-create-wizard-data",
+      "type": "registry:block",
+      "title": "block-topic-create-wizard-data",
+      "dependencies": [],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/topic-create-wizard/topic-create-wizard-data.ts",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/topic-create-wizard/topic-create-wizard-data.ts"
+        }
+      ]
+    },
+    {
+      "name": "block-topic-create-wizard",
+      "type": "registry:block",
+      "title": "新建课题",
+      "description": "新建课题向导：命名、可选资料目录与旧会话，整理期间停留在对话框内，随后变成可编辑的问题卡（课题名 / 核心问题 / 研究目标 / 研究对象），保存后才创建课题与根问题。",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "block-topic-create-wizard-data",
+        "button",
+        "chip",
+        "dialog",
+        "field",
+        "input",
+        "progress",
+        "spinner",
+        "textarea",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/topic-create-wizard/topic-create-wizard.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/topic-create-wizard/topic-create-wizard.tsx"
+        }
+      ]
     }
   ]
 }
