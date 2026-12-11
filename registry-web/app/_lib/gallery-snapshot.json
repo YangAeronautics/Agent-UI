@@ -3,12 +3,12 @@
   "generatedBy": "scripts/gallery-index.mjs --write",
   "stats": {
     "registry": {
-      "total": 305,
+      "total": 312,
       "byType": {
         "registry:block": 156,
         "registry:hook": 5,
-        "registry:lib": 17,
-        "registry:theme": 3,
+        "registry:lib": 18,
+        "registry:theme": 9,
         "registry:ui": 124
       }
     },
@@ -22,9 +22,9 @@
     },
     "coverage": {
       "previewed": 177,
-      "internal": 119,
+      "internal": 120,
       "leaf": 7,
-      "theme": 2
+      "theme": 8
     }
   },
   "coverageByType": {
@@ -42,7 +42,7 @@
     },
     "registry:lib": {
       "previewed": 0,
-      "internal": 17,
+      "internal": 18,
       "leaf": 0,
       "theme": 0
     },
@@ -50,7 +50,7 @@
       "previewed": 1,
       "internal": 0,
       "leaf": 0,
-      "theme": 2
+      "theme": 8
     },
     "registry:ui": {
       "previewed": 101,
@@ -5066,6 +5066,17 @@
       ]
     },
     {
+      "name": "theme-aurora",
+      "type": "registry:theme",
+      "title": "Aurora (Violet Halo)",
+      "description": "冷紫极光与青色辉光，柔和高饱和主色配 5 阶青紫图表，适用于 AI 创作工作台、智能体实验台与创意工具。",
+      "path": "registry/themes/theme-aurora.json",
+      "pathExists": true,
+      "coverage": "theme",
+      "placements": [],
+      "dependencies": []
+    },
+    {
       "name": "theme-caffeine",
       "type": "registry:theme",
       "title": "Caffeine (Warm Editorial)",
@@ -5077,11 +5088,55 @@
       "dependencies": []
     },
     {
+      "name": "theme-carbon",
+      "type": "registry:theme",
+      "title": "Carbon (Obsidian Gold)",
+      "description": "黑曜石与香槟金，近黑主按钮配金属金微光与 5 阶古铜图表，适用于高端订阅、私域会员与旗舰品牌展示。",
+      "path": "registry/themes/theme-carbon.json",
+      "pathExists": true,
+      "coverage": "theme",
+      "placements": [],
+      "dependencies": []
+    },
+    {
+      "name": "theme-ember",
+      "type": "registry:theme",
+      "title": "Ember (Terracotta Sunset)",
+      "description": "陶土与落日琥珀，暖奶油底配赤陶主色和 5 阶琥珀图表，适用于营销落地页、品牌叙事与活动运营。",
+      "path": "registry/themes/theme-ember.json",
+      "pathExists": true,
+      "coverage": "theme",
+      "placements": [],
+      "dependencies": []
+    },
+    {
+      "name": "theme-forest",
+      "type": "registry:theme",
+      "title": "Forest (Pine Calm)",
+      "description": "松林苔原的沉静绿，低饱和纸感底色配松针到苔藓的 5 阶图表，适用于知识库、长文研究与阅读型智能体。",
+      "path": "registry/themes/theme-forest.json",
+      "pathExists": true,
+      "coverage": "theme",
+      "placements": [],
+      "dependencies": []
+    },
+    {
       "name": "theme-mono",
       "type": "registry:theme",
       "title": "Mono (Technical Terminal)",
       "description": "零阴影扁平线框 + 中英等宽极客终端主题，已修复暗色白边 Bug、主按钮对比度与 5 阶银灰图表色阶。",
       "path": "registry/themes/theme-mono.json",
+      "pathExists": true,
+      "coverage": "theme",
+      "placements": [],
+      "dependencies": []
+    },
+    {
+      "name": "theme-ocean",
+      "type": "registry:theme",
+      "title": "Ocean (Deep Teal)",
+      "description": "深海青与冷冽数据蓝，沉冷静谧的蓝绿骨架配 5 阶青蓝图表，适用于数据看板、监控台与基础设施控制面。",
+      "path": "registry/themes/theme-ocean.json",
       "pathExists": true,
       "coverage": "theme",
       "placements": [],
@@ -5103,6 +5158,28 @@
         "use-theme-config",
         "utils"
       ]
+    },
+    {
+      "name": "theme-sakura",
+      "type": "registry:theme",
+      "title": "Sakura (Rose Mist)",
+      "description": "樱粉雾面与圆润曲线，玫瑰主色配柔雾粉阶图表，适用于消费级产品、生活方式应用与轻量助手。",
+      "path": "registry/themes/theme-sakura.json",
+      "pathExists": true,
+      "coverage": "theme",
+      "placements": [],
+      "dependencies": []
+    },
+    {
+      "name": "theme-skins",
+      "type": "registry:lib",
+      "title": "theme-skins",
+      "description": "",
+      "path": "registry/lib/theme-skins.ts",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": [],
+      "dependencies": []
     },
     {
       "name": "theme-studio",
@@ -5381,7 +5458,9 @@
       "pathExists": true,
       "coverage": "internal",
       "placements": [],
-      "dependencies": []
+      "dependencies": [
+        "theme-skins"
+      ]
     },
     {
       "name": "use-token-rgb",
