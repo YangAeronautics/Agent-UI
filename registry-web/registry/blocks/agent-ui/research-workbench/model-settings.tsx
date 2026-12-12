@@ -354,13 +354,9 @@ function FeedbackLine({ feedback }: { feedback?: string | undefined }) {
  */
 export function ModelRoutingSettings({
   data = {},
-  preferences,
-  onPreferencesChange,
   onOpenCapabilities,
 }: {
   data?: ModelSettingsData | undefined
-  preferences?: ResearchPreferences | undefined
-  onPreferencesChange?: ((patch: Partial<ResearchPreferences>) => void) | undefined
   onOpenCapabilities?: (() => void) | undefined
 }) {
   const models = data.models ?? []
@@ -679,20 +675,14 @@ function KnowledgeCard({ knowledge }: { knowledge: KnowledgeSettingsData }) {
 /** Backward-compatible entry point for callers rendering model routing & knowledge controls directly. */
 export function ModelSettings({
   data = {},
-  preferences,
-  onPreferencesChange,
   onOpenCapabilities,
 }: {
   data?: ModelSettingsData | undefined
-  preferences?: ResearchPreferences | undefined
-  onPreferencesChange?: ((patch: Partial<ResearchPreferences>) => void) | undefined
   onOpenCapabilities?: (() => void) | undefined
 }) {
   return (
     <ModelRoutingSettings
       data={data}
-      preferences={preferences}
-      onPreferencesChange={onPreferencesChange}
       onOpenCapabilities={onOpenCapabilities}
     />
   )

@@ -1889,8 +1889,6 @@ function ResearchSettings({
           {builtInTab === "models" ? (
             <ModelRoutingSettings
               data={modelSettings}
-              preferences={prefs}
-              onPreferencesChange={updatePref}
               onOpenCapabilities={onOpenCapabilities}
             />
           ) : null}
