@@ -7,6 +7,7 @@ import {
   BookOpenIcon,
   BrainIcon,
   CheckIcon,
+  CircleAlertIcon,
   ChevronDownIcon,
   CopyIcon,
   FileCode2Icon,
@@ -16,6 +17,7 @@ import {
   GlobeIcon,
   ImageIcon,
   ListChecksIcon,
+  LoaderCircleIcon,
   MessageCircleQuestionIcon,
   RotateCcwIcon,
   SearchIcon,
@@ -934,17 +936,25 @@ function ProcessGroup({
     return <>{parts.map(renderPart)}</>
   }
 
+  const failed = rows.some((part) => part.type === "tool-call" && part.status === "error")
+  const running = streaming || rows.some(partIsLive)
+  const processStatus = running ? "running" : failed ? "error" : "completed"
+  const StatusIcon = running ? LoaderCircleIcon : failed ? CircleAlertIcon : CheckIcon
+
   return (
     <AgentTaskList
       run={false}
       revealed={rows.length + 1}
       collapseOnComplete={false}
-      forceCollapsed={!flat && !streaming}
+      forceCollapsed={!flat && !running}
       workingLabel={false}
       tasks={[
         {
           title,
-          active: streaming,
+          id: partKey(parts[0]!, 0),
+          active: running,
+          icon: StatusIcon,
+          processStatus,
           ...(onToggleAutoCollapse
             ? {
                 accessory: (
@@ -1025,44 +1035,46 @@ function AssistantTurn({
     setOpen(!canCollapse)
   }, [canCollapse])
 
-  const firstProcess = parts.findIndex(isProcessPart)
-  const before = firstProcess === -1 ? parts : parts.slice(0, firstProcess)
-  const processParts = parts.filter(isProcessPart)
-  const after =
-    firstProcess === -1 ? [] : parts.slice(firstProcess).filter((part) => !isProcessPart(part))
-  const lastText = [...after].reverse().find((part) => part.type === "text")
-  const visibleAfter =
+  const lastText = [...parts].reverse().find((part) => part.type === "text")
+  const visibleParts =
     foldedReplies === "final" && !isLatest
-      ? after.filter((part) => part.type !== "text" || part === lastText)
-      : after
+      ? parts.filter((part) => part.type !== "text" || part === lastText)
+      : parts
   const indexed = (part: AgentMessagePart) => renderPart(part, parts.indexOf(part))
   const choosesAutoCollapse = detail === "standard" || detail === "compact"
   const flatProcess = !choosesAutoCollapse || streaming || locked || !autoCollapse
+  const groups: Array<{ kind: "process" | "part"; parts: AgentMessagePart[] }> = []
+  for (const part of visibleParts) {
+    const kind = isProcessPart(part) ? "process" : "part"
+    const last = groups[groups.length - 1]
+    if (last?.kind === kind) last.parts.push(part)
+    else groups.push({ kind, parts: [part] })
+  }
 
   const body = (
     <div className="flex flex-col">
-      {before.length > 0 ? (
-        <div className="mb-1 flex flex-col gap-1">{before.map(indexed)}</div>
-      ) : null}
-      {processParts.length > 0 ? (
-        <ProcessGroup
-          parts={processParts}
-          flat={flatProcess}
-          streaming={streaming}
-          autoCollapse={autoCollapse}
-          {...(choosesAutoCollapse ? { onToggleAutoCollapse } : {})}
-          renderPart={indexed}
-        />
-      ) : null}
-      {visibleAfter.length > 0 ? (
-        <div className={cn("flex flex-col gap-4", processParts.length > 0 && "mt-3")}>
-          {visibleAfter.map((part) => (
-            <div key={partKey(part, parts.indexOf(part))} className={cn(answerPart(part) && "text-sm leading-6")}>
+      {groups.map((group, groupIndex) =>
+        group.kind === "process" ? (
+          <ProcessGroup
+            key={`process-${partKey(group.parts[0]!, parts.indexOf(group.parts[0]!))}`}
+            parts={group.parts}
+            streaming={streaming}
+            flat={flatProcess}
+            autoCollapse={autoCollapse}
+            {...(choosesAutoCollapse ? { onToggleAutoCollapse } : {})}
+            renderPart={indexed}
+          />
+        ) : (
+          group.parts.map((part, partIndex) => (
+            <div
+              key={partKey(part, parts.indexOf(part))}
+              className={cn("flex flex-col gap-1", answerPart(part) && "text-sm leading-6", groupIndex > 0 && partIndex === 0 && "mt-3")}
+            >
               {indexed(part)}
             </div>
-          ))}
-        </div>
-      ) : null}
+          ))
+        )
+      )}
       {footer ? <div className="mt-4">{footer}</div> : null}
     </div>
   )
@@ -1141,7 +1153,7 @@ export function AgentChatThread({
 }: AgentChatThreadProps) {
   const viewportRef = React.useRef<HTMLDivElement>(null)
   const request = React.useRef(false)
-  const [autoCollapse, setAutoCollapse] = React.useState(true)
+  const [autoCollapse, setAutoCollapse] = React.useState(false)
   const turns = React.useMemo(
     () =>
       messages.flatMap((message, index) => {
@@ -1162,6 +1174,19 @@ export function AgentChatThread({
   )
   const [activeTurnId, setActiveTurnId] = React.useState<string | undefined>(turns[0]?.id)
   const latestAssistantId = [...messages].reverse().find((message) => message.role === "assistant")?.id
+  // A turn is still in flight while the host reports a pending label or any message
+  // is streaming. The per-message footer must wait for that turn to end, otherwise it
+  // lands between a finished paragraph and the next running step ("正在分析请求").
+  const latestUserId = [...messages].reverse().find((message) => message.role === "user")?.id
+  const turnInFlight =
+    Boolean(pendingLabel) || messages.some((message) => message.streaming)
+  const inFlightTurn = (id: string) => {
+    if (!turnInFlight) return false
+    if (!latestUserId) return true
+    const turnStart = messages.findIndex((message) => message.id === latestUserId)
+    const target = messages.findIndex((message) => message.id === id)
+    return turnStart >= 0 && target > turnStart
+  }
 
   function syncActiveTurn(viewport: HTMLElement) {
     const edge = viewport.getBoundingClientRect().top + 24
@@ -1504,8 +1529,8 @@ export function AgentChatThread({
                         {...(msg.metricsLabel === undefined
                           ? {}
                           : { metricsLabel: msg.metricsLabel })}
-                        hidden={msg.streaming || !hasFinalAnswer}
-                        pinned={msg.id === latestAssistantId && !msg.streaming}
+                        hidden={msg.streaming || !hasFinalAnswer || inFlightTurn(msg.id)}
+                        pinned={msg.id === latestAssistantId && !msg.streaming && !turnInFlight}
                         {...(onRegenerate
                           ? { onRegenerate: () => onRegenerate(msg.id) }
                           : {})}
