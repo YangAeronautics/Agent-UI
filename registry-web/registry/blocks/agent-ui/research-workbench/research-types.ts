@@ -1229,6 +1229,45 @@ export interface ResearchHomeProps {
   className?: string
 }
 
+export interface ResearchProfileAnswer {
+  selected: string[]
+  lines: string[]
+}
+
+export type ResearchProfileAnswers = Record<string, ResearchProfileAnswer>
+
+/** The host owns storage, revision checks and settings. The questionnaire never sees secrets. */
+export interface ResearchFirstRun {
+  initialStep?: string
+  answers?: ResearchProfileAnswers
+  status?: "loading" | "failed"
+  onReload?: () => void
+  onDefer?: () => void
+  profileConfirmed?: boolean
+  preview?: boolean
+  model: {
+    state: "loading" | "missing" | "failed" | "available"
+    options: readonly { id: string; label: string }[]
+    current: string
+    onRetry?: () => void
+    onSave: (key: string) => Promise<void>
+  }
+  settings: readonly {
+    id: string
+    label: string
+    question: string
+    hint: string
+    title: string
+    detail: string
+    value: boolean
+    onSave: (value: boolean) => Promise<void>
+  }[]
+  onDraft: (answers: ResearchProfileAnswers, next: string) => Promise<void>
+  onConfirm: (answers: ResearchProfileAnswers) => Promise<void>
+  onSkipProfile: () => Promise<void>
+  onFinish: () => Promise<void>
+}
+
 export interface ResearchOnboardingProps {
   checks: ReadinessCheck[]
   onClose: () => void
@@ -1473,6 +1512,8 @@ export interface ResearchSkillHubProps {
 }
 
 export interface ResearchWorkbenchProps extends ResearchCanvasActions {
+  /** A new workspace is configured independently of topic creation. */
+  firstRun?: ResearchFirstRun
   shellVariant?: "inset" | "unified-host"
   tavotto?: Pick<import("./tavotto-panel").TavottoDetailPaneProps, "real" | "request" | "previewUrl">
   libraryData?: LibraryData

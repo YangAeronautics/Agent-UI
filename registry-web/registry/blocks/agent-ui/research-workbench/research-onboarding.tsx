@@ -1,6 +1,12 @@
 "use client"
 
+import * as React from "react"
 import {
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  CheckIcon,
+  PencilIcon,
+  RefreshCwIcon,
   CircleAlertIcon,
   CircleCheckIcon,
   CircleXIcon,
@@ -9,7 +15,12 @@ import {
 } from "lucide-react"
 
 import { cn } from "@/registry/lib/utils"
+import { useMotionConfig } from "@/registry/hooks/use-motion-config"
 import { Button } from "@/registry/ui/button"
+import { ConnectAppPanel, ConnectAppSwitchRow } from "@/registry/ui/connect-app-dialog"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/registry/ui/select"
+import { Skeleton } from "@/registry/ui/skeleton"
+import { Textarea } from "@/registry/ui/textarea"
 import {
   Empty,
   EmptyDescription,
@@ -18,7 +29,7 @@ import {
   EmptyTitle,
 } from "@/registry/ui/empty"
 
-import type { Readiness, ResearchOnboardingProps } from "./research-types"
+import type { Readiness, ResearchFirstRun, ResearchOnboardingProps, ResearchProfileAnswer, ResearchProfileAnswers } from "./research-types"
 
 interface ReadinessView {
   label: string
@@ -138,3 +149,276 @@ function ResearchOnboarding({ checks, onClose }: ResearchOnboardingProps) {
 }
 
 export { ResearchOnboarding }
+
+/** These are long-lived researcher attributes, not a prompt for the current project. */
+export const PROFILE_CARDS = [
+  { id: "background", label: "研究背景", question: "你现在处于哪个科研阶段？", hint: "可以多选，也可以用自己的话介绍研究背景。", tags: ["本科生", "硕士研究生", "博士研究生", "博士后", "高校教师", "工程师"], example: "例如，我刚加入实验室，正在学习怎么读论文。" },
+  { id: "fields", label: "研究领域", question: "你长期关注哪些研究方向？", hint: "选择常接触的领域，不用填写具体课题。", tags: ["数学与统计", "计算机科学", "工程技术", "自然科学", "生命科学", "人文社科"], example: "例如，城市气候、空间数据分析。" },
+  { id: "skills", label: "经验与能力", question: "哪些研究方法或工具你已经很熟悉？", hint: "选出能独立完成的工作，也可以写下常用工具。", tags: ["文献调研", "实验设计", "数据分析", "编程建模", "访谈与田野调查", "论文写作"], example: "例如，我常用 Python 清理数据和绘图。" },
+  { id: "knowledge", label: "知识基础", question: "哪些知识你希望小准讲得更细？", hint: "标出想补强的部分，或说明已经掌握的基础。", tags: ["基础概念", "数学推导", "统计方法", "代码实现", "实验原理", "英文术语"], example: "例如，熟悉微积分，但还不太了解贝叶斯统计。" },
+  { id: "collaboration", label: "协作方式", question: "你希望小准怎样和你讨论问题？", hint: "选出适合你的沟通方式。", tags: ["先讲结论", "逐步推导", "列出选项再决定", "边问边做", "用例子解释", "主动质疑假设"], example: "例如，先告诉我关键分歧，再讲细节。" },
+  { id: "rhythm", label: "工作节奏", question: "你通常什么时候能专心做研究？", hint: "用来描述习惯，不会创建日程或定时提醒。", tags: ["清晨", "上午", "下午", "工作日晚上", "深夜", "周末整段时间"], example: "例如，平日只有零散时间，周六可以集中写作。" },
+  { id: "goals", label: "长期目标", question: "接下来一两年，你更想实现什么？", hint: "不用给出期限，选出你在意的方向就好。", tags: ["打好科研基础", "发表论文", "完成学位", "继续深造", "进入研究机构", "推动成果落地"], example: "例如，我想能独立设计并完成一项小研究。" },
+  { id: "boundaries", label: "偏好与边界", question: "有哪些习惯或边界需要小准记住？", hint: "这些是协作偏好，不会改变文件、网络或工具权限。", tags: ["使用中文", "保留英文术语", "标出不确定性", "引用定位到页", "修改前先问我", "少用缩写"], example: "例如，不要未经确认就改动我的原始数据。" },
+] as const
+
+const emptyAnswer = (): ResearchProfileAnswer => ({ selected: [], lines: [] })
+const cardLabels = PROFILE_CARDS.map((card) => card.label)
+export function profileItems(answer?: ResearchProfileAnswer) {
+  if (!answer) return []
+  return [...new Set([...answer.selected, ...answer.lines].map((line) => line.trim()).filter(Boolean))]
+}
+
+function ProfileProgress({ count }: { count: number }) {
+  return (
+    <div className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground tabular-nums" role="status">
+      已填 {count} / {PROFILE_CARDS.length}
+      <svg aria-hidden viewBox="0 0 24 24" className="size-7 -rotate-90 fill-none" strokeWidth="2.5">
+        <circle cx="12" cy="12" r="9" className="stroke-muted" />
+        <circle cx="12" cy="12" r="9" pathLength={PROFILE_CARDS.length} strokeDasharray={`${count} ${PROFILE_CARDS.length}`} strokeLinecap="round" className="stroke-chart-1" />
+      </svg>
+    </div>
+  )
+}
+
+function ProfileQuestion({ card, answer, disabled, onChange }: {
+  card: (typeof PROFILE_CARDS)[number]
+  answer: ResearchProfileAnswer
+  disabled: boolean
+  onChange: (answer: ResearchProfileAnswer) => void
+}) {
+  return (
+    <fieldset disabled={disabled} data-slot="research-profile-question" className="grid min-w-0 grid-cols-1 gap-5">
+      <legend className="sr-only">{card.question}</legend>
+      <div className="flex flex-wrap gap-2" role="group" aria-label={`${card.label}，可多选`}>
+        {card.tags.map((tag) => {
+          const selected = answer.selected.includes(tag)
+          return (
+            <Button key={tag} type="button" variant={selected ? "default" : "outline"} size="sm" aria-pressed={selected}
+              onClick={() => onChange({ ...answer, selected: selected ? answer.selected.filter((item) => item !== tag) : [...answer.selected, tag] })}>
+              {selected ? <CheckIcon aria-hidden /> : null}{tag}
+            </Button>
+          )
+        })}
+      </div>
+      <label className="grid min-w-0 gap-2 text-sm">
+        <span>自己补充 <span className="text-xs text-muted-foreground">（选填，每行一条）</span></span>
+        <Textarea rows={3} maxLength={3600} className="max-h-40 resize-none" value={answer.lines.join("\n")} placeholder={card.example}
+          onChange={(event) => onChange({ ...answer, lines: event.target.value.split("\n") })} />
+      </label>
+    </fieldset>
+  )
+}
+
+/** A host receipt, not optimistic selection, advances each persisted step. */
+export function ResearchSetup({ setup, reducedMotion = false }: { setup: ResearchFirstRun; reducedMotion?: boolean }) {
+  if (setup.status) {
+    return (
+      <div data-slot="research-setup-status" className="grid h-full place-items-center overflow-auto p-4">
+        {setup.status === "loading" ? (
+          <div role="status" className="grid w-full max-w-md gap-4 text-sm text-muted-foreground">
+            正在读取研究者画像…<Skeleton className="h-8 w-2/3" /><Skeleton className="h-24 w-full" />
+          </div>
+        ) : (
+          <Empty>
+            <EmptyHeader><EmptyTitle>暂时读不到画像</EmptyTitle><EmptyDescription>没有覆盖原有记录。可以重试，也可以先进入工作台。</EmptyDescription></EmptyHeader>
+            <div className="flex flex-wrap gap-2">
+              {setup.onDefer ? <Button type="button" variant="ghost" onClick={setup.onDefer}>暂不设置</Button> : null}
+              {setup.onReload ? <Button type="button" onClick={setup.onReload}>重新读取</Button> : null}
+            </div>
+          </Empty>
+        )}
+      </div>
+    )
+  }
+  return <SetupDeck setup={setup} reducedMotion={reducedMotion} />
+}
+
+function SetupDeck({ setup, reducedMotion }: { setup: ResearchFirstRun; reducedMotion: boolean }) {
+  const { model, settings } = setup
+  const [answers, setAnswers] = React.useState<ResearchProfileAnswers>(setup.answers ?? {})
+  const [page, setPage] = React.useState(setup.initialStep ?? PROFILE_CARDS[0].id)
+  const [editing, setEditing] = React.useState(false)
+  const [confirmed, setConfirmed] = React.useState(setup.profileConfirmed === true)
+  const accepted = React.useRef(setup.profileConfirmed ? setup.answers : undefined)
+  const [choice, setChoice] = React.useState<string>()
+  const [overrides, setOverrides] = React.useState<Record<string, boolean>>({})
+  const [saving, setSaving] = React.useState(false)
+  const [error, setError] = React.useState("")
+  const lock = React.useRef(false)
+  const panel = React.useRef<HTMLDivElement>(null)
+  const motion = useMotionConfig(panel)
+  const animate = motion.shouldAnimate && !reducedMotion
+  const index = PROFILE_CARDS.findIndex((item) => item.id === page)
+  const card = PROFILE_CARDS[index]
+  const review = page === "review"
+  const count = PROFILE_CARDS.filter((item) => profileItems(answers[item.id]).length).length
+  const answer = card ? answers[card.id] ?? emptyAnswer() : emptyAnswer()
+  const hasAnswer = profileItems(answer).length > 0
+  const settingIndex = settings.findIndex((row) => row.id === page)
+  const setting = settings[settingIndex]
+  const modelStep = !card && !review && !setting
+  const labels = ["对话模型", ...settings.map((row) => row.label)]
+  const last = !card && !review && settingIndex === settings.length - 1
+  const selectedModel = choice ?? model.current
+  const modelChanged = modelStep && choice !== undefined && choice !== model.current
+  const settingChanged = setting && overrides[setting.id] !== undefined && overrides[setting.id] !== setting.value
+  const nextCard = PROFILE_CARDS[index + 1]?.id ?? "review"
+  const previous = React.useRef(page)
+  React.useEffect(() => {
+    if (previous.current === page) return
+    previous.current = page
+    panel.current?.querySelector("h2")?.focus()
+  }, [page])
+
+  function move(next: string) {
+    setError("")
+    setPage(next)
+  }
+  async function run(task: () => Promise<void>) {
+    if (lock.current) return
+    lock.current = true
+    setSaving(true)
+    setError("")
+    try { await task() }
+    catch (cause) { setError(cause instanceof Error ? cause.message : "未能保存，请重试。") }
+    finally { lock.current = false; setSaving(false) }
+  }
+  async function checkpoint(next: string, skip = false) {
+    const nextAnswers = { ...answers }
+    if (card) {
+      const lines = [...new Set(answer.lines.map((line) => line.trim()).filter(Boolean))]
+      if (skip || !hasAnswer) delete nextAnswers[card.id]
+      else {
+        if (lines.length > 12 || lines.some((line) => line.length > 300)) throw new Error("最多补充 12 条，每条不超过 300 字。")
+        nextAnswers[card.id] = { selected: answer.selected, lines }
+      }
+    }
+    await setup.onDraft(nextAnswers, next)
+    setAnswers(nextAnswers)
+    setEditing(false)
+    move(next)
+  }
+  async function advance() {
+    if (card) return checkpoint(editing ? "review" : nextCard)
+    if (review) {
+      if (!count) return
+      await setup.onConfirm(answers)
+      accepted.current = answers
+      setConfirmed(true)
+      return move("model")
+    }
+    if (modelChanged) {
+      await model.onSave(selectedModel)
+      setChoice(undefined)
+    }
+    if (setting && settingChanged) await setting.onSave(overrides[setting.id]!)
+    if (last) return setup.onFinish()
+    move(settings[settingIndex + 1]!.id)
+  }
+  function back() {
+    if (card || review) {
+      const target = review ? PROFILE_CARDS[PROFILE_CARDS.length - 1]!.id : editing ? "review" : PROFILE_CARDS[index - 1]?.id
+      if (target) void run(() => checkpoint(target))
+    } else if (modelStep) {
+      setChoice(undefined)
+      move(count ? "review" : PROFILE_CARDS[0].id)
+    }
+    else {
+      if (setting) setOverrides((values) => ({ ...values, [setting.id]: setting.value }))
+      move(settings[settingIndex - 1]?.id ?? "model")
+    }
+  }
+  const skipProfile = () => void run(async () => {
+    await setup.onSkipProfile()
+    setAnswers(accepted.current ?? {})
+    setEditing(false)
+    move("model")
+  })
+  const heading = card?.question ?? (review ? "这样介绍你，合适吗？" : setting?.question ?? "对话时使用哪个模型？")
+  const description = card?.hint ?? (review ? "确认后，这份画像会随科研对话发给所选模型。只有你填过的内容会被使用。" : setting?.hint ?? "默认沿用 DSH。更换默认模型也会影响普通 DSH 对话，不会自动试发消息。")
+  const action = card ? (editing ? "返回复核" : index === PROFILE_CARDS.length - 1 ? "查看画像" : "下一题")
+    : review ? "确认画像" : last ? "完成设置" : modelChanged || settingChanged ? "保存并继续" : "下一步"
+
+  return (
+    <section data-slot="research-setup" data-step={page} aria-label="科研工作台首启引导" className="@container flex h-full min-h-0 w-full min-w-0 flex-col overflow-y-auto bg-background text-foreground">
+      <div className="mx-auto my-auto w-full min-w-0 max-w-xl px-3 py-8 @lg:px-5">
+        <div className="mb-4 flex min-w-0 items-center justify-between gap-2">
+          <p className="flex items-center gap-2 text-sm font-medium">
+            <span aria-hidden className="grid size-6 place-items-center rounded-lg bg-primary text-xs text-primary-foreground">准</span>
+            {card || review ? "建立研究者画像" : "科研工作台设置"}
+          </p>
+          {card || review ? <Button type="button" size="xs" variant="ghost" disabled={saving} onClick={skipProfile}>{confirmed ? "保留原画像" : "跳过画像"}</Button> : null}
+        </div>
+        <div className="relative isolate min-w-0">
+          {card ? <div aria-hidden className="absolute inset-x-3 inset-y-0 -z-10 translate-y-2 rounded-2xl border bg-card shadow-xs" /> : null}
+          <ConnectAppPanel
+            variant="embedded" animate={animate} ref={motion.ref}
+            steps={card ? cardLabels : review ? ["画像复核"] : labels}
+            step={card ? index : review ? 0 : settingIndex + 1}
+            progressExtra={card || review ? <ProfileProgress count={count} /> : undefined}
+            heading={heading} description={description}
+            footer={
+              <>
+                {index === 0 && !editing ? <span /> : <Button type="button" variant="ghost" size="sm" disabled={saving} onClick={back}><ArrowLeftIcon aria-hidden />上一步</Button>}
+                <div className="ml-auto flex flex-wrap justify-end gap-2">
+                  {card && !editing && hasAnswer ? <Button type="button" variant="ghost" size="sm" disabled={saving} onClick={() => void run(() => checkpoint(nextCard, true))}>跳过本题</Button> : null}
+                  {review && !count ? <Button type="button" disabled={saving} onClick={skipProfile}>暂不建立画像</Button> : (
+                    <Button type="button" disabled={saving} onClick={() => void run(advance)}>
+                      {saving ? "正在保存…" : card && !hasAnswer && !editing ? "跳过本题" : action}
+                      {last ? <CheckIcon aria-hidden /> : <ArrowRightIcon aria-hidden />}
+                    </Button>
+                  )}
+                </div>
+              </>
+            }
+          >
+            <div key={page} aria-busy={saving} className={cn("grid min-w-0 grid-cols-1 gap-3", animate && "motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-right-1 motion-safe:duration-150")}>
+              {card ? (
+                <ProfileQuestion card={card} answer={answer} disabled={saving} onChange={(value) => { setAnswers({ ...answers, [card.id]: value }); setError("") }} />
+              ) : review ? (
+                <ul aria-label="画像内容" className="min-w-0 divide-y">
+                  {PROFILE_CARDS.map((item) => {
+                    const lines = profileItems(answers[item.id])
+                    return (
+                      <li key={item.id} className="flex min-w-0 items-start justify-between gap-3 py-2">
+                        <div className="min-w-0">
+                          <p className="text-sm font-medium">{item.label}</p>
+                          <p className="break-words whitespace-pre-line text-sm text-muted-foreground">{lines.join("\n") || "未填写"}</p>
+                        </div>
+                        <Button type="button" variant="ghost" size="xs" aria-label={`修改${item.label}`} disabled={saving} onClick={() => { setEditing(true); move(item.id) }}><PencilIcon aria-hidden />{lines.length ? "修改" : "补充"}</Button>
+                      </li>
+                    )
+                  })}
+                </ul>
+              ) : setting ? (
+                <ConnectAppSwitchRow title={setting.title} body={setting.detail} checked={overrides[setting.id] ?? setting.value} disabled={saving} onChange={(value) => setOverrides({ ...overrides, [setting.id]: value })} />
+              ) : model.state === "loading" ? (
+                <div role="status" className="grid gap-2 text-sm text-muted-foreground">正在读取模型目录…<Skeleton className="h-9 w-full" /></div>
+              ) : model.state !== "available" || !model.options.length ? (
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p role="status" className="text-sm text-muted-foreground">{model.state === "failed" ? "模型目录暂不可用。" : "DSH 尚未提供可用模型。"}可以先继续。</p>
+                  {model.onRetry ? <Button type="button" variant="outline" size="sm" disabled={saving} onClick={model.onRetry}><RefreshCwIcon aria-hidden />重新检测</Button> : null}
+                </div>
+              ) : (
+                <Select value={selectedModel} disabled={saving} onValueChange={setChoice}>
+                  <SelectTrigger aria-label="默认对话模型" className="w-full min-w-0"><SelectValue placeholder="沿用 DSH 默认" /></SelectTrigger>
+                  <SelectContent position="popper">
+                    {model.options.map((item) => <SelectItem key={item.id} value={item.id}>{item.label}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              )}
+              {error ? (
+                <div role="alert" className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="min-w-0 break-words text-sm text-destructive">{error}</p>
+                  {setup.onReload ? <Button type="button" size="xs" variant="outline" onClick={setup.onReload}>重载已保存内容</Button> : null}
+                </div>
+              ) : null}
+            </div>
+          </ConnectAppPanel>
+        </div>
+        {card ? <p className="mt-6 text-center text-xs leading-5 text-muted-foreground">{setup.preview ? "预览中的回答只在本页保留。" : "翻页时保存本地草稿。确认前不会用于对话。"}</p> : null}
+      </div>
+    </section>
+  )
+}

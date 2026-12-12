@@ -1,0 +1,54 @@
+"use client"
+
+import * as React from "react"
+import { ResearchSetup } from "@/registry/blocks/agent-ui/research-workbench/research-onboarding"
+import type { ResearchProfileAnswers } from "@/registry/blocks/agent-ui/research-workbench/research-types"
+import { Button } from "@/registry/ui/button"
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/registry/ui/empty"
+
+const options = ["V4 Flash", "V4 Pro"].map((name) => ({ id: name, label: `DeepSeek · ${name}` }))
+const switches = [
+  { id: "autoIngest", label: "论文整理", question: "导入论文后，自动整理吗？", hint: "启用后会在后台处理新导入的论文，不影响手动整理。", title: "自动整理新论文", detail: "如已配置云解析，PDF 原件可能发往 MinerU。" },
+  { id: "domainKnowledgeAutoExtract", label: "领域知识", question: "要从论文中自动提炼知识吗？", hint: "这项功能会在入库后调用模型，可能消耗额度。", title: "自动提炼领域知识", detail: "将论文片段交给模型归纳，保留可回查的原文位置。" },
+  { id: "defaultPageCitations", label: "页码引用", question: "引用时要显示页码吗？", hint: "这只改变展示方式，不改变出处核验要求。", title: "显示页码引用", detail: "仅在来源有可核对的页码时显示。" },
+  { id: "notifyLongTasks", label: "任务提醒", question: "长任务结束后要提醒你吗？", hint: "无需一直停留在对话里等待。", title: "长任务完成提醒", detail: "适用于文献整理等耗时任务。" },
+]
+
+/** Only the gallery owns these examples. Nothing is sent to a model or written to storage. */
+export function FirstRunDemo() {
+  const [draft, setDraft] = React.useState<ResearchProfileAnswers>({})
+  const [confirmed, setConfirmed] = React.useState(false)
+  const [done, setDone] = React.useState(false)
+  const [model, setModel] = React.useState("V4 Flash")
+  const [values, setValues] = React.useState<Record<string, boolean>>({ defaultPageCitations: true, notifyLongTasks: true })
+  return (
+    <div className="relative flex h-full min-h-0 w-full min-w-0 max-w-full flex-col overflow-hidden bg-background text-foreground">
+      <div className="px-4 py-2 text-xs text-muted-foreground">组件预览 · 不写入真实资料或设置</div>
+      {done ? (
+        <Empty>
+          <EmptyHeader>
+            <EmptyTitle>已走完首启引导</EmptyTitle>
+            <EmptyDescription>{confirmed ? "已在本页复核画像。" : "本次未确认画像。"}预览没有连接宿主或模型。</EmptyDescription>
+          </EmptyHeader>
+          <Button type="button" variant="outline" onClick={() => {
+            setDraft({})
+            setConfirmed(false)
+            setModel("V4 Flash")
+            setValues({ defaultPageCitations: true, notifyLongTasks: true })
+            setDone(false)
+          }}>重新体验</Button>
+        </Empty>
+      ) : (
+        <ResearchSetup setup={{
+          preview: true, answers: draft, profileConfirmed: confirmed,
+          model: { state: "available", options, current: model, onSave: async (key) => setModel(key) },
+          settings: switches.map((row) => ({ ...row, value: values[row.id] ?? false, onSave: async (value) => setValues((prev) => ({ ...prev, [row.id]: value })) })),
+          onDraft: async (answers) => setDraft(answers),
+          onConfirm: async (answers) => { setDraft(answers); setConfirmed(true) },
+          onSkipProfile: async () => { if (!confirmed) setDraft({}) },
+          onFinish: async () => setDone(true),
+        }} />
+      )}
+    </div>
+  )
+}
