@@ -61,6 +61,8 @@ export interface AgentTaskGroup {
   content?: React.ReactNode
   /** 组头保持流式光泽。内容组用它表示这一组还在长。 */
   active?: boolean
+  /** 组头右侧的额外控件，例如自动折叠开关。不放进折叠按钮里。 */
+  accessory?: React.ReactNode
 }
 
 export interface AgentTaskListProps {
@@ -471,6 +473,10 @@ function TaskGroupSection({
   const [manualOpen, setManualOpen] = React.useState<boolean | null>(null)
   const mask = useRevealMask(animate)
 
+  React.useEffect(() => {
+    setManualOpen(null)
+  }, [forceCollapsed])
+
   const done = revealed >= endIndex
   const Icon = task.icon
   const custom = task.content != null
@@ -496,51 +502,54 @@ function TaskGroupSection({
       {...mask}
       className="overflow-hidden"
     >
-      <button
-        type="button"
-        onClick={() => setManualOpen(!open)}
-        aria-expanded={open}
-        className="group/task-btn flex w-full cursor-pointer items-center gap-2 rounded-lg px-1 py-1 text-left transition-colors hover:bg-muted/50 outline-none focus-visible:ring-2 focus-visible:ring-ring"
-      >
-        {Icon ? (
-          <Icon
-            className={cn(
-              "size-4 shrink-0",
-              custom ? "text-foreground" : done ? "text-success" : "text-glow"
-            )}
-          />
-        ) : (
-          <CheckCircle2Icon
-            className={cn(
-              "size-4 shrink-0 transition-colors",
-              done ? "text-success" : "text-muted-foreground"
-            )}
-          />
-        )}
-
-        <span className="min-w-0 flex-1">
-          <TaskHeaderTitle
-            label={headerLabel}
-            running={custom ? Boolean(task.active) : !done}
-            animate={animate}
-          />
-        </span>
-
-        {custom ? null : (
-          <span className="shrink-0 font-mono text-xs text-muted-foreground tabular-nums">
-            {Math.min(Math.max(0, revealed - headIndex - 1), task.steps.length)}/
-            {task.steps.length}
-          </span>
-        )}
-
-        <ChevronDownIcon
-          aria-hidden
-          className={cn(
-            "size-3.5 shrink-0 text-muted-foreground transition-transform duration-200 group-hover/task-btn:text-foreground",
-            open && "rotate-180"
+      <div className="flex w-full min-w-0 items-center gap-1">
+        <button
+          type="button"
+          onClick={() => setManualOpen(!open)}
+          aria-expanded={open}
+          className="group/task-btn flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-lg px-1 py-1 text-left transition-colors hover:bg-muted/50 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          {Icon ? (
+            <Icon
+              className={cn(
+                "size-4 shrink-0",
+                custom ? "text-foreground" : done ? "text-success" : "text-glow"
+              )}
+            />
+          ) : (
+            <CheckCircle2Icon
+              className={cn(
+                "size-4 shrink-0 transition-colors",
+                done ? "text-success" : "text-muted-foreground"
+              )}
+            />
           )}
-        />
-      </button>
+
+          <span className="min-w-0 flex-1">
+            <TaskHeaderTitle
+              label={headerLabel}
+              running={custom ? Boolean(task.active) : !done}
+              animate={animate}
+            />
+          </span>
+
+          {custom ? null : (
+            <span className="shrink-0 font-mono text-xs text-muted-foreground tabular-nums">
+              {Math.min(Math.max(0, revealed - headIndex - 1), task.steps.length)}/
+              {task.steps.length}
+            </span>
+          )}
+
+          <ChevronDownIcon
+            aria-hidden
+            className={cn(
+              "size-3.5 shrink-0 text-muted-foreground transition-transform duration-200 group-hover/task-btn:text-foreground",
+              open && "rotate-180"
+            )}
+          />
+        </button>
+        {task.accessory ?? null}
+      </div>
 
       <motion.div
         animate={{ height: open ? "auto" : 0, opacity: open ? 1 : 0 }}

@@ -911,11 +911,15 @@ function ProcessGroup({
   parts,
   flat,
   streaming,
+  autoCollapse,
+  onToggleAutoCollapse,
   renderPart,
 }: {
   parts: readonly AgentMessagePart[]
   flat: boolean
   streaming: boolean
+  autoCollapse: boolean
+  onToggleAutoCollapse?: () => void
   renderPart: (part: AgentMessagePart) => React.ReactNode
 }) {
   const rows = parts.filter((part) => part.type !== "task-list")
@@ -941,6 +945,25 @@ function ProcessGroup({
         {
           title,
           active: streaming,
+          ...(onToggleAutoCollapse
+            ? {
+                accessory: (
+                  <button
+                    type="button"
+                    data-slot="process-auto-collapse"
+                    aria-pressed={autoCollapse}
+                    title={autoCollapse ? "过程完成后自动收起。再点一次改为保持展开。" : "过程保持展开。再点一次改为自动收起。"}
+                    onClick={onToggleAutoCollapse}
+                    className={cn(
+                      "shrink-0 rounded-md px-1.5 py-0.5 text-[11px] leading-4",
+                      autoCollapse ? "bg-muted text-foreground" : "text-muted-foreground"
+                    )}
+                  >
+                    自动折叠
+                  </button>
+                ),
+              }
+            : {}),
           steps: rows.map((part) => ({
             label: liveLabel(part),
             running: partIsLive(part),
@@ -976,6 +999,8 @@ function AssistantTurn({
   foldedReplies,
   streaming,
   isLatest,
+  autoCollapse,
+  onToggleAutoCollapse,
   renderPart,
   footer,
 }: {
@@ -984,6 +1009,8 @@ function AssistantTurn({
   foldedReplies: FoldedReplies
   streaming: boolean
   isLatest: boolean
+  autoCollapse: boolean
+  onToggleAutoCollapse: () => void
   renderPart: (part: AgentMessagePart, index: number) => React.ReactNode
   footer?: React.ReactNode
 }) {
@@ -1009,7 +1036,8 @@ function AssistantTurn({
       ? after.filter((part) => part.type !== "text" || part === lastText)
       : after
   const indexed = (part: AgentMessagePart) => renderPart(part, parts.indexOf(part))
-  const flatProcess = detail === "verbose" || isLatest || streaming || locked
+  const choosesAutoCollapse = detail === "standard" || detail === "compact"
+  const flatProcess = !choosesAutoCollapse || streaming || locked || !autoCollapse
 
   const body = (
     <div className="flex flex-col">
@@ -1019,8 +1047,10 @@ function AssistantTurn({
       {processParts.length > 0 ? (
         <ProcessGroup
           parts={processParts}
-          flat={flatProcess || detail === "detailed"}
+          flat={flatProcess}
           streaming={streaming}
+          autoCollapse={autoCollapse}
+          {...(choosesAutoCollapse ? { onToggleAutoCollapse } : {})}
           renderPart={indexed}
         />
       ) : null}
@@ -1111,6 +1141,7 @@ export function AgentChatThread({
 }: AgentChatThreadProps) {
   const viewportRef = React.useRef<HTMLDivElement>(null)
   const request = React.useRef(false)
+  const [autoCollapse, setAutoCollapse] = React.useState(true)
   const turns = React.useMemo(
     () =>
       messages.flatMap((message, index) => {
@@ -1326,6 +1357,8 @@ export function AgentChatThread({
                         foldedReplies={foldedReplies}
                         streaming={Boolean(msg.streaming)}
                         isLatest={msg.id === latestAssistantId}
+                        autoCollapse={autoCollapse}
+                        onToggleAutoCollapse={() => setAutoCollapse((current) => !current)}
                         renderPart={(part, idx) => {
                         switch (part.type) {
                           case "reasoning":
