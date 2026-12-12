@@ -355,12 +355,14 @@ function buildDeclaration(
 function ResearcherProfileSection({
   profile,
   onSaveProfile,
+  canPersistProfile,
   metrics,
   topics,
   onCopyDeclaration,
 }: {
   profile: ResearcherProfileData
-  onSaveProfile: (next: ResearcherProfileData) => void
+  onSaveProfile: (next: ResearcherProfileData) => Promise<void>
+  canPersistProfile: boolean
   metrics: ResearchDossierMetrics | null | undefined
   topics: ResearchTopic[]
   onCopyDeclaration: (text: string) => void
@@ -368,11 +370,28 @@ function ResearcherProfileSection({
   const [editing, setEditing] = React.useState(false)
   const [draft, setDraft] = React.useState<ResearcherProfileData>(profile)
   const [tagInput, setTagInput] = React.useState("")
+  const [saving, setSaving] = React.useState(false)
+  const [saveFailed, setSaveFailed] = React.useState(false)
   const [hoverIdx, setHoverIdx] = React.useState<number | null>(null)
 
-  React.useEffect(() => {
-    setDraft(profile)
-  }, [profile])
+  async function saveProfile() {
+    if (saving) return
+    setSaveFailed(false)
+    setSaving(true)
+    try {
+      await onSaveProfile({
+        ...draft,
+        userName: draft.userName.trim(),
+        institution: (draft.institution ?? "").trim(),
+        headline: draft.headline.trim(),
+      })
+      setEditing(false)
+    } catch {
+      setSaveFailed(true)
+    } finally {
+      setSaving(false)
+    }
+  }
 
   const allNodes = topics.flatMap((topic) => topic.nodes)
   const stageCounts = [
@@ -429,7 +448,12 @@ function ResearcherProfileSection({
                   variant="outline"
                   size="xs"
                   data-slot="research-profile-edit"
-                  onClick={() => setEditing(true)}
+                  onClick={() => {
+                    setDraft(profile)
+                    setTagInput("")
+                    setSaveFailed(false)
+                    setEditing(true)
+                  }}
                 >
                   <PencilLineIcon aria-hidden />
                   编辑画像
@@ -439,13 +463,16 @@ function ResearcherProfileSection({
           </div>
 
           {editing ? (
-            <div
+            <fieldset
               data-slot="research-profile-editor"
-              className="grid gap-3 rounded-xl border border-border/70 bg-background p-3.5"
+              aria-label="编辑研究者画像"
+              aria-busy={saving}
+              disabled={saving}
+              className="grid min-w-0 gap-3 rounded-xl border border-border/70 bg-background p-3.5"
             >
               <div className="grid gap-3 @lg/settings-body:grid-cols-2">
                 <label className="grid gap-1 text-xs font-medium text-muted-foreground">
-                  称呼 / 署名
+                  称呼 / 署名（可选）
                   <Input
                     value={draft.userName}
                     onChange={(event) => setDraft((prev) => ({ ...prev, userName: event.target.value }))}
@@ -521,15 +548,20 @@ function ResearcherProfileSection({
                 </div>
               </div>
 
+              {saveFailed ? (
+                <p role="alert" className="text-xs text-destructive">
+                  未能保存研究者画像。更改仍在此处，请重试；若仍失败，请检查数据仓是否可写。
+                </p>
+              ) : null}
+              {!canPersistProfile ? (
+                <p className="text-xs text-muted-foreground">未连接数据仓，更改仅在当前页面预览。</p>
+              ) : null}
               <div className="flex items-center justify-end gap-2 pt-1">
                 <Button
                   type="button"
                   variant="ghost"
                   size="sm"
-                  onClick={() => {
-                    setDraft(profile)
-                    setEditing(false)
-                  }}
+                  onClick={() => setEditing(false)}
                 >
                   取消
                 </Button>
@@ -537,25 +569,17 @@ function ResearcherProfileSection({
                   type="button"
                   size="sm"
                   data-slot="research-profile-save"
-                  disabled={!draft.userName.trim()}
-                  onClick={() => {
-                    onSaveProfile({
-                      ...draft,
-                      userName: draft.userName.trim(),
-                      institution: (draft.institution ?? "").trim(),
-                      headline: draft.headline.trim(),
-                    })
-                    setEditing(false)
-                  }}
+                  disabled={saving}
+                  onClick={() => void saveProfile()}
                 >
-                  保存研究者画像
+                  {saving ? "正在保存…" : canPersistProfile ? "保存研究者画像" : "预览更改"}
                 </Button>
               </div>
-            </div>
+            </fieldset>
           ) : (
             <div className="flex flex-col gap-1.5">
               <div className="flex flex-wrap items-center gap-2">
-                <h3 className="text-base font-semibold tracking-tight text-card-foreground">{profile.userName}</h3>
+                <h3 className="text-base font-semibold tracking-tight text-card-foreground">{profile.userName || "未填写称呼"}</h3>
                 <Badge variant="outline">{profile.academicStage}</Badge>
                 {profile.institution ? (
                   <span className="text-xs text-muted-foreground">{profile.institution}</span>
@@ -1339,7 +1363,7 @@ function ResearchSettings({
       items: Array.from(sections, ([id, section]) => ({ id, label: section.label, icon: PuzzleIcon })),
     },
   ] : NAV_GROUPS
-  const [savedLabel, setSavedLabel] = React.useState<string | null>(null)
+  const [feedback, setFeedback] = React.useState<{ text: string; tone: "success" | "info" | "warning" } | null>(null)
   const [localPrefs, setLocalPrefs] = React.useState<ResearchPreferences>({
     ...DEFAULT_PREFERENCES,
     ...(preferencesProp ?? {}),
@@ -1355,10 +1379,11 @@ function ResearchSettings({
     interests: dossierInterests,
     revision: 1,
   })
+  const [previewProfile, setPreviewProfile] = React.useState<ResearcherProfileData | null>(null)
   const timerRef = React.useRef<number | null>(null)
 
   const prefs = preferencesProp ? { ...DEFAULT_PREFERENCES, ...preferencesProp } : localPrefs
-  const activeProfile = profileProp ?? localProfile
+  const activeProfile = (onSaveProfile ? null : previewProfile) ?? profileProp ?? localProfile
 
   React.useEffect(() => {
     setTab(initialTab)
@@ -1379,31 +1404,41 @@ function ResearchSettings({
     return () => window.removeEventListener("keydown", onKeyDown)
   }, [open, embedded, onOpenChange])
 
-  function flashSaved(text = "偏好已保存") {
-    setSavedLabel(text)
+  function flashFeedback(text = "偏好已保存", tone: "success" | "info" | "warning" = "success") {
+    setFeedback({ text, tone })
     if (timerRef.current !== null) window.clearTimeout(timerRef.current)
-    timerRef.current = window.setTimeout(() => setSavedLabel(null), prefs.reducedMotion ? 700 : 1600)
+    timerRef.current = window.setTimeout(() => setFeedback(null), prefs.reducedMotion ? 700 : 1600)
   }
 
   function updatePref(patch: Partial<ResearchPreferences>) {
     setLocalPrefs((prev) => ({ ...prev, ...patch }))
     onPreferencesChange?.(patch)
-    flashSaved()
+    flashFeedback()
   }
 
-  function handleSaveProfile(next: ResearcherProfileData) {
+  async function handleSaveProfile(next: ResearcherProfileData) {
+    if (!onSaveProfile) {
+      setPreviewProfile(next)
+      flashFeedback("仅预览更改，未保存到数据仓", "info")
+      return
+    }
     const updated = { ...next, revision: (activeProfile.revision ?? 0) + 1 }
+    await onSaveProfile(updated)
     setLocalProfile(updated)
-    onSaveProfile?.(updated)
-    flashSaved("研究者画像已保存")
+    flashFeedback("研究者画像已保存")
   }
 
   async function copyText(text: string, message: string) {
+    const clipboard = typeof navigator === "undefined" ? undefined : navigator.clipboard
+    if (!clipboard?.writeText) {
+      flashFeedback("当前环境不支持写入剪贴板", "warning")
+      return
+    }
     try {
-      await navigator.clipboard?.writeText(text)
-      flashSaved(message)
+      await clipboard.writeText(text)
+      flashFeedback(message)
     } catch {
-      flashSaved("当前环境不允许写剪贴板")
+      flashFeedback("无法写入剪贴板，请检查剪贴板权限后重试", "warning")
     }
   }
 
@@ -1635,7 +1670,7 @@ function ResearchSettings({
                                   setAccountError(null)
                                   void accountActions
                                     .onSwitchOrg(org.id)
-                                    .then(() => flashSaved(`已切换至 ${org.name}`))
+                                    .then(() => flashFeedback(`已切换至 ${org.name}`))
                                     .catch((err) =>
                                       setAccountError(err instanceof Error ? err.message : String(err))
                                     )
@@ -1674,7 +1709,7 @@ function ResearchSettings({
                                 setAccountFeedback(
                                   `已入账 ${formatSettingsYuan(res.creditedMicroCny)}，当前余额 ${formatSettingsYuan(res.wallet.totalMicroCny)}`
                                 )
-                                flashSaved("兑换码核销成功")
+                                flashFeedback("兑换码核销成功")
                               })
                               .catch((err) =>
                                 setAccountError(err instanceof Error ? err.message : String(err))
@@ -1723,7 +1758,7 @@ function ResearchSettings({
                                 setAccountError(null)
                                 void accountActions
                                   .onRefresh?.()
-                                  .then(() => flashSaved("余额已刷新"))
+                                  .then(() => flashFeedback("余额已刷新"))
                                   .catch((err) =>
                                     setAccountError(err instanceof Error ? err.message : String(err))
                                   )
@@ -1744,7 +1779,7 @@ function ResearchSettings({
                                 setAccountError(null)
                                 void accountActions
                                   .onLogout?.()
-                                  .then(() => flashSaved("已退出云账号"))
+                                  .then(() => flashFeedback("已退出云账号"))
                                   .catch((err) =>
                                     setAccountError(err instanceof Error ? err.message : String(err))
                                   )
@@ -1777,6 +1812,7 @@ function ResearchSettings({
             <ResearcherProfileSection
               profile={activeProfile}
               onSaveProfile={handleSaveProfile}
+              canPersistProfile={Boolean(onSaveProfile)}
               metrics={dossierMetrics}
               topics={topics}
               onCopyDeclaration={(text) => void copyText(text, "AI 辅助声明已复制")}
@@ -1792,15 +1828,15 @@ function ResearchSettings({
               preferences={prefs}
               onSkinChange={(next) => {
                 onSkinChange(next)
-                flashSaved()
+                flashFeedback()
               }}
               onColorModeChange={(next) => {
                 onColorModeChange(next)
-                flashSaved()
+                flashFeedback()
               }}
               onDensityChange={(next) => {
                 onDensityChange(next)
-                flashSaved()
+                flashFeedback()
               }}
               onPreferencesChange={updatePref}
             />
@@ -1877,11 +1913,12 @@ function ResearchSettings({
         aria-live="polite"
         className={cn(
           "pointer-events-none absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-border/80 bg-card px-3 py-1 text-xs font-medium text-card-foreground shadow-md transition-all motion-reduce:transition-none",
-          savedLabel ? "translate-y-0 opacity-100" : "translate-y-2 opacity-0"
+          feedback ? "translate-y-0 opacity-100" : "translate-y-2 opacity-0"
         )}
       >
-        <CheckIcon className="size-3.5 text-success" />
-        {savedLabel ?? "已保存"}
+        {feedback?.tone === "success" ? <CheckIcon aria-hidden className="size-3.5 text-success" /> : null}
+        {feedback?.tone === "warning" ? <AlertTriangleIcon aria-hidden className="size-3.5 text-warning" /> : null}
+        {feedback?.text}
       </div>
     </div>
   )
