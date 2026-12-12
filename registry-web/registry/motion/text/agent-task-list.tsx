@@ -655,8 +655,9 @@ export function AgentTaskList({
       data-slot="fx-agent-task-list"
       className={cn("flex w-full flex-col gap-1", className)}
     >
-      {spans.map(({ task, headIndex, endIndex }, idx) =>
-        revealed <= headIndex ? null : (
+      {spans.map(({ task, headIndex, endIndex }, idx) => {
+        const effectiveStatus = task.processStatus ?? processStatus
+        return revealed <= headIndex ? null : (
           <TaskGroupSection
             key={task.id ?? `${task.title}-${idx}`}
             task={processStatus ? { ...task, processStatus } : task}
@@ -666,11 +667,11 @@ export function AgentTaskList({
             total={total}
             collapseOnComplete={collapseOnComplete}
             forceCollapsed={forceCollapsed}
-            processStatus={task.processStatus ?? processStatus}
+            {...(effectiveStatus === undefined ? {} : { processStatus: effectiveStatus })}
             animate={shouldAnimate}
           />
         )
-      )}
+      })}
 
       {/* 尾部独立状态行：刻意脱离树干连线，表明当前动作正在进行而非已归档结论 */}
       {showWorking && (
