@@ -239,7 +239,7 @@ function SetupDeck({ setup, reducedMotion }: { setup: ResearchFirstRun; reducedM
   const [answers, setAnswers] = React.useState<ResearchProfileAnswers>(setup.answers ?? {})
   const [page, setPage] = React.useState(setup.initialStep ?? PROFILE_CARDS[0].id)
   const [editing, setEditing] = React.useState(false)
-  const [confirmed, setConfirmed] = React.useState(setup.profileConfirmed === true)
+  const confirmed = setup.profileConfirmed === true
   const [choice, setChoice] = React.useState<string>()
   const [overrides, setOverrides] = React.useState<Record<string, boolean>>({})
   const [saving, setSaving] = React.useState(false)
@@ -303,7 +303,6 @@ function SetupDeck({ setup, reducedMotion }: { setup: ResearchFirstRun; reducedM
     if (review) {
       if (!count) return
       await setup.onConfirm(answers)
-      setConfirmed(true)
       return move("model")
     }
     if (modelChanged) {
@@ -365,7 +364,7 @@ function SetupDeck({ setup, reducedMotion }: { setup: ResearchFirstRun; reducedM
                   {card && !editing && hasAnswer ? <Button type="button" variant="ghost" size="sm" disabled={saving} onClick={() => void run(() => checkpoint(nextCard, true))}>跳过本题</Button> : null}
                   {review && !count ? <Button type="button" disabled={saving} onClick={skipProfile}>{confirmed ? "保留原画像" : "暂不建立画像"}</Button> : (
                     <Button type="button" disabled={saving} onClick={() => void run(advance)}>
-                      {saving ? "正在保存…" : card && !hasAnswer && !editing ? "跳过本题" : action}
+                      {saving ? "正在保存…" : card && !hasAnswer && !editing && index < PROFILE_CARDS.length - 1 ? "跳过本题" : action}
                       {last ? <CheckIcon aria-hidden /> : <ArrowRightIcon aria-hidden />}
                     </Button>
                   )}

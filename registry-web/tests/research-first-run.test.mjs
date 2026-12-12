@@ -92,3 +92,8 @@ test('a blank revision does not claim to erase an existing confirmed profile', (
   assert.match(retained, /保留原画像/)
   assert.doesNotMatch(retained, /暂不建立画像/)
 })
+
+test('the final optional question always names the next destination', () => {
+  assert.match(render({ initialStep: 'boundaries' }), /查看画像/)
+  assert.match(render({ initialStep: 'boundaries', answers: { boundaries: { selected: ['使用中文'], lines: [] } } }), /查看画像/)
+})
