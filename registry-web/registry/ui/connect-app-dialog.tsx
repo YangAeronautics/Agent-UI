@@ -29,9 +29,10 @@ const panelVariants = cva("flex w-full min-w-0 flex-col rounded-2xl border bg-ca
 
 /** The same non-modal panel can host a connection walkthrough or an embedded setup flow. */
 export function ConnectAppPanel({
-  steps, step, heading, description, eyebrow, children, footer, className, ref, variant, animate, progressExtra,
+  steps, step, heading, description, eyebrow, children, footer, className, ref, variant, animate, progressExtra, stickyActions,
 }: {
   variant?: "default" | "embedded"
+  stickyActions?: boolean
   animate?: boolean
   steps: readonly string[]
   step: number
@@ -74,7 +75,10 @@ export function ConnectAppPanel({
         <p id={bodyId} className="text-sm text-muted-foreground">{description}</p>
       </div>
       {children}
-      <div data-slot="connect-app-actions" className="flex flex-wrap items-center justify-between gap-2">
+      <div data-slot="connect-app-actions" className={cn(
+        "flex flex-wrap items-center justify-between gap-2",
+        stickyActions && "sticky bottom-0 z-10 -mx-2 -mb-3 border-t bg-card px-2 py-3"
+      )}>
         {footer}
       </div>
     </div>

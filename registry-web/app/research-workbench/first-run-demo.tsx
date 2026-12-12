@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { ResearchSetup } from "@/registry/blocks/agent-ui/research-workbench/research-onboarding"
+import { PROFILE_CARDS, ResearchSetup, profileItems } from "@/registry/blocks/agent-ui/research-workbench/research-onboarding"
 import type { ProfileExtras, ResearchProfileAnswers, ResearchFirstRun } from "@/registry/blocks/agent-ui/research-workbench/research-types"
 import { ComposerModelPicker } from "@/registry/blocks/agent-ui/composer-panel"
 import { Button } from "@/registry/ui/button"
@@ -10,13 +10,30 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/registry/ui/
 const options = ["V4 Flash", "V4 Pro"].map((name) => ({ id: name, label: `DeepSeek · ${name}` }))
 const providers = [{ id: "deepseek-official", name: "DeepSeek", models: options.map(({ id }) => ({ id, name: id, reasoning: { efforts: [{ id: "high", name: "高" }, { id: "max", name: "最高" }] } })) }]
 const previewAssist: ResearchFirstRun["onAssist"] = async (input) => {
-  if (input.kind === "polish") return { kind: "polish", bullets: [`我的研究背景：${input.text.replace(/\s+/g, " ").slice(0, 48)}`] }
-  if (input.kind === "summary") {
-    const facts = Object.values(input.answers).flatMap(answer => [...answer.selected, ...answer.lines])
-    return { kind: "summary", summary: `你在画像中提到了：${facts.join("、").slice(0, 180)}。` }
+  if (input.kind === "polish") {
+    const label = PROFILE_CARDS.find(card => card.id === input.section)?.label ?? "回答"
+    return { kind: "polish", bullets: [`我的${label}：${input.text.replace(/\s+/g, " ").slice(0, 48)}`] }
   }
-  if (input.kind === "organize") return { kind: "organize", additions: { collaboration: input.followups.map(item => item.answer.slice(0, 120)) } }
-  return { kind: "questions", questions: ["遇到有争议的结论，你希望小准怎样呈现不同观点？", "解释新方法时，你更喜欢先看实例还是原理？"] }
+  if (input.kind === "summary") {
+    const notes = PROFILE_CARDS.flatMap(card => {
+      const items = profileItems(input.answers[card.id])
+      return items.length ? [`${card.label}：${items.join(" / ").slice(0, 40)}`] : []
+    })
+    return { kind: "summary", summary: notes.join("\n") }
+  }
+  const examples = [
+    { section: "collaboration", question: "遇到有争议的结论，你希望小准怎样呈现不同观点？" },
+    { section: "knowledge", question: "学习新方法时，你最希望补足哪些基础知识？" },
+  ]
+  if (input.kind === "organize") {
+    const additions: Record<string, string[]> = {}
+    for (const row of input.followups) {
+      const example = examples.find(item => item.question === row.question)
+      if (example) additions[example.section] = [row.answer.trim().slice(0, 120)]
+    }
+    return { kind: "organize", additions }
+  }
+  return { kind: "questions", questions: examples.map(item => item.question) }
 }
 const switches = [
   { id: "autoIngest", label: "论文整理", question: "导入论文后，自动整理吗？", hint: "启用后会在后台处理新导入的论文，不影响手动整理。", title: "自动整理新论文", detail: "如已配置云解析，PDF 原件可能发往 MinerU。" },

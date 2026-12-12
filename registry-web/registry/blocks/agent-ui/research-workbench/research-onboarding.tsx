@@ -370,7 +370,7 @@ function SetupDeck({ setup, reducedMotion }: { setup: ResearchFirstRun; reducedM
         nextAnswers[card.id] = { selected: answer.selected, lines }
       }
     }
-    const kept = skip && hasAnswer ? {} : extras
+    const kept = skip && hasAnswer ? (extras.followups ? { followups: extras.followups } : {}) : extras
     await setup.onDraft(nextAnswers, next, kept)
     setExtras(kept)
     setAnswers(nextAnswers)
@@ -381,7 +381,8 @@ function SetupDeck({ setup, reducedMotion }: { setup: ResearchFirstRun; reducedM
     if (card) return checkpoint(editing ? "review" : nextCard)
     if (review) {
       if (!count) return
-      await setup.onConfirm(answers)
+      await setup.onConfirm(answers, extras)
+      setExtras(extras.summary ? { summary: extras.summary } : {})
       return move("model")
     }
     if (modelChanged) {
@@ -497,8 +498,8 @@ function SetupDeck({ setup, reducedMotion }: { setup: ResearchFirstRun; reducedM
           ) : <p>暂无可追加内容，原回答已保留。</p>}
         </div>
       ) : null}
-      {review && answered.length > 0 ? <p className="text-xs text-muted-foreground">补问还没有合入画像。直接确认只会采用下方八项。</p> : null}
-      {review && extras.summary ? <div className="space-y-1 rounded-lg bg-muted/50 p-3"><p className="text-xs font-medium text-muted-foreground">画像速写 · 不替代原回答</p><p className="break-words text-sm leading-6">{extras.summary}</p></div> : null}
+      {review && answered.length > 0 ? <p className="text-xs text-muted-foreground">补问尚未合入。直接确认将舍弃补问回答，只采用下方八项。</p> : null}
+      {review && extras.summary ? <div className="space-y-1 rounded-lg bg-muted/50 p-3"><p className="text-xs font-medium text-muted-foreground">画像速写 · 不替代原回答</p><p className="break-words whitespace-pre-line text-sm leading-6">{extras.summary}</p></div> : null}
     </div>
   ) : null
   const action = card ? (editing ? "返回复核" : index === PROFILE_CARDS.length - 1 ? "查看画像" : "下一题")
@@ -517,7 +518,7 @@ function SetupDeck({ setup, reducedMotion }: { setup: ResearchFirstRun; reducedM
         <div className="relative isolate min-w-0">
           {card ? <div aria-hidden className="absolute inset-x-3 inset-y-0 -z-10 translate-y-2 rounded-2xl border bg-card shadow-xs" /> : null}
           <ConnectAppPanel
-            variant="embedded" animate={animate} ref={motion.ref}
+            variant="embedded" animate={animate} ref={motion.ref} stickyActions={review && !supplement}
             steps={supplement ? extras.followups!.map((_, i) => `补充提问 ${i + 1}`) : card ? cardLabels : review ? ["画像复核"] : labels}
             step={followIndex ?? (card ? index : review ? 0 : settingIndex + 1)}
             progressExtra={!supplement && (card || review) ? <ProfileProgress count={count} /> : undefined}
@@ -559,7 +560,7 @@ function SetupDeck({ setup, reducedMotion }: { setup: ResearchFirstRun; reducedM
               ) : review ? (
                 <>
                 {assistant}
-                <ul aria-label="画像内容" className="min-w-0 divide-y">
+                <ul aria-label="画像内容" className="min-w-0 divide-y [&_button]:scroll-mb-20">
                   {PROFILE_CARDS.map((item) => {
                     const lines = profileItems(answers[item.id])
                     return (

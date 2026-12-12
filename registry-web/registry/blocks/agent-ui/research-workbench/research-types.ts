@@ -1280,7 +1280,7 @@ export interface ResearchFirstRun {
     onSave: (value: boolean) => Promise<void>
   }[]
   onDraft: (answers: ResearchProfileAnswers, next: string, extras?: ProfileExtras) => Promise<void>
-  onConfirm: (answers: ResearchProfileAnswers) => Promise<void>
+  onConfirm: (answers: ResearchProfileAnswers, extras: ProfileExtras) => Promise<void>
   /** Return the retained, confirmed answers; a resumed draft is not the accepted profile. */
   onSkipProfile: () => Promise<ResearchProfileAnswers>
   onFinish: () => Promise<void>
