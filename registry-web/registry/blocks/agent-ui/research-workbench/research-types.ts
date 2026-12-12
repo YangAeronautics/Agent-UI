@@ -1127,7 +1127,7 @@ export interface ResearchPreferences {
 /** 可编辑的研究者跨课题画像（对应 `.werden/dossier/profile.json`）。 */
 export interface ResearcherProfileData {
   userName: string
-  academicStage: "本科生" | "硕士研究生" | "博士研究生" | "青年学者"
+  academicStage: "未填写" | "本科生" | "硕士研究生" | "博士研究生" | "青年学者"
   institution?: string
   headline: string
   interests: string[]

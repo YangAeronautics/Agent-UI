@@ -586,7 +586,7 @@ export function ResearchLedger({ ledger, closeSettings, showDiagnostics }: {
               </EmptyDescription>
             </EmptyHeader>
             <div className="flex flex-wrap justify-center gap-2">
-              {start && <Button type="button" size="sm" onClick={() => { start(); closeSettings() }}>发起首轮文献检索</Button>}
+              {start && <Button type="button" size="sm" onClick={() => { start(); closeSettings() }}>开始科研对话</Button>}
               <Button type="button" size="sm" variant="outline" onClick={diagnostics}>先看环境是否就绪</Button>
             </div>
           </Empty>

@@ -132,6 +132,7 @@ function formatSettingsYuan(microCny: number | undefined | null): string {
 }
 
 const ACADEMIC_STAGES: ResearcherProfileData["academicStage"][] = [
+  "未填写",
   "本科生",
   "硕士研究生",
   "博士研究生",
@@ -459,7 +460,7 @@ function ResearcherProfileSection({
             </div>
 
             <div className="grid gap-1 text-xs font-medium text-muted-foreground">
-              <span>学术阶段（决定小准解释的颗粒度）</span>
+              <span>学术阶段</span>
               <SegmentedSetting
                 ariaLabel="学术阶段"
                 value={draft.academicStage}
@@ -469,7 +470,7 @@ function ResearcherProfileSection({
             </div>
 
             <label className="grid gap-1 text-xs font-medium text-muted-foreground">
-              当前研究主线与跨课题记忆提示（注入总控与各分身上下文）
+              当前研究主线与跨课题记忆提示
               <Textarea
                 rows={2}
                 value={draft.headline}
@@ -1141,7 +1142,12 @@ function ResearchSettings({
   className,
 }: ResearchSettingsProps) {
   const [modalPortal, setModalPortal] = React.useState<HTMLElement | null>(null)
-  const [selectedTab, setTab] = React.useState<string>(initialTab)
+  // A manual selection belongs to this opening and initial tab only. Never mount
+  // the previous profile while waiting for an effect to pick the requested tab.
+  const [selection, setSelection] = React.useState<{ initial: ResearchSettingsTab; tab: string } | null>(null)
+  if (selection && (selection.initial !== initialTab || (!open && !embedded))) setSelection(null)
+  const selectedTab = selection?.initial === initialTab ? selection.tab : initialTab
+  const setTab = (tab: string) => setSelection({ initial: initialTab, tab })
   const [redeemInput, setRedeemInput] = React.useState("")
   const [accountBusy, setAccountBusy] = React.useState(false)
   const [accountFeedback, setAccountFeedback] = React.useState<string | null>(null)
@@ -1167,7 +1173,7 @@ function ResearchSettings({
     academicStage:
       userRole === "本科生" || userRole === "硕士研究生" || userRole === "博士研究生" || userRole === "青年学者"
         ? userRole
-        : "硕士研究生",
+        : "未填写",
     institution: "",
     headline: dossierHeadline,
     interests: dossierInterests,
@@ -1178,10 +1184,6 @@ function ResearchSettings({
 
   const prefs = preferencesProp ? { ...DEFAULT_PREFERENCES, ...preferencesProp } : localPrefs
   const activeProfile = (onSaveProfile ? null : previewProfile) ?? profileProp ?? localProfile
-
-  React.useEffect(() => {
-    setTab(initialTab)
-  }, [initialTab, open])
 
   React.useEffect(() => {
     return () => {
@@ -1231,9 +1233,8 @@ function ResearchSettings({
       flashFeedback("仅预览更改，未保存到数据仓", "info")
       return
     }
-    const updated = activeProfile.revision === undefined ? next : { ...next, revision: activeProfile.revision + 1 }
-    await onSaveProfile(updated)
-    setLocalProfile(updated)
+    await onSaveProfile(next)
+    setLocalProfile(next)
     flashFeedback("研究者画像已保存")
   }
 
@@ -1761,7 +1762,9 @@ function ResearchSettings({
         onClick={() => onOpenChange?.(false)}
         className="absolute inset-0 bg-foreground/35 backdrop-blur-xs"
       />
-      <div className="relative z-10 flex h-full w-full items-center justify-center">{modalPortal ? <PortalContainerProvider container={modalPortal}>{modalBody}</PortalContainerProvider> : modalBody}</div>
+      <div className="relative z-10 flex h-full w-full items-center justify-center">
+        {modalPortal && <PortalContainerProvider container={modalPortal}>{modalBody}</PortalContainerProvider>}
+      </div>
       <div ref={setModalPortal} data-werden-portal className="pointer-events-none absolute inset-0 z-20 [&_[data-slot=popover-content]]:pointer-events-auto [&_[data-slot=select-content]]:pointer-events-auto [&_[data-slot=dropdown-menu-content]]:pointer-events-auto" />
     </div>
   )
