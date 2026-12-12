@@ -83,3 +83,12 @@ test('each setting is inline and the failed state never pretends to have loaded'
   assert.match(render({ status: 'failed' }), /暂时读不到画像/)
   assert.match(render({ status: 'loading' }), /正在读取研究者画像/)
 })
+
+test('a blank revision does not claim to erase an existing confirmed profile', () => {
+  const fresh = render({ initialStep: 'review', answers: {} })
+  assert.match(fresh, /暂不建立画像/)
+  const retained = render({ profileConfirmed: true, initialStep: 'review', answers: {} })
+  assert.match(retained, /仍会使用上次确认的版本/)
+  assert.match(retained, /保留原画像/)
+  assert.doesNotMatch(retained, /暂不建立画像/)
+})

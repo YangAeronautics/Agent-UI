@@ -17,7 +17,7 @@ const switches = [
 /** Only the gallery owns these examples. Nothing is sent to a model or written to storage. */
 export function FirstRunDemo() {
   const [draft, setDraft] = React.useState<ResearchProfileAnswers>({})
-  const [confirmed, setConfirmed] = React.useState(false)
+  const [accepted, setAccepted] = React.useState<ResearchProfileAnswers>()
   const [done, setDone] = React.useState(false)
   const [model, setModel] = React.useState("V4 Flash")
   const [values, setValues] = React.useState<Record<string, boolean>>({ defaultPageCitations: true, notifyLongTasks: true })
@@ -28,11 +28,11 @@ export function FirstRunDemo() {
         <Empty>
           <EmptyHeader>
             <EmptyTitle>已走完首启引导</EmptyTitle>
-            <EmptyDescription>{confirmed ? "已在本页复核画像。" : "本次未确认画像。"}预览没有连接宿主或模型。</EmptyDescription>
+            <EmptyDescription>{accepted ? "已在本页复核画像。" : "本次未确认画像。"}预览没有连接宿主或模型。</EmptyDescription>
           </EmptyHeader>
           <Button type="button" variant="outline" onClick={() => {
             setDraft({})
-            setConfirmed(false)
+            setAccepted(undefined)
             setModel("V4 Flash")
             setValues({ defaultPageCitations: true, notifyLongTasks: true })
             setDone(false)
@@ -40,12 +40,16 @@ export function FirstRunDemo() {
         </Empty>
       ) : (
         <ResearchSetup setup={{
-          preview: true, answers: draft, profileConfirmed: confirmed,
+          preview: true, answers: draft, profileConfirmed: Boolean(accepted),
           model: { state: "available", options, current: model, onSave: async (key) => setModel(key) },
           settings: switches.map((row) => ({ ...row, value: values[row.id] ?? false, onSave: async (value) => setValues((prev) => ({ ...prev, [row.id]: value })) })),
           onDraft: async (answers) => setDraft(answers),
-          onConfirm: async (answers) => { setDraft(answers); setConfirmed(true) },
-          onSkipProfile: async () => { if (!confirmed) setDraft({}) },
+          onConfirm: async (answers) => { setDraft(answers); setAccepted(answers) },
+          onSkipProfile: async () => {
+            const retained = accepted ?? {}
+            setDraft(retained)
+            return retained
+          },
           onFinish: async () => setDone(true),
         }} />
       )}

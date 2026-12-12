@@ -240,7 +240,6 @@ function SetupDeck({ setup, reducedMotion }: { setup: ResearchFirstRun; reducedM
   const [page, setPage] = React.useState(setup.initialStep ?? PROFILE_CARDS[0].id)
   const [editing, setEditing] = React.useState(false)
   const [confirmed, setConfirmed] = React.useState(setup.profileConfirmed === true)
-  const accepted = React.useRef(setup.profileConfirmed ? setup.answers : undefined)
   const [choice, setChoice] = React.useState<string>()
   const [overrides, setOverrides] = React.useState<Record<string, boolean>>({})
   const [saving, setSaving] = React.useState(false)
@@ -304,7 +303,6 @@ function SetupDeck({ setup, reducedMotion }: { setup: ResearchFirstRun; reducedM
     if (review) {
       if (!count) return
       await setup.onConfirm(answers)
-      accepted.current = answers
       setConfirmed(true)
       return move("model")
     }
@@ -330,13 +328,15 @@ function SetupDeck({ setup, reducedMotion }: { setup: ResearchFirstRun; reducedM
     }
   }
   const skipProfile = () => void run(async () => {
-    await setup.onSkipProfile()
-    setAnswers(accepted.current ?? {})
+    const retained = await setup.onSkipProfile()
+    setAnswers(retained)
     setEditing(false)
     move("model")
   })
   const heading = card?.question ?? (review ? "这样介绍你，合适吗？" : setting?.question ?? "对话时使用哪个模型？")
-  const description = card?.hint ?? (review ? "确认后，这份画像会随科研对话发给所选模型。只有你填过的内容会被使用。" : setting?.hint ?? "默认沿用 DSH。更换默认模型也会影响普通 DSH 对话，不会自动试发消息。")
+  const description = card?.hint ?? (review
+    ? confirmed && !count ? "本次没有填写内容。保留原画像后，科研对话仍会使用上次确认的版本。" : "确认后，这份画像会随科研对话发给所选模型。只有你填过的内容会被使用。"
+    : setting?.hint ?? "默认沿用 DSH。更换默认模型也会影响普通 DSH 对话，不会自动试发消息。")
   const action = card ? (editing ? "返回复核" : index === PROFILE_CARDS.length - 1 ? "查看画像" : "下一题")
     : review ? "确认画像" : last ? "完成设置" : modelChanged || settingChanged ? "保存并继续" : "下一步"
 
@@ -348,7 +348,7 @@ function SetupDeck({ setup, reducedMotion }: { setup: ResearchFirstRun; reducedM
             <span aria-hidden className="grid size-6 place-items-center rounded-lg bg-primary text-xs text-primary-foreground">准</span>
             {card || review ? "建立研究者画像" : "科研工作台设置"}
           </p>
-          {card || review ? <Button type="button" size="xs" variant="ghost" disabled={saving} onClick={skipProfile}>{confirmed ? "保留原画像" : "跳过画像"}</Button> : null}
+          {card || (review && count > 0) ? <Button type="button" size="xs" variant="ghost" disabled={saving} onClick={skipProfile}>{confirmed ? "保留原画像" : "跳过画像"}</Button> : null}
         </div>
         <div className="relative isolate min-w-0">
           {card ? <div aria-hidden className="absolute inset-x-3 inset-y-0 -z-10 translate-y-2 rounded-2xl border bg-card shadow-xs" /> : null}
@@ -363,7 +363,7 @@ function SetupDeck({ setup, reducedMotion }: { setup: ResearchFirstRun; reducedM
                 {index === 0 && !editing ? <span /> : <Button type="button" variant="ghost" size="sm" disabled={saving} onClick={back}><ArrowLeftIcon aria-hidden />上一步</Button>}
                 <div className="ml-auto flex flex-wrap justify-end gap-2">
                   {card && !editing && hasAnswer ? <Button type="button" variant="ghost" size="sm" disabled={saving} onClick={() => void run(() => checkpoint(nextCard, true))}>跳过本题</Button> : null}
-                  {review && !count ? <Button type="button" disabled={saving} onClick={skipProfile}>暂不建立画像</Button> : (
+                  {review && !count ? <Button type="button" disabled={saving} onClick={skipProfile}>{confirmed ? "保留原画像" : "暂不建立画像"}</Button> : (
                     <Button type="button" disabled={saving} onClick={() => void run(advance)}>
                       {saving ? "正在保存…" : card && !hasAnswer && !editing ? "跳过本题" : action}
                       {last ? <CheckIcon aria-hidden /> : <ArrowRightIcon aria-hidden />}
