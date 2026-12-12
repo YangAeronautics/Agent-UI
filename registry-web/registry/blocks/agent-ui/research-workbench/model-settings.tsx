@@ -423,24 +423,24 @@ export function ModelRoutingSettings({
           ) : null}
           <SettingsRow
             label="深度推演与审计模型（暂未启用）"
-            description="该科研分路尚未接通宿主能力，当前统一使用默认对话模型。"
+            description="这些设置尚未接入任务执行路由。"
           >
             <ModelPicker
               models={models}
-              value={preferences?.reasoningModel ?? ""}
-              placeholder="由默认对话模型处理"
+              value=""
+              placeholder="暂不可配置"
               disabled
               onSelect={() => undefined}
             />
           </SettingsRow>
           <SettingsRow
             label="快速后台整理模型（暂未启用）"
-            description="该科研分路尚未接通宿主能力，当前统一使用默认对话模型。"
+            description="这些设置尚未接入任务执行路由。"
           >
             <ModelPicker
               models={models}
-              value={preferences?.fastModel ?? ""}
-              placeholder="由默认对话模型处理"
+              value=""
+              placeholder="暂不可配置"
               disabled
               onSelect={() => undefined}
             />
