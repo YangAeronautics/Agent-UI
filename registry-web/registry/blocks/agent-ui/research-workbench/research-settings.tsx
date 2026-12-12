@@ -797,10 +797,10 @@ function AppearanceSection({
   resolvedColorMode: "light" | "dark"
   density: ResearchDensity
   preferences: ResearchPreferences
-  onSkinChange: (skin: ResearchSkin) => void
-  onColorModeChange: (mode: "system" | "light" | "dark") => void
-  onDensityChange: (density: ResearchDensity) => void
-  onPreferencesChange: (patch: Partial<ResearchPreferences>) => void
+  onSkinChange: (skin: ResearchSkin) => void | Promise<void>
+  onColorModeChange: (mode: "system" | "light" | "dark") => void | Promise<void>
+  onDensityChange: (density: ResearchDensity) => void | Promise<void>
+  onPreferencesChange: (patch: Partial<ResearchPreferences>) => void | Promise<void>
 }) {
   return (
     <div className="flex flex-col gap-4" data-slot="research-settings-appearance">
@@ -815,7 +815,9 @@ function AppearanceSection({
               title={item.title}
               hint={item.hint}
               selected={skin === item.id}
-              onClick={() => onSkinChange(item.id)}
+              onClick={() => {
+                void Promise.resolve().then(() => onSkinChange(item.id)).catch(() => undefined)
+              }}
             />
           ))}
         </div>
@@ -838,7 +840,9 @@ function AppearanceSection({
               { id: "light", label: "浅色" },
               { id: "dark", label: "深色" },
             ]}
-            onChange={onColorModeChange}
+            onChange={(next) => {
+              void Promise.resolve().then(() => onColorModeChange(next)).catch(() => undefined)
+            }}
           />
         </SettingsRow>
         <SettingsRow label="界面密度" description="等比调节留白与列表呼吸度，不改变字号可读性。">
@@ -850,7 +854,9 @@ function AppearanceSection({
               { id: "default", label: "标准" },
               { id: "comfortable", label: "舒展" },
             ]}
-            onChange={onDensityChange}
+            onChange={(next) => {
+              void Promise.resolve().then(() => onDensityChange(next)).catch(() => undefined)
+            }}
           />
         </SettingsRow>
         <SettingsRow
@@ -1840,17 +1846,32 @@ function ResearchSettings({
               resolvedColorMode={resolvedColorMode}
               density={density}
               preferences={prefs}
-              onSkinChange={(next) => {
-                onSkinChange(next)
-                flashFeedback()
+              onSkinChange={async (next) => {
+                try {
+                  await onSkinChange(next)
+                  flashFeedback()
+                } catch {
+                  flashFeedback("偏好未能保存，请检查数据仓后重试", "warning")
+                  throw new Error("APPEARANCE_PREFERENCE_SAVE_FAILED")
+                }
               }}
-              onColorModeChange={(next) => {
-                onColorModeChange(next)
-                flashFeedback()
+              onColorModeChange={async (next) => {
+                try {
+                  await onColorModeChange(next)
+                  flashFeedback()
+                } catch {
+                  flashFeedback("偏好未能保存，请检查数据仓后重试", "warning")
+                  throw new Error("APPEARANCE_PREFERENCE_SAVE_FAILED")
+                }
               }}
-              onDensityChange={(next) => {
-                onDensityChange(next)
-                flashFeedback()
+              onDensityChange={async (next) => {
+                try {
+                  await onDensityChange(next)
+                  flashFeedback()
+                } catch {
+                  flashFeedback("偏好未能保存，请检查数据仓后重试", "warning")
+                  throw new Error("APPEARANCE_PREFERENCE_SAVE_FAILED")
+                }
               }}
               onPreferencesChange={updatePref}
             />
