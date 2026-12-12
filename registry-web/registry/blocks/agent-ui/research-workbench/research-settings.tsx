@@ -1381,6 +1381,7 @@ function ResearchSettings({
   })
   const [previewProfile, setPreviewProfile] = React.useState<ResearcherProfileData | null>(null)
   const timerRef = React.useRef<number | null>(null)
+  const preferenceRequest = React.useRef(0)
 
   const prefs = preferencesProp ? { ...DEFAULT_PREFERENCES, ...preferencesProp } : localPrefs
   const activeProfile = (onSaveProfile ? null : previewProfile) ?? profileProp ?? localProfile
@@ -1410,10 +1411,23 @@ function ResearchSettings({
     timerRef.current = window.setTimeout(() => setFeedback(null), prefs.reducedMotion ? 700 : 1600)
   }
 
-  function updatePref(patch: Partial<ResearchPreferences>) {
-    setLocalPrefs((prev) => ({ ...prev, ...patch }))
-    onPreferencesChange?.(patch)
-    flashFeedback()
+  async function updatePref(patch: Partial<ResearchPreferences>) {
+    const request = ++preferenceRequest.current
+    if (!onPreferencesChange) {
+      setLocalPrefs((prev) => ({ ...prev, ...patch }))
+      flashFeedback("偏好仅在当前页面预览，未保存到数据仓", "info")
+      return
+    }
+    setFeedback((current) => current?.text === "偏好已保存" ? null : current)
+    try {
+      await onPreferencesChange(patch)
+      setLocalPrefs((prev) => ({ ...prev, ...patch }))
+      if (request === preferenceRequest.current) flashFeedback()
+    } catch {
+      if (request === preferenceRequest.current) {
+        flashFeedback("偏好未能保存，请检查数据仓后重试", "warning")
+      }
+    }
   }
 
   async function handleSaveProfile(next: ResearcherProfileData) {
