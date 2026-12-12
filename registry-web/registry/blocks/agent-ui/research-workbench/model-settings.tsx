@@ -422,24 +422,27 @@ export function ModelRoutingSettings({
             </SettingsRow>
           ) : null}
           <SettingsRow
-            label="深度推演与审计模型"
-            description="数学证明探索、构想冷筛选与报告出处复核。"
+            label="深度推演与审计模型（暂未启用）"
+            description="该科研分路尚未接通宿主能力，当前统一使用默认对话模型。"
           >
             <ModelPicker
               models={models}
               value={preferences?.reasoningModel ?? ""}
-              placeholder="同默认模型"
-              disabled={!onPreferencesChange || !hostManaged}
-              onSelect={(selectionKey) => onPreferencesChange?.({ reasoningModel: selectionKey })}
+              placeholder="由默认对话模型处理"
+              disabled
+              onSelect={() => undefined}
             />
           </SettingsRow>
-          <SettingsRow label="快速后台整理模型" description="文字原句拆解、图注翻译与实验指标提取。">
+          <SettingsRow
+            label="快速后台整理模型（暂未启用）"
+            description="该科研分路尚未接通宿主能力，当前统一使用默认对话模型。"
+          >
             <ModelPicker
               models={models}
               value={preferences?.fastModel ?? ""}
-              placeholder="同默认模型"
-              disabled={!onPreferencesChange || !hostManaged}
-              onSelect={(selectionKey) => onPreferencesChange?.({ fastModel: selectionKey })}
+              placeholder="由默认对话模型处理"
+              disabled
+              onSelect={() => undefined}
             />
           </SettingsRow>
         </SettingsCard>
