@@ -1405,7 +1405,9 @@ function ResearchSettings({
   React.useEffect(() => {
     if (!open || embedded) return
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onOpenChange?.(false)
+      // Radix child layers consume Escape on document before it bubbles to window.
+      if (event.key !== "Escape" || event.defaultPrevented || event.repeat) return
+      onOpenChange?.(false)
     }
     window.addEventListener("keydown", onKeyDown)
     return () => window.removeEventListener("keydown", onKeyDown)
