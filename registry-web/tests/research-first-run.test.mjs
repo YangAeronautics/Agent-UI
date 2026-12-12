@@ -97,3 +97,23 @@ test('the final optional question always names the next destination', () => {
   assert.match(render({ initialStep: 'boundaries' }), /查看画像/)
   assert.match(render({ initialStep: 'boundaries', answers: { boundaries: { selected: ['使用中文'], lines: [] } } }), /查看画像/)
 })
+
+test('inline AI controls use the supplied picker, and never make a request on mount', () => {
+  const ai = {
+    onAssist: never,
+    model: { state: 'available', current: 'm1', options: [{ id: 'm1', label: 'model' }], renderPicker: ({ key }) => React.createElement('span', {}, `picker:${key}`), onSave: never },
+  }
+  assert.doesNotMatch(render(ai), /帮我理成一条/)
+  const answers = { background: { selected: [], lines: ['本科阶段学习统计'] } }
+  const card = render({ ...ai, answers })
+  assert.match(card, /帮我理成一条/)
+  assert.match(card, /仅发送本题补充文字/)
+  assert.match(card, /picker:m1/)
+  const review = render({ ...ai, answers, initialStep: 'review', extras: { summary: '你正在学习统计。', followups: [{ question: '举例？', answer: '实际数据' }] } })
+  assert.match(review, /重写速写/)
+  assert.match(review, /你正在学习统计。/)
+  assert.match(review, /整理补问为草稿/)
+  assert.match(review, /补问还没有合入画像/)
+  assert.match(render({ ...ai, initialStep: 'model' }), /picker:m1/)
+  assert.doesNotMatch(review, /research-settings|创建课题/)
+})

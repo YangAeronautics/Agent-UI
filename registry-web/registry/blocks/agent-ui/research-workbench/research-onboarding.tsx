@@ -6,6 +6,7 @@ import {
   ArrowRightIcon,
   CheckIcon,
   PencilIcon,
+  SparklesIcon,
   RefreshCwIcon,
   CircleAlertIcon,
   CircleCheckIcon,
@@ -18,7 +19,6 @@ import { cn } from "@/registry/lib/utils"
 import { useMotionConfig } from "@/registry/hooks/use-motion-config"
 import { Button } from "@/registry/ui/button"
 import { ConnectAppPanel, ConnectAppSwitchRow } from "@/registry/ui/connect-app-dialog"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/registry/ui/select"
 import { Skeleton } from "@/registry/ui/skeleton"
 import { Textarea } from "@/registry/ui/textarea"
 import {
@@ -29,7 +29,10 @@ import {
   EmptyTitle,
 } from "@/registry/ui/empty"
 
-import type { Readiness, ResearchFirstRun, ResearchOnboardingProps, ResearchProfileAnswer, ResearchProfileAnswers } from "./research-types"
+import type {
+  ProfileAssistInput, ProfileAssistResult, ProfileExtras, SetupModelPick,
+  Readiness, ResearchFirstRun, ResearchOnboardingProps, ResearchProfileAnswer, ResearchProfileAnswers,
+} from "./research-types"
 
 interface ReadinessView {
   label: string
@@ -240,7 +243,15 @@ function SetupDeck({ setup, reducedMotion }: { setup: ResearchFirstRun; reducedM
   const [page, setPage] = React.useState(setup.initialStep ?? PROFILE_CARDS[0].id)
   const [editing, setEditing] = React.useState(false)
   const confirmed = setup.profileConfirmed === true
-  const [choice, setChoice] = React.useState<string>()
+  const [choice, setChoice] = React.useState<SetupModelPick>()
+  const [assistantPick, setAssistantPick] = React.useState<SetupModelPick>()
+  const [extras, setExtras] = React.useState<ProfileExtras>(setup.extras ?? {})
+  const [followIndex, setFollowIndex] = React.useState<number | null>(null)
+  const [result, setResult] = React.useState<ProfileAssistResult>()
+  const [generating, setGenerating] = React.useState<ProfileAssistInput["kind"]>()
+  const [aiError, setAiError] = React.useState("")
+  const request = React.useRef<AbortController | null>(null)
+  React.useEffect(() => () => { request.current?.abort() }, [])
   const [overrides, setOverrides] = React.useState<Record<string, boolean>>({})
   const [saving, setSaving] = React.useState(false)
   const [error, setError] = React.useState("")
@@ -259,18 +270,36 @@ function SetupDeck({ setup, reducedMotion }: { setup: ResearchFirstRun; reducedM
   const modelStep = !card && !review && !setting
   const labels = ["对话模型", ...settings.map((row) => row.label)]
   const last = !card && !review && settingIndex === settings.length - 1
-  const selectedModel = choice ?? model.current
-  const modelChanged = modelStep && choice !== undefined && choice !== model.current
+  const baseline = { key: model.current, effort: model.effort }
+  const selectedModel = choice ?? baseline
+  const aiModel = assistantPick ?? baseline
+  const modelChanged = modelStep && choice !== undefined && (choice.key !== model.current || choice.effort !== model.effort)
+  const supplement = followIndex === null ? undefined : extras.followups?.[followIndex]
+  const busy = saving || Boolean(generating)
+  const freeText = answer.lines.join("\n").trim()
+  const showAssist = Boolean(setup.onAssist && (review ? count : card && freeText.length >= 4))
+  const canGenerate = model.state === "available" && model.options.some(item => item.id === aiModel.key)
+  const answered = extras.followups?.filter(item => item.answer.trim()) ?? []
   const settingChanged = setting && overrides[setting.id] !== undefined && overrides[setting.id] !== setting.value
   const nextCard = PROFILE_CARDS[index + 1]?.id ?? "review"
-  const previous = React.useRef(page)
+  const pageKey = supplement ? `question-${followIndex}` : page
+  const previous = React.useRef(pageKey)
   React.useEffect(() => {
-    if (previous.current === page) return
-    previous.current = page
+    if (previous.current === pageKey) return
+    previous.current = pageKey
     panel.current?.querySelector("h2")?.focus()
-  }, [page])
+  }, [pageKey])
 
+  function cancelAssist() {
+    request.current?.abort()
+    request.current = null
+    setGenerating(undefined)
+    setAiError("")
+    setResult(undefined)
+  }
   function move(next: string) {
+    cancelAssist()
+    setFollowIndex(null)
     setError("")
     setPage(next)
   }
@@ -283,6 +312,54 @@ function SetupDeck({ setup, reducedMotion }: { setup: ResearchFirstRun; reducedM
     catch (cause) { setError(cause instanceof Error ? cause.message : "未能保存，请重试。") }
     finally { lock.current = false; setSaving(false) }
   }
+  async function saveExtras(next: ProfileExtras, nextAnswers = answers) {
+    await setup.onDraft(nextAnswers, "review", next)
+    setExtras(next)
+    setAnswers(nextAnswers)
+    setResult(undefined)
+  }
+  async function ask(input: ProfileAssistInput) {
+    if (!setup.onAssist || !canGenerate || request.current || lock.current) return
+    const controller = new AbortController()
+    request.current = controller
+    setGenerating(input.kind)
+    setAiError("")
+    setError("")
+    setResult(undefined)
+    try {
+      const response = await setup.onAssist(input, aiModel, controller.signal)
+      if (controller.signal.aborted || request.current !== controller) return
+      if (response.kind !== input.kind) throw new Error("模型返回的内容不匹配，请重试。")
+      if (response.kind === "summary") {
+        setGenerating(undefined)
+        await run(() => saveExtras({ ...extras, summary: response.summary }))
+      } else if (response.kind === "questions" && response.questions.length) {
+        const rows = response.questions.map(question => ({ question, answer: extras.followups?.find(old => old.question === question)?.answer ?? "" }))
+        setGenerating(undefined)
+        await run(async () => {
+          await saveExtras({ ...extras, followups: rows })
+          setFollowIndex(0)
+        })
+      } else setResult(response)
+    } catch (cause) {
+      if (!controller.signal.aborted) setAiError(cause instanceof Error ? cause.message : "画像助手暂不可用，仍可手动填写。")
+    } finally {
+      if (request.current === controller) { request.current = null; setGenerating(undefined) }
+    }
+  }
+  function changeAnswer(value: ResearchProfileAnswer) {
+    if (!card) return
+    cancelAssist()
+    setAnswers({ ...answers, [card.id]: value })
+    setExtras(current => current.followups ? { followups: current.followups } : {})
+    setError("")
+  }
+  function nextFollowup(target: number | null) {
+    void run(async () => {
+      await saveExtras(extras)
+      setFollowIndex(target)
+    })
+  }
   async function checkpoint(next: string, skip = false) {
     const nextAnswers = { ...answers }
     if (card) {
@@ -293,7 +370,9 @@ function SetupDeck({ setup, reducedMotion }: { setup: ResearchFirstRun; reducedM
         nextAnswers[card.id] = { selected: answer.selected, lines }
       }
     }
-    await setup.onDraft(nextAnswers, next)
+    const kept = skip && hasAnswer ? {} : extras
+    await setup.onDraft(nextAnswers, next, kept)
+    setExtras(kept)
     setAnswers(nextAnswers)
     setEditing(false)
     move(next)
@@ -306,7 +385,7 @@ function SetupDeck({ setup, reducedMotion }: { setup: ResearchFirstRun; reducedM
       return move("model")
     }
     if (modelChanged) {
-      await model.onSave(selectedModel)
+      await model.onSave(selectedModel.key, selectedModel.effort)
       setChoice(undefined)
     }
     if (setting && settingChanged) await setting.onSave(overrides[setting.id]!)
@@ -329,13 +408,99 @@ function SetupDeck({ setup, reducedMotion }: { setup: ResearchFirstRun; reducedM
   const skipProfile = () => void run(async () => {
     const retained = await setup.onSkipProfile()
     setAnswers(retained)
+    setExtras({})
     setEditing(false)
     move("model")
   })
-  const heading = card?.question ?? (review ? "这样介绍你，合适吗？" : setting?.question ?? "对话时使用哪个模型？")
-  const description = card?.hint ?? (review
+  function acceptAdditions(additions: Record<string, string[]>) {
+    void run(async () => {
+      const next = { ...answers }
+      for (const { id } of PROFILE_CARDS) {
+        const rows = additions[id]
+        if (!rows?.length) continue
+        const old = next[id] ?? emptyAnswer()
+        const lines = [...new Set([...old.lines, ...rows])].filter(line => !old.selected.includes(line))
+        if (lines.length > 12) throw new Error("部分小节超过 12 条，请先精简再合入。")
+        next[id] = { ...old, lines }
+      }
+      await saveExtras({}, next)
+    })
+  }
+  const heading = supplement?.question ?? card?.question ?? (review ? "这样介绍你，合适吗？" : setting?.question ?? "对话时使用哪个模型？")
+  const description = supplement ? "补充回答先保留在草稿里，整理并采纳后才会进入画像。" : card?.hint ?? (review
     ? confirmed && !count ? "本次没有填写内容。保留原画像后，科研对话仍会使用上次确认的版本。" : "确认后，这份画像会随科研对话发给所选模型。只有你填过的内容会被使用。"
     : setting?.hint ?? "默认沿用 DSH。更换默认模型也会影响普通 DSH 对话，不会自动试发消息。")
+  const picker = (pick: SetupModelPick, onChange: (next: SetupModelPick) => void) => (
+    <div className="min-w-0 max-w-full" inert={busy}>
+      {model.renderPicker?.(pick, onChange) ?? <span className="text-sm text-muted-foreground">{model.options.find(option => option.id === pick.key)?.label || "尚未选择模型"}</span>}
+    </div>
+  )
+  const assistant = showAssist && !supplement ? (
+    <div data-slot="profile-assistant" className="grid min-w-0 grid-cols-1 gap-2 border-t pt-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground"><SparklesIcon aria-hidden className="size-4 text-chart-1" />画像助手</span>
+        {model.state === "available" ? picker(aiModel, next => { cancelAssist(); setAssistantPick(next) }) : (
+          <span className="text-xs text-muted-foreground">{model.state === "loading" ? "读取模型中…" : "模型不可用，可继续手填"}</span>
+        )}
+      </div>
+      <p className="text-xs leading-5 text-muted-foreground">
+        {setup.preview ? "演示建议，不调用模型。" : card ? "点击后仅发送本题补充文字，可能计费。" : "点击后将已填画像发送给所选模型，整理草稿还会发送补问回答，可能计费。"}
+        选模仅限画像助手。
+      </p>
+      {generating ? (
+        <div className="flex items-center justify-between gap-2 text-sm" role="status">
+          <span>{generating === "polish" ? "正在润色…" : generating === "questions" ? "正在准备补问…" : generating === "organize" ? "正在整理草稿…" : "正在写画像速写…"}</span>
+          <Button type="button" size="sm" variant="outline" onClick={cancelAssist}>取消</Button>
+        </div>
+      ) : (
+        <div className="flex flex-wrap items-center gap-2">
+          {card ? (
+            <Button type="button" variant="outline" size="sm" disabled={!canGenerate || saving} onClick={() => void ask({ kind: "polish", section: card.id, text: freeText })}>帮我理成一条</Button>
+          ) : (
+            <>
+              <Button type="button" variant="outline" size="sm" disabled={!canGenerate || saving} onClick={() => void ask({ kind: "summary", answers })}>{extras.summary ? "重写速写" : "生成画像速写"}</Button>
+              {extras.followups?.length ? (
+                <Button type="button" variant="outline" size="sm" disabled={saving} onClick={() => { cancelAssist(); setFollowIndex(0) }}>继续补问（{answered.length}/{extras.followups.length}）</Button>
+              ) : (
+                <Button type="button" variant="outline" size="sm" disabled={!canGenerate || saving} onClick={() => void ask({ kind: "questions", answers })}>让小准再问几个问题</Button>
+              )}
+              {answered.length > 0 ? <Button type="button" variant="outline" size="sm" disabled={!canGenerate || saving} onClick={() => void ask({ kind: "organize", answers, followups: answered })}>整理补问为草稿</Button> : null}
+            </>
+          )}
+          {!canGenerate && model.onRetry ? <Button type="button" size="sm" variant="ghost" onClick={model.onRetry}>重新检测</Button> : null}
+        </div>
+      )}
+      {aiError ? <p role="alert" className="text-sm text-destructive">{aiError}</p> : null}
+      {result?.kind === "polish" ? (
+        <div className="grid min-w-0 gap-2 text-sm">
+          {result.bullets.map((line) => (
+            <div key={line} className="flex min-w-0 items-center justify-between gap-2">
+              <p className="min-w-0 break-words">{line}</p>
+              <Button type="button" size="xs" variant="outline" disabled={answer.lines.length >= 12 || profileItems(answer).includes(line)} onClick={() => changeAnswer({ ...answer, lines: [...answer.lines, line] })}>用这句</Button>
+            </div>
+          ))}
+          <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">采用后追加一行，保留原文。<Button type="button" size="xs" variant="ghost" onClick={cancelAssist}>不用</Button></div>
+        </div>
+      ) : null}
+      {result?.kind === "questions" && !result.questions.length ? <p role="status" className="text-sm text-muted-foreground">暂无需要补充的问题。</p> : null}
+      {result?.kind === "organize" ? (
+        <div className="grid gap-2 rounded-lg bg-muted/50 p-3 text-sm">
+          {Object.keys(result.additions).length ? (
+            <>
+              <p className="font-medium">建议追加的内容</p>
+              {PROFILE_CARDS.map(item => result.additions[item.id]?.map(line => <p key={`${item.id}:${line}`} className="break-words">{item.label}：{line}</p>))}
+              <div className="flex flex-wrap gap-2">
+                <Button type="button" size="sm" variant="outline" disabled={saving} onClick={() => acceptAdditions(result.additions)}>加入待确认稿</Button>
+                <Button type="button" size="sm" variant="ghost" disabled={saving} onClick={cancelAssist}>不用</Button>
+              </div>
+            </>
+          ) : <p>暂无可追加内容，原回答已保留。</p>}
+        </div>
+      ) : null}
+      {review && answered.length > 0 ? <p className="text-xs text-muted-foreground">补问还没有合入画像。直接确认只会采用下方八项。</p> : null}
+      {review && extras.summary ? <div className="space-y-1 rounded-lg bg-muted/50 p-3"><p className="text-xs font-medium text-muted-foreground">画像速写 · 不替代原回答</p><p className="break-words text-sm leading-6">{extras.summary}</p></div> : null}
+    </div>
+  ) : null
   const action = card ? (editing ? "返回复核" : index === PROFILE_CARDS.length - 1 ? "查看画像" : "下一题")
     : review ? "确认画像" : last ? "完成设置" : modelChanged || settingChanged ? "保存并继续" : "下一步"
 
@@ -347,35 +512,53 @@ function SetupDeck({ setup, reducedMotion }: { setup: ResearchFirstRun; reducedM
             <span aria-hidden className="grid size-6 place-items-center rounded-lg bg-primary text-xs text-primary-foreground">准</span>
             {card || review ? "建立研究者画像" : "科研工作台设置"}
           </p>
-          {card || (review && count > 0) ? <Button type="button" size="xs" variant="ghost" disabled={saving} onClick={skipProfile}>{confirmed ? "保留原画像" : "跳过画像"}</Button> : null}
+          {card || (review && !supplement && count > 0) ? <Button type="button" size="xs" variant="ghost" disabled={busy} onClick={skipProfile}>{confirmed ? "保留原画像" : "跳过画像"}</Button> : null}
         </div>
         <div className="relative isolate min-w-0">
           {card ? <div aria-hidden className="absolute inset-x-3 inset-y-0 -z-10 translate-y-2 rounded-2xl border bg-card shadow-xs" /> : null}
           <ConnectAppPanel
             variant="embedded" animate={animate} ref={motion.ref}
-            steps={card ? cardLabels : review ? ["画像复核"] : labels}
-            step={card ? index : review ? 0 : settingIndex + 1}
-            progressExtra={card || review ? <ProfileProgress count={count} /> : undefined}
+            steps={supplement ? extras.followups!.map((_, i) => `补充提问 ${i + 1}`) : card ? cardLabels : review ? ["画像复核"] : labels}
+            step={followIndex ?? (card ? index : review ? 0 : settingIndex + 1)}
+            progressExtra={!supplement && (card || review) ? <ProfileProgress count={count} /> : undefined}
             heading={heading} description={description}
-            footer={
+            footer={supplement && followIndex !== null ? (
               <>
-                {index === 0 && !editing ? <span /> : <Button type="button" variant="ghost" size="sm" disabled={saving} onClick={back}><ArrowLeftIcon aria-hidden />上一步</Button>}
+                <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => nextFollowup(null)}>返回复核</Button>
+                <div className="ml-auto flex flex-wrap gap-2">
+                  {followIndex > 0 ? <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => nextFollowup(followIndex - 1)}>上一问</Button> : null}
+                  <Button type="button" disabled={busy} onClick={() => nextFollowup(followIndex + 1 < extras.followups!.length ? followIndex + 1 : null)}>{followIndex + 1 === extras.followups!.length ? "完成补问" : supplement.answer.trim() ? "下一问" : "跳过这问"}</Button>
+                </div>
+              </>
+            ) : (
+              <>
+                {index === 0 && !editing ? <span /> : <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={back}><ArrowLeftIcon aria-hidden />上一步</Button>}
                 <div className="ml-auto flex flex-wrap justify-end gap-2">
-                  {card && !editing && hasAnswer ? <Button type="button" variant="ghost" size="sm" disabled={saving} onClick={() => void run(() => checkpoint(nextCard, true))}>跳过本题</Button> : null}
-                  {review && !count ? <Button type="button" disabled={saving} onClick={skipProfile}>{confirmed ? "保留原画像" : "暂不建立画像"}</Button> : (
-                    <Button type="button" disabled={saving} onClick={() => void run(advance)}>
+                  {card && !editing && hasAnswer ? <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => void run(() => checkpoint(nextCard, true))}>跳过本题</Button> : null}
+                  {review && !count ? <Button type="button" disabled={busy} onClick={skipProfile}>{confirmed ? "保留原画像" : "暂不建立画像"}</Button> : (
+                    <Button type="button" disabled={busy} onClick={() => void run(advance)}>
                       {saving ? "正在保存…" : card && !hasAnswer && !editing && index < PROFILE_CARDS.length - 1 ? "跳过本题" : action}
                       {last ? <CheckIcon aria-hidden /> : <ArrowRightIcon aria-hidden />}
                     </Button>
                   )}
                 </div>
               </>
-            }
+            )}
           >
-            <div key={page} aria-busy={saving} className={cn("grid min-w-0 grid-cols-1 gap-3", animate && "motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-right-1 motion-safe:duration-150")}>
-              {card ? (
-                <ProfileQuestion card={card} answer={answer} disabled={saving} onChange={(value) => { setAnswers({ ...answers, [card.id]: value }); setError("") }} />
+            <div key={pageKey} aria-busy={busy} className={cn("grid min-w-0 grid-cols-1 gap-3", animate && "motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-right-1 motion-safe:duration-150")}>
+              {supplement ? (
+                <Textarea aria-label="补充回答" placeholder="写下你的想法，也可以先跳过。" rows={4} maxLength={2000} disabled={busy} value={supplement.answer} onChange={event => {
+                  const text = event.target.value
+                  setExtras({ ...extras, followups: extras.followups!.map((item, i) => i === followIndex ? { ...item, answer: text } : item) })
+                }} />
+              ) : card ? (
+                <>
+                  <ProfileQuestion card={card} answer={answer} disabled={saving} onChange={changeAnswer} />
+                  {assistant}
+                </>
               ) : review ? (
+                <>
+                {assistant}
                 <ul aria-label="画像内容" className="min-w-0 divide-y">
                   {PROFILE_CARDS.map((item) => {
                     const lines = profileItems(answers[item.id])
@@ -385,11 +568,12 @@ function SetupDeck({ setup, reducedMotion }: { setup: ResearchFirstRun; reducedM
                           <p className="text-sm font-medium">{item.label}</p>
                           <p className="break-words whitespace-pre-line text-sm text-muted-foreground">{lines.join("\n") || "未填写"}</p>
                         </div>
-                        <Button type="button" variant="ghost" size="xs" aria-label={`修改${item.label}`} disabled={saving} onClick={() => { setEditing(true); move(item.id) }}><PencilIcon aria-hidden />{lines.length ? "修改" : "补充"}</Button>
+                        <Button type="button" variant="ghost" size="xs" aria-label={`修改${item.label}`} disabled={busy} onClick={() => { setEditing(true); move(item.id) }}><PencilIcon aria-hidden />{lines.length ? "修改" : "补充"}</Button>
                       </li>
                     )
                   })}
                 </ul>
+                </>
               ) : setting ? (
                 <ConnectAppSwitchRow title={setting.title} body={setting.detail} checked={overrides[setting.id] ?? setting.value} disabled={saving} onChange={(value) => setOverrides({ ...overrides, [setting.id]: value })} />
               ) : model.state === "loading" ? (
@@ -399,14 +583,7 @@ function SetupDeck({ setup, reducedMotion }: { setup: ResearchFirstRun; reducedM
                   <p role="status" className="text-sm text-muted-foreground">{model.state === "failed" ? "模型目录暂不可用。" : "DSH 尚未提供可用模型。"}可以先继续。</p>
                   {model.onRetry ? <Button type="button" variant="outline" size="sm" disabled={saving} onClick={model.onRetry}><RefreshCwIcon aria-hidden />重新检测</Button> : null}
                 </div>
-              ) : (
-                <Select value={selectedModel} disabled={saving} onValueChange={setChoice}>
-                  <SelectTrigger aria-label="默认对话模型" className="w-full min-w-0"><SelectValue placeholder="沿用 DSH 默认" /></SelectTrigger>
-                  <SelectContent position="popper">
-                    {model.options.map((item) => <SelectItem key={item.id} value={item.id}>{item.label}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-              )}
+              ) : picker(selectedModel, setChoice)}
               {error ? (
                 <div role="alert" className="flex flex-wrap items-center justify-between gap-2">
                   <p className="min-w-0 break-words text-sm text-destructive">{error}</p>
