@@ -4,6 +4,7 @@ import * as React from "react"
 import {
   ArrowDownIcon,
   ArrowUpIcon,
+  ArrowUpRightIcon,
   ChevronDownIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
@@ -64,16 +65,16 @@ export function MeceMatrix({
     <div
       ref={ref}
       data-slot="mece-matrix"
-      className={cn("min-w-0 overflow-x-auto rounded-lg border bg-card", className)}
+      className={cn("min-w-0 overflow-x-auto", className)}
     >
-      <table className="w-full border-collapse text-xs">
+      <table className="w-full border-separate border-spacing-1.5 text-xs">
         <thead>
-          <tr className="border-b bg-muted/40 text-muted-foreground">
-            <th scope="col" className="px-3 py-2 text-left font-medium whitespace-nowrap">
-              {colAxisLabel ? `${rowAxisLabel} / ${colAxisLabel}` : rowAxisLabel}
+          <tr className="text-muted-foreground">
+            <th scope="col" className="pr-2 pb-1 text-left font-normal whitespace-nowrap">
+              <span className="sr-only">{colAxisLabel ? `${rowAxisLabel} / ${colAxisLabel}` : rowAxisLabel}</span>
             </th>
             {cols.map((col) => (
-              <th key={col} scope="col" className="px-3 py-2 text-center font-medium whitespace-nowrap">
+              <th key={col} scope="col" className="px-2 pb-1 text-center font-medium whitespace-nowrap">
                 {col}
               </th>
             ))}
@@ -81,8 +82,8 @@ export function MeceMatrix({
         </thead>
         <tbody>
           {rows.map((row) => (
-            <tr key={row} className="border-b last:border-b-0">
-              <th scope="row" className="px-3 py-2 text-left font-medium whitespace-nowrap text-foreground">
+            <tr key={row}>
+              <th scope="row" className="pr-2 text-left font-medium whitespace-nowrap text-foreground">
                 {row}
               </th>
               {cols.map((col) => {
@@ -91,22 +92,22 @@ export function MeceMatrix({
                 const isEmpty = Boolean(cell?.emptyId)
                 if (isEmpty && cell) {
                   return (
-                    <td key={col} className="p-1.5 text-center">
+                    <td key={col} className="p-0 text-center">
                       {onSelectEmpty ? (
                         <button
                           type="button"
                           title={cell.note}
                           onClick={() => onSelectEmpty(cell)}
-                          className="inline-flex w-full min-w-14 cursor-pointer items-center justify-center rounded-md border border-dashed border-primary/50 bg-primary/5 px-2 py-1.5 font-mono text-xs font-medium text-primary transition-colors duration-150 hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
+                          className="inline-flex h-10 w-full min-w-16 cursor-pointer items-center justify-center rounded-lg border border-dashed border-border bg-transparent px-2 text-xs font-medium text-muted-foreground transition-colors duration-150 hover:border-primary/60 hover:bg-primary/5 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
                         >
-                          {cell.label ?? cell.emptyId}
+                          {cell.label ?? "空白"}
                         </button>
                       ) : (
                         <span
                           title={cell.note}
-                          className="inline-flex w-full min-w-14 items-center justify-center rounded-md border border-dashed border-border px-2 py-1.5 font-mono text-xs text-muted-foreground"
+                          className="inline-flex h-10 w-full min-w-16 items-center justify-center rounded-lg border border-dashed border-border px-2 text-xs text-muted-foreground"
                         >
-                          {cell.label ?? cell.emptyId}
+                          {cell.label ?? "空白"}
                         </span>
                       )}
                     </td>
@@ -115,18 +116,18 @@ export function MeceMatrix({
                 const ratio = count / maxCount
                 const heatClass =
                   count === 0
-                    ? "bg-muted/30 text-muted-foreground"
-                    : ratio >= 0.65
-                      ? "bg-primary/20 text-foreground font-semibold"
-                      : ratio >= 0.3
-                        ? "bg-primary/10 text-foreground font-medium"
-                        : "bg-muted/70 text-foreground"
+                    ? "bg-muted/35 text-muted-foreground"
+                    : ratio >= 0.75
+                      ? "bg-foreground/30 text-foreground font-semibold"
+                      : ratio >= 0.45
+                        ? "bg-foreground/20 text-foreground font-medium"
+                        : "bg-muted/80 text-foreground"
                 return (
-                  <td key={col} className="p-1.5 text-center">
+                  <td key={col} className="p-0 text-center">
                     <span
                       title={cell?.note}
                       className={cn(
-                        "inline-flex w-full min-w-14 items-center justify-center rounded-md px-2 py-1.5 font-mono text-xs tabular-nums",
+                        "inline-flex h-10 w-full min-w-16 items-center justify-center rounded-lg px-2 font-mono text-xs tabular-nums",
                         heatClass,
                       )}
                     >
@@ -360,26 +361,26 @@ export function EvidenceComparison({
     <section
       ref={ref}
       data-slot="evidence-comparison"
-      className={cn("@container/compare flex min-w-0 flex-col gap-3 rounded-lg border bg-card p-3", className)}
+      className={cn("@container/compare flex min-w-0 flex-col overflow-hidden rounded-xl border bg-card/50", className)}
     >
       {title || badge ? (
-        <header className="flex flex-wrap items-center justify-between gap-2">
+        <header className="flex flex-wrap items-center justify-between gap-2 border-b px-3.5 py-2.5">
           {title ? <h4 className="min-w-0 text-sm font-medium break-words text-foreground">{title}</h4> : null}
           {badge ? <div className="flex shrink-0 items-center gap-1.5">{badge}</div> : null}
         </header>
       ) : null}
-      <div className="grid grid-cols-1 gap-2 @md/compare:grid-cols-2">
+      <div className="grid grid-cols-1 divide-y @md/compare:grid-cols-2 @md/compare:divide-x @md/compare:divide-y-0">
         {sides.map((side) => (
           <div
             key={side.id}
             data-emphasized={side.emphasized ? "true" : undefined}
             className={cn(
-              "flex min-w-0 flex-col gap-1.5 rounded-md border p-2.5",
-              side.emphasized ? "border-primary/40 bg-primary/5" : "bg-muted/30",
+              "flex min-w-0 flex-col gap-1.5 px-3.5 py-3",
+              side.emphasized && "bg-primary/5",
             )}
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-medium text-foreground">{side.label}</span>
+              <span className="text-xs font-medium text-muted-foreground">{side.label}</span>
               {side.badge ? <Badge variant={side.emphasized ? "default" : "outline"}>{side.badge}</Badge> : null}
             </div>
             <p className="text-sm leading-snug break-words text-foreground">{side.claim}</p>
@@ -392,8 +393,8 @@ export function EvidenceComparison({
           </div>
         ))}
       </div>
-      {summary ? <div className="text-xs leading-relaxed text-muted-foreground">{summary}</div> : null}
-      {footer ? <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-2">{footer}</div> : null}
+      {summary ? <div className="border-t bg-muted/20 px-3.5 py-2.5 text-xs leading-relaxed text-muted-foreground">{summary}</div> : null}
+      {footer ? <div className="flex flex-wrap items-center justify-between gap-2 border-t px-3.5 py-2">{footer}</div> : null}
     </section>
   )
 }
@@ -631,6 +632,9 @@ export function EvidenceChainBar({
 
 export interface FindingGroupCardProps {
   readonly heading: string
+  readonly index?: number
+  readonly variant?: "card" | "flat"
+  readonly statusTag?: React.ReactNode
   readonly badge?: React.ReactNode
   readonly notice?: React.ReactNode
   readonly children?: React.ReactNode
@@ -650,6 +654,9 @@ export interface FindingGroupCardProps {
 
 export function FindingGroupCard({
   heading,
+  index,
+  variant = "card",
+  statusTag,
   badge,
   notice,
   children,
@@ -667,52 +674,92 @@ export function FindingGroupCard({
   ref,
 }: FindingGroupCardProps) {
   const [open, setOpen] = React.useState(defaultEvidenceOpen)
+  const isFlat = variant === "flat"
+  const ordinal = index !== undefined ? String(index).padStart(2, "0") : null
 
   return (
     <article
       ref={ref}
       data-slot="finding-group-card"
-      className={cn("flex min-w-0 flex-col gap-3 rounded-lg border bg-card p-3.5", className)}
+      data-variant={variant}
+      className={cn(
+        isFlat
+          ? reordering
+            ? "grid grid-cols-[1.625rem_minmax(0,1fr)] gap-x-2.5 gap-y-1.5 rounded-lg border border-dashed border-primary/50 bg-card p-3"
+            : "grid grid-cols-[1.625rem_minmax(0,1fr)] gap-x-2.5 gap-y-1.5 border-b py-3 first:pt-1 last:border-b-0 last:pb-1"
+          : "flex min-w-0 flex-col gap-3 rounded-lg border bg-card p-3.5",
+        className,
+      )}
     >
-      <header className="flex items-start justify-between gap-2">
+      {isFlat && ordinal ? (
+        <span
+          aria-hidden
+          className="col-start-1 row-span-4 mt-0.5 inline-flex size-6 items-center justify-center rounded-md bg-primary/10 font-mono text-xs font-semibold text-primary tabular-nums"
+        >
+          {ordinal}
+        </span>
+      ) : null}
+      <header
+        className={cn(
+          "flex min-w-0 items-start justify-between gap-2",
+          isFlat && ordinal && "col-start-2",
+        )}
+      >
         <div className="flex min-w-0 flex-1 items-baseline gap-2">
           {badge ? <span className="shrink-0">{badge}</span> : null}
           <h4 className="min-w-0 text-sm font-semibold leading-snug break-words text-foreground">
             {heading}
           </h4>
         </div>
-        {reordering ? (
-          <div className="flex shrink-0 items-center gap-1">
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-xs"
-              disabled={!canMoveUp}
-              aria-label={`上移 ${heading}`}
-              onClick={onMoveUp}
-            >
-              <ArrowUpIcon aria-hidden />
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-xs"
-              disabled={!canMoveDown}
-              aria-label={`下移 ${heading}`}
-              onClick={onMoveDown}
-            >
-              <ArrowDownIcon aria-hidden />
-            </Button>
+        {statusTag || reordering ? (
+          <div className="flex shrink-0 items-center gap-1.5">
+            {statusTag}
+            {reordering ? (
+              <div className="flex shrink-0 items-center gap-1">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-xs"
+                  disabled={!canMoveUp}
+                  aria-label={`上移 ${heading}`}
+                  onClick={onMoveUp}
+                >
+                  <ArrowUpIcon aria-hidden />
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-xs"
+                  disabled={!canMoveDown}
+                  aria-label={`下移 ${heading}`}
+                  onClick={onMoveDown}
+                >
+                  <ArrowDownIcon aria-hidden />
+                </Button>
+              </div>
+            ) : null}
           </div>
         ) : null}
       </header>
-      {notice}
-      {children}
+      {notice ? <div className={cn("min-w-0", isFlat && ordinal && "col-start-2")}>{notice}</div> : null}
+      {children ? <div className={cn("min-w-0", isFlat && ordinal && "col-start-2")}>{children}</div> : null}
       {interpretation ? (
-        <p className="text-sm leading-relaxed break-words text-muted-foreground">{interpretation}</p>
+        <p
+          className={cn(
+            "min-w-0 text-xs leading-relaxed break-words text-muted-foreground",
+            !isFlat && "text-sm",
+            isFlat && ordinal && "col-start-2",
+          )}
+        >
+          {interpretation}
+        </p>
       ) : null}
       {evidence || actions ? (
-        <Collapsible open={open} onOpenChange={setOpen} className="flex min-w-0 flex-col gap-2">
+        <Collapsible
+          open={open}
+          onOpenChange={setOpen}
+          className={cn("flex min-w-0 flex-col gap-2", isFlat && ordinal && "col-start-2")}
+        >
           <div className="flex flex-wrap items-center justify-between gap-2">
             {evidence ? (
               <CollapsibleTrigger asChild>
@@ -740,6 +787,42 @@ export function FindingGroupCard({
         </Collapsible>
       ) : null}
     </article>
+  )
+}
+
+export interface RewriteDiffProps {
+  readonly original: React.ReactNode
+  readonly suggested: React.ReactNode
+  readonly originalLabel?: string
+  readonly suggestedLabel?: string
+  readonly className?: string
+  readonly ref?: React.Ref<HTMLDivElement>
+}
+
+/** 紧凑两行措辞改写建议块（用于实验/审稿越级表述对比）。 */
+export function RewriteDiff({
+  original,
+  suggested,
+  originalLabel = "原句：",
+  suggestedLabel = "建议：",
+  className,
+  ref,
+}: RewriteDiffProps) {
+  return (
+    <div
+      ref={ref}
+      data-slot="rewrite-diff"
+      className={cn("flex min-w-0 flex-col gap-1 rounded-md bg-muted/60 px-2.5 py-2 text-xs leading-relaxed", className)}
+    >
+      <p className="min-w-0 break-words">
+        <span className="text-muted-foreground">{originalLabel}</span>
+        {original}
+      </p>
+      <p className="min-w-0 break-words">
+        <span className="text-muted-foreground">{suggestedLabel}</span>
+        {suggested}
+      </p>
+    </div>
   )
 }
 
@@ -1196,12 +1279,25 @@ export function ObjectFinderPopover({
 
   React.useEffect(() => {
     if (!open || !pendingFocus || !colsRef.current) return
-    const target = colsRef.current.querySelector<HTMLButtonElement>(
+    const colsEl = colsRef.current
+    const colEl = colsEl.children[pendingFocus.col] as HTMLElement | undefined
+    if (colEl) {
+      const left = colEl.offsetLeft
+      const right = left + colEl.offsetWidth
+      const viewL = colsEl.scrollLeft
+      const viewR = viewL + colsEl.clientWidth
+      const peek = pendingFocus.col > 0 ? 28 : 0
+      if (right > viewR) {
+        colsEl.scrollTo({ left: right - colsEl.clientWidth, behavior: "smooth" })
+      } else if (left < viewL + peek) {
+        colsEl.scrollTo({ left: Math.max(0, left - peek), behavior: "smooth" })
+      }
+    }
+    const target = colsEl.querySelector<HTMLButtonElement>(
       `[data-finder-col="${pendingFocus.col}"][data-finder-row="${pendingFocus.row}"]`,
     )
     if (target) {
       target.focus({ preventScroll: true })
-      target.scrollIntoView?.({ block: "nearest", inline: "nearest" })
     }
     setPendingFocus(null)
   }, [open, pendingFocus, columns])
@@ -1288,7 +1384,7 @@ export function ObjectFinderPopover({
                 key={colIdx === 0 ? "root" : path[colIdx - 1]?.id ?? colIdx}
                 role="listbox"
                 aria-label={`第 ${colIdx + 1} 级对象列表`}
-                className="flex max-h-64 w-44 shrink-0 flex-col gap-0.5 overflow-y-auto p-1"
+                className="flex max-h-64 w-40 shrink-0 flex-col gap-0.5 overflow-y-auto p-1"
               >
                 {nodes.map((node, rowIdx) => {
                   const hasChildren = Boolean(node.children?.length)
@@ -1391,6 +1487,395 @@ export function ObjectFinderPopover({
           <kbd className="rounded border bg-background px-1">↵</kbd>
         </span>
       </div>
+    </div>
+  )
+}
+
+/* -------------------------------------------------------------------------- */
+/* 14. ResultCarousel — thumbnail-strip linked Figure/Table carousel          */
+/* -------------------------------------------------------------------------- */
+
+export interface ResultCarouselItem {
+  readonly id: string
+  readonly kind: "figure" | "table"
+  readonly title: string
+  readonly shortTitle?: string
+  readonly objectId?: string
+  readonly versionLabel?: string
+  readonly caption?: string
+  readonly stale?: boolean
+  readonly preview: React.ReactNode
+  readonly thumbnail?: React.ReactNode
+}
+
+export interface ResultCarouselProps {
+  readonly label?: string
+  readonly items: readonly ResultCarouselItem[]
+  readonly activeId?: string
+  readonly onActiveChange?: (id: string) => void
+  readonly onOpenObject?: (item: ResultCarouselItem) => void
+  readonly headerActions?: React.ReactNode
+  readonly emptyText?: string
+  readonly className?: string
+  readonly ref?: React.Ref<HTMLDivElement>
+}
+
+export function ResultCarousel({
+  label = "关联结果图与表",
+  items,
+  activeId,
+  onActiveChange,
+  onOpenObject,
+  headerActions,
+  emptyText = "尚未关联结果图或表格对象。",
+  className,
+  ref,
+}: ResultCarouselProps) {
+  const [internalIndex, setInternalIndex] = React.useState(0)
+  const trackRef = React.useRef<HTMLDivElement>(null)
+
+  const controlledIndex =
+    activeId !== undefined ? items.findIndex((item) => item.id === activeId) : -1
+  const activeIndex =
+    controlledIndex >= 0
+      ? controlledIndex
+      : Math.min(internalIndex, Math.max(0, items.length - 1))
+
+  const goTo = React.useCallback(
+    (next: number) => {
+      const clamped = Math.max(0, Math.min(next, items.length - 1))
+      const item = items[clamped]
+      if (!item) return
+      if (activeId === undefined) setInternalIndex(clamped)
+      onActiveChange?.(item.id)
+      const track = trackRef.current
+      const slide = track?.children[clamped] as HTMLElement | undefined
+      if (track && slide) {
+        const reduce =
+          typeof window !== "undefined" &&
+          window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        track.scrollTo({ left: slide.offsetLeft, behavior: reduce ? "auto" : "smooth" })
+      }
+    },
+    [items, activeId, onActiveChange],
+  )
+
+  if (!items.length) {
+    return (
+      <div
+        ref={ref}
+        data-slot="result-carousel"
+        className={cn("rounded-lg border border-dashed px-4 py-6 text-center text-xs text-muted-foreground", className)}
+      >
+        {emptyText}
+      </div>
+    )
+  }
+
+  return (
+    <section ref={ref} data-slot="result-carousel" aria-label={label} className={cn("flex min-w-0 flex-col gap-2.5", className)}>
+      <div className="flex items-center justify-between gap-2 border-b pb-1.5">
+        <div className="flex min-w-0 items-center gap-1.5 text-xs font-medium text-muted-foreground">
+          <span>{label}</span>
+          <span className="font-mono tabular-nums">{items.length}</span>
+        </div>
+        <div className="flex shrink-0 items-center gap-1">
+          {items.length > 1 ? (
+            <>
+              <Button
+                type="button"
+                variant="outline"
+                size="icon-xs"
+                disabled={activeIndex <= 0}
+                aria-label="上一张结果"
+                onClick={() => goTo(activeIndex - 1)}
+              >
+                <ChevronLeftIcon aria-hidden />
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="icon-xs"
+                disabled={activeIndex >= items.length - 1}
+                aria-label="下一张结果"
+                onClick={() => goTo(activeIndex + 1)}
+              >
+                <ChevronRightIcon aria-hidden />
+              </Button>
+            </>
+          ) : null}
+          {headerActions}
+        </div>
+      </div>
+
+      <div
+        ref={trackRef}
+        data-slot="result-carousel-track"
+        tabIndex={0}
+        aria-roledescription="carousel"
+        className="flex w-full snap-x snap-mandatory overflow-x-auto rounded-lg border bg-card [scrollbar-width:none] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-scrollbar]:hidden"
+      >
+        {items.map((item) => (
+          <div
+            key={item.id}
+            role="group"
+            aria-roledescription="slide"
+            className="flex w-full shrink-0 snap-start flex-col gap-2 p-3"
+          >
+            <div className="flex min-w-0 items-center gap-1.5">
+              <Badge variant={item.stale ? "destructive" : "secondary"}>
+                {item.kind === "figure" ? (item.stale ? "图表 · 待刷新" : "图表") : item.stale ? "表格 · 待刷新" : "表格"}
+              </Badge>
+              <span className="min-w-0 flex-1 truncate text-xs font-semibold text-foreground" title={item.title}>
+                {item.title}
+              </span>
+              {onOpenObject ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="xs"
+                  onClick={() => onOpenObject(item)}
+                >
+                  {item.kind === "figure" ? "打开图表" : "打开表格"}
+                  <ArrowUpRightIcon aria-hidden />
+                </Button>
+              ) : null}
+            </div>
+            <div className="min-w-0 overflow-hidden rounded-md border bg-background p-2">
+              {item.preview}
+            </div>
+            {item.caption ? (
+              <p className="text-xs leading-relaxed text-muted-foreground">{item.caption}</p>
+            ) : null}
+          </div>
+        ))}
+      </div>
+
+      {items.length > 1 ? (
+        <div
+          role="group"
+          aria-label="点击缩略图直接跳转到对应图表或表格对象"
+          className="grid grid-cols-3 gap-1.5"
+        >
+          {items.map((item, idx) => {
+            const current = idx === activeIndex
+            return (
+              <button
+                key={item.id}
+                type="button"
+                aria-current={current ? "true" : undefined}
+                title={onOpenObject ? `点击直跳「${item.title}」` : item.title}
+                onMouseEnter={() => goTo(idx)}
+                onFocus={() => goTo(idx)}
+                onClick={() => {
+                  goTo(idx)
+                  onOpenObject?.(item)
+                }}
+                className={cn(
+                  "flex min-w-0 cursor-pointer flex-col gap-1 rounded-lg border bg-card p-1.5 text-left transition-colors hover:border-foreground/40 hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  current && "border-foreground ring-1 ring-foreground",
+                )}
+              >
+                <div className="flex h-9 w-full items-center justify-center overflow-hidden rounded border bg-background p-1">
+                  {item.thumbnail ?? item.preview}
+                </div>
+                <span className="truncate text-xs font-medium text-foreground">
+                  {item.shortTitle ?? item.title}
+                </span>
+                <span className="flex items-center justify-between gap-1 text-xs text-muted-foreground">
+                  <span>{item.kind === "figure" ? "图表" : "表格"}</span>
+                  {onOpenObject ? <span aria-hidden>直跳 ↗</span> : null}
+                </span>
+              </button>
+            )
+          })}
+        </div>
+      ) : null}
+    </section>
+  )
+}
+
+/* -------------------------------------------------------------------------- */
+/* 15. ExperimentTerminalPanel — object-bound live experiment stdout stream   */
+/* -------------------------------------------------------------------------- */
+
+export interface ExperimentLiveRunLog {
+  readonly runId: string
+  readonly label: string
+  readonly logPath: string
+  readonly meta?: string
+  readonly lines: readonly string[]
+  readonly status?: "running" | "completed" | "failed"
+  readonly abortable?: boolean
+}
+
+export interface ExperimentTerminalPanelProps {
+  readonly runs: readonly ExperimentLiveRunLog[]
+  readonly activeRunId?: string
+  readonly onActiveRunChange?: (runId: string) => void
+  readonly onAbortRun?: (run: ExperimentLiveRunLog) => void
+  readonly onDiagnoseRun?: (run: ExperimentLiveRunLog) => void
+  readonly heading?: string
+  readonly bindingHint?: string
+  readonly footerNote?: string
+  readonly className?: string
+  readonly ref?: React.Ref<HTMLDivElement>
+}
+
+export function ExperimentTerminalPanel({
+  runs,
+  activeRunId,
+  onActiveRunChange,
+  onAbortRun,
+  onDiagnoseRun,
+  heading = "运行中实验终端",
+  bindingHint = "仅显式绑定本实验的 run",
+  footerNote = "stdout/stderr 经受管进程直写对象目录，重启不丢",
+  className,
+  ref,
+}: ExperimentTerminalPanelProps) {
+  const [internalId, setInternalId] = React.useState(runs[0]?.runId ?? "")
+  const [paused, setPaused] = React.useState(false)
+  const preRef = React.useRef<HTMLPreElement>(null)
+
+  const current =
+    runs.find((run) => run.runId === (activeRunId ?? internalId)) ?? runs[0]
+
+  React.useEffect(() => {
+    if (paused || !preRef.current) return
+    preRef.current.scrollTop = preRef.current.scrollHeight
+  }, [current?.lines, paused])
+
+  if (!current) return null
+
+  return (
+    <section ref={ref} data-slot="experiment-terminal-panel" className={cn("flex min-w-0 flex-col gap-2", className)}>
+      <div className="flex items-center justify-between gap-2 border-b pb-1.5">
+        <span className="text-xs font-medium text-muted-foreground">{heading}</span>
+        <span className="text-xs text-muted-foreground">{bindingHint}</span>
+      </div>
+      <div className="flex min-w-0 flex-col overflow-hidden rounded-lg border bg-card">
+        <div className="flex flex-wrap items-center gap-1.5 border-b bg-muted/50 px-2.5 py-1.5">
+          <div role="tablist" aria-label="切换运行中实验终端" className="flex min-w-0 flex-wrap items-center gap-1">
+            {runs.map((run) => {
+              const selected = run.runId === current.runId
+              return (
+                <button
+                  key={run.runId}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  onClick={() => {
+                    if (activeRunId === undefined) setInternalId(run.runId)
+                    onActiveRunChange?.(run.runId)
+                  }}
+                  className={cn(
+                    "inline-flex h-6 cursor-pointer items-center gap-1.5 rounded-md px-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    selected
+                      ? "bg-background text-foreground shadow-xs"
+                      : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  {run.status !== "completed" && run.status !== "failed" ? (
+                    <span
+                      aria-hidden
+                      className="size-1.5 shrink-0 rounded-full bg-primary animate-pulse motion-reduce:animate-none"
+                    />
+                  ) : null}
+                  <span>{run.label}</span>
+                </button>
+              )
+            })}
+          </div>
+          <div className="ms-auto flex shrink-0 items-center gap-1">
+            <Button
+              type="button"
+              variant="ghost"
+              size="xs"
+              aria-pressed={paused}
+              onClick={() => setPaused((prev) => !prev)}
+            >
+              {paused ? "恢复滚底" : "暂停滚底"}
+            </Button>
+            {onAbortRun && current.abortable !== false ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="xs"
+                onClick={() => onAbortRun(current)}
+              >
+                请求中止
+              </Button>
+            ) : null}
+          </div>
+        </div>
+        <div className="flex items-center justify-between gap-2 border-b bg-foreground/95 px-2.5 py-1 font-mono text-xs text-background/75 dark:bg-muted dark:text-muted-foreground">
+          <span className="min-w-0 truncate">{current.logPath}</span>
+          {current.meta ? <span className="shrink-0 tabular-nums">{current.meta}</span> : null}
+        </div>
+        <pre
+          ref={preRef}
+          className="max-h-40 overflow-auto bg-foreground px-2.5 py-2 font-mono text-xs leading-relaxed whitespace-pre text-background/90 dark:bg-background dark:text-foreground"
+        >
+          {current.lines.join("\n")}
+        </pre>
+        <div className="flex items-center justify-between gap-2 border-t bg-card px-2.5 py-1.5 text-xs text-muted-foreground">
+          <span className="min-w-0 truncate">{footerNote}</span>
+          {onDiagnoseRun ? (
+            <Button type="button" variant="ghost" size="xs" onClick={() => onDiagnoseRun(current)}>
+              问小准诊断
+            </Button>
+          ) : null}
+        </div>
+      </div>
+    </section>
+  )
+}
+
+/* -------------------------------------------------------------------------- */
+/* 16. ProtocolMetaBar — single-row ~28px lock & lineage header above MD      */
+/* -------------------------------------------------------------------------- */
+
+export interface ProtocolMetaBarProps {
+  readonly locked: boolean
+  readonly lockedLabel?: string
+  readonly unlockedLabel?: string
+  readonly sourceLink?: React.ReactNode
+  readonly action?: React.ReactNode
+  readonly className?: string
+  readonly ref?: React.Ref<HTMLDivElement>
+}
+
+export function ProtocolMetaBar({
+  locked,
+  lockedLabel = "已锁板",
+  unlockedLabel = "未锁板",
+  sourceLink,
+  action,
+  className,
+  ref,
+}: ProtocolMetaBarProps) {
+  return (
+    <div
+      ref={ref}
+      data-slot="protocol-meta-bar"
+      className={cn(
+        "flex min-h-7 min-w-0 items-center gap-2 border-b pb-2 text-xs text-muted-foreground",
+        className,
+      )}
+    >
+      <span className="inline-flex shrink-0 items-center gap-1.5 font-medium text-foreground">
+        <span
+          aria-hidden
+          className={cn(
+            "size-1.5 shrink-0 rounded-full",
+            locked ? "bg-primary" : "bg-destructive",
+          )}
+        />
+        <span>{locked ? lockedLabel : unlockedLabel}</span>
+      </span>
+      {sourceLink ? <span className="min-w-0 truncate">{sourceLink}</span> : null}
+      {action ? <div className="ms-auto flex shrink-0 items-center">{action}</div> : null}
     </div>
   )
 }

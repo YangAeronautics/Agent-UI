@@ -19,6 +19,12 @@ export interface PaperTableItem {
   year: number | string
   citedBy?: number | null
   fullText: PaperFullText
+  /** Optional short semantic tag rendered beside metadata (e.g. role in a survey). */
+  tag?: string
+  /** Optional explicit reading-depth text when format artifacts (PDF/MD/Wiki) are absent. */
+  fullTextLabel?: string
+  /** Optional number of in-report citation occurrences. */
+  citationCount?: number
   jcr?: string
   cas?: string
   hasPdf?: boolean

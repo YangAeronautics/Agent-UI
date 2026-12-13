@@ -24,6 +24,10 @@ export interface PaperTableProps {
   items: readonly PaperTableItem[]
   total?: number
   filtered?: boolean
+  /** Borderless compact mode for narrow side-rail panels (hides outer frame & index column). */
+  compact?: boolean
+  /** Optional initial visible row batch size with a load-more button. */
+  pageSize?: number
   selectedId?: string | null
   highlight?: string
   fetchingId?: string | null
@@ -31,6 +35,7 @@ export interface PaperTableProps {
   onOpenPdf?: (item: PaperTableItem) => void
   onOpenArtifact?: (item: PaperTableItem, kind: "pdf" | "md" | "wiki") => void
   onFetchFullText?: (item: PaperTableItem) => void
+  onJumpCitation?: (item: PaperTableItem) => void
   onClearFilters?: () => void
   className?: string
 }
@@ -178,12 +183,12 @@ function FullTextCell({
         <span className="relative inline-flex min-h-6 items-center">
           <span
             className={cn(
-              "text-xs text-muted-foreground",
+              "text-xs whitespace-nowrap text-muted-foreground",
               canFetch &&
                 "hidden [@media(hover:hover)_and_(pointer:fine)]:inline [@media(hover:hover)_and_(pointer:fine)]:group-hover/paper:opacity-0 [@media(hover:hover)_and_(pointer:fine)]:group-focus-within/paper:opacity-0",
             )}
           >
-            待补
+            {item.fullTextLabel ?? "待补"}
           </span>
           {canFetch ? (
             <span className="inline-flex [@media(hover:hover)_and_(pointer:fine)]:absolute [@media(hover:hover)_and_(pointer:fine)]:top-1/2 [@media(hover:hover)_and_(pointer:fine)]:left-0 [@media(hover:hover)_and_(pointer:fine)]:hidden [@media(hover:hover)_and_(pointer:fine)]:-translate-y-1/2 [@media(hover:hover)_and_(pointer:fine)]:group-hover/paper:inline-flex [@media(hover:hover)_and_(pointer:fine)]:group-focus-within/paper:inline-flex">
@@ -203,6 +208,8 @@ function FullTextCell({
             </span>
           ) : null}
         </span>
+      ) : !item.hasPdf && !item.hasMd && !item.hasWiki && item.fullTextLabel ? (
+        <span className="text-xs whitespace-nowrap text-muted-foreground">{item.fullTextLabel}</span>
       ) : null}
     </span>
   )
@@ -212,6 +219,8 @@ function PaperTable({
   items,
   total,
   filtered = false,
+  compact = false,
+  pageSize,
   selectedId = null,
   highlight = "",
   fetchingId = null,
@@ -219,15 +228,21 @@ function PaperTable({
   onOpenPdf,
   onOpenArtifact,
   onFetchFullText,
+  onJumpCitation,
   onClearFilters,
   className,
 }: PaperTableProps) {
   const [sort, setSort] = React.useState<PaperTableSort | null>(null)
+  const [visibleLimit, setVisibleLimit] = React.useState(pageSize ?? Number.POSITIVE_INFINITY)
   const selectTimer = React.useRef<number | null>(null)
   React.useEffect(() => () => {
     if (selectTimer.current !== null) window.clearTimeout(selectTimer.current)
   }, [])
+  React.useEffect(() => {
+    setVisibleLimit(pageSize ?? Number.POSITIVE_INFINITY)
+  }, [pageSize, items])
   const rows = React.useMemo(() => sortPaperTable(items, sort), [items, sort])
+  const shownRows = pageSize ? rows.slice(0, visibleLimit) : rows
   const shownTotal = total ?? items.length
   const showCited = items.some((item) => item.citedBy !== undefined)
   const queueSelect = (item: PaperTableItem) => {
@@ -272,12 +287,14 @@ function PaperTable({
 
   return (
     <div data-slot="paper-table" className={cn("@container/papers flex min-w-0 flex-col", className)}>
-      <div className="overflow-x-auto rounded-xl border">
-        <table className="w-full table-fixed border-collapse text-left text-sm">
+      <div className={cn("overflow-x-auto", !compact && "rounded-xl border")}>
+        <table className={cn("w-full table-fixed border-collapse text-left", compact ? "text-xs" : "text-sm")}>
           <caption className="sr-only">论文列表</caption>
-          <thead className="bg-muted/50 text-xs text-muted-foreground">
+          <thead className={cn("text-xs text-muted-foreground", compact ? "border-b" : "bg-muted/50")}>
             <tr>
-              <th scope="col" className="w-11 px-1 py-2 text-center font-medium whitespace-nowrap">序号</th>
+              {!compact ? (
+                <th scope="col" className="w-11 px-1 py-2 text-center font-medium whitespace-nowrap">序号</th>
+              ) : null}
               {COLUMNS.map((column) => {
                 if (column.id === "cited" && !showCited) return null
                 const active = sort?.id === column.id
@@ -286,7 +303,11 @@ function PaperTable({
                     key={column.id}
                     scope="col"
                     aria-sort={active ? (sort.dir === "asc" ? "ascending" : "descending") : "none"}
-                    className={cn("px-2 py-2 font-medium", column.align === "end" && "text-right", column.className)}
+                    className={cn(
+                      compact ? "px-1.5 py-1.5 font-medium first:pl-0 last:pr-0" : "px-2 py-2 font-medium",
+                      column.align === "end" && "text-right",
+                      column.className,
+                    )}
                   >
                     <button
                       type="button"
@@ -305,7 +326,7 @@ function PaperTable({
             </tr>
           </thead>
           <tbody>
-            {rows.map((item, index) => {
+            {shownRows.map((item, index) => {
               const meta = paperMetaLine(item)
               return (
                 <tr
@@ -315,6 +336,7 @@ function PaperTable({
                   aria-selected={selectedId === item.id}
                   className={cn(
                     "group/paper border-t align-top outline-none focus-visible:bg-accent/40",
+                    compact && "first:border-t-0",
                     selectedId === item.id ? "bg-accent/50" : "hover:bg-muted/40",
                     onSelect !== undefined && "cursor-pointer",
                   )}
@@ -328,21 +350,49 @@ function PaperTable({
                     onSelect(item)
                   }}
                 >
-                  <td className="w-11 px-1 py-2 text-center text-xs text-muted-foreground tabular-nums">
-                    {String(index + 1).padStart(2, "0")}
-                  </td>
-                  <td className="min-w-0 px-2 py-2">
+                  {!compact ? (
+                    <td className="w-11 px-1 py-2 text-center text-xs text-muted-foreground tabular-nums">
+                      {String(index + 1).padStart(2, "0")}
+                    </td>
+                  ) : null}
+                  <td className={cn("min-w-0", compact ? "py-2.5 pr-2 pl-0" : "px-2 py-2")}>
                     <div className="flex min-w-0 flex-col gap-0.5">
-                      <span className="line-clamp-2 font-medium break-words">
+                      <span className="line-clamp-2 font-medium break-words text-foreground">
                         <Highlight text={item.title || "（无题名）"} query={highlight} />
                       </span>
-                      {meta !== "" ? (
-                        <span className="flex min-w-0 items-center gap-1">
-                          <span className="min-w-0 truncate text-xs text-muted-foreground">{meta}</span>
+                      {meta !== "" || item.tag || (item.citationCount != null && item.citationCount > 0) ? (
+                        <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-muted-foreground">
+                          {item.tag ? (
+                            <span className="shrink-0 rounded-sm bg-muted px-1 py-px text-xs font-medium text-foreground">
+                              {item.tag}
+                            </span>
+                          ) : null}
+                          {meta !== "" ? (
+                            <span className="min-w-0 truncate">{meta}</span>
+                          ) : null}
                           {item.jcr ? (
                             <span className="shrink-0 rounded-full border px-1.5 text-xs text-muted-foreground @3xl/papers:hidden">
                               JCR {item.jcr}
                             </span>
+                          ) : null}
+                          {item.citationCount != null && item.citationCount > 0 ? (
+                            onJumpCitation ? (
+                              <button
+                                type="button"
+                                onClick={(event) => {
+                                  event.stopPropagation()
+                                  onJumpCitation(item)
+                                }}
+                                onDoubleClick={(event) => event.stopPropagation()}
+                                className="shrink-0 cursor-pointer font-mono text-xs text-primary underline-offset-2 hover:underline focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring tabular-nums"
+                              >
+                                引用 {item.citationCount} 处
+                              </button>
+                            ) : (
+                              <span className="shrink-0 font-mono text-xs tabular-nums">
+                                引用 {item.citationCount} 处
+                              </span>
+                            )
                           ) : null}
                         </span>
                       ) : null}
@@ -372,7 +422,7 @@ function PaperTable({
                       {citedByText(item.citedBy)}
                     </td>
                   ) : null}
-                  <td className="w-[7.5rem] px-2 py-2">
+                  <td className={cn("w-24", compact ? "py-2.5 pr-0 pl-2" : "px-2 py-2")}>
                     <FullTextCell
                       item={item}
                       fetching={fetchingId === item.id}
@@ -386,7 +436,19 @@ function PaperTable({
           </tbody>
         </table>
       </div>
-      {footer}
+      {pageSize && shownRows.length < rows.length ? (
+        <div className="pt-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="xs"
+            onClick={() => setVisibleLimit((limit) => limit + pageSize)}
+          >
+            显示更多（{shownRows.length}/{rows.length}）
+          </Button>
+        </div>
+      ) : null}
+      {!compact ? footer : null}
     </div>
   )
 }
