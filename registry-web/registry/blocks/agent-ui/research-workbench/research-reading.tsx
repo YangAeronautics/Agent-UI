@@ -143,7 +143,7 @@ export function StageTabs<T extends string>({
             onClick={() => onChange(option.id)}
             onKeyDown={(event) => navigate(event, index)}
             className={cn(
-              "inline-flex h-10 shrink-0 cursor-pointer items-center border-b-2 text-sm font-medium whitespace-nowrap outline-none focus-visible:inset-ring-2 focus-visible:inset-ring-ring",
+              "inline-flex h-9 shrink-0 cursor-pointer items-center border-b-2 text-xs font-medium whitespace-nowrap outline-none focus-visible:inset-ring-2 focus-visible:inset-ring-ring",
               selected
                 ? "border-foreground text-foreground"
                 : "border-transparent text-muted-foreground hover:text-foreground"

@@ -1221,7 +1221,7 @@ export function ObjectFinderPopover({
       aria-label="对象分层切换器"
       data-slot="object-finder-popover"
       className={cn(
-        "absolute inset-x-3 top-11 z-40 flex min-w-0 flex-col overflow-hidden rounded-lg border bg-popover text-popover-foreground shadow-lg",
+        "absolute inset-x-3 top-10 z-40 flex min-w-0 flex-col overflow-hidden rounded-lg border bg-popover text-popover-foreground shadow-lg",
         className,
       )}
     >

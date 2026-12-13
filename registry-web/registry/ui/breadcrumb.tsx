@@ -53,14 +53,14 @@ export function Breadcrumb({
         data-slot="breadcrumb-list"
         className={cn(
           "flex w-full min-w-0 items-center",
-          compact ? "gap-1.5" : "gap-2.5 px-1",
+          compact ? "gap-1" : "gap-2.5 px-1",
         )}
       >
         {items.map((item, index) => (
           <Fragment key={item.key ?? index}>
             {index > 0 ? (
               <li aria-hidden data-slot="breadcrumb-separator" className="flex shrink-0 items-center">
-                <ChevronRightIcon className="size-3 shrink-0 text-muted-foreground rtl:-scale-x-100" />
+                <ChevronRightIcon className="size-3 shrink-0 text-muted-foreground/50 rtl:-scale-x-100" />
               </li>
             ) : null}
             {item}
@@ -109,14 +109,14 @@ export function BreadcrumbItem({
   const isFluid = fluid ?? current
   const content = (
     <>
-      {Icon ? <Icon className="size-4 shrink-0" aria-hidden /> : null}
+      {Icon ? <Icon className="size-3.5 shrink-0" aria-hidden /> : null}
       <span
         title={title}
         className={cn("min-w-0 truncate", !isFluid && "max-w-40")}
       >
         {children}
       </span>
-      {TrailingIcon ? <TrailingIcon className="size-3 shrink-0 opacity-70" aria-hidden /> : null}
+      {TrailingIcon ? <TrailingIcon className="size-3 shrink-0 opacity-60" aria-hidden /> : null}
     </>
   )
 
@@ -134,7 +134,7 @@ export function BreadcrumbItem({
           aria-expanded={ariaExpanded}
           aria-haspopup={ariaHaspopup}
           className={cn(
-            "-mx-1 flex min-w-0 max-w-full cursor-pointer items-center gap-1 rounded-md px-1 py-0.5 text-xs font-medium whitespace-nowrap text-foreground",
+            "inline-flex min-w-0 max-w-full cursor-pointer items-center gap-0.5 rounded-md px-1 py-0.5 text-sm font-semibold whitespace-nowrap text-foreground",
             "outline-none transition-colors duration-150 ease-out motion-reduce:transition-none",
             "hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring",
             active && "bg-accent",
@@ -153,7 +153,7 @@ export function BreadcrumbItem({
         aria-current="page"
         data-slot="breadcrumb-page"
         className={cn(
-          "flex min-w-0 flex-1 items-center gap-1.5 text-xs font-medium whitespace-nowrap text-foreground",
+          "flex min-w-0 flex-1 items-center gap-1.5 text-sm font-semibold whitespace-nowrap text-foreground",
           className,
         )}
       >
@@ -163,12 +163,12 @@ export function BreadcrumbItem({
   }
 
   const labelClass = cn(
-    "flex min-w-0 items-center gap-1.5 text-xs font-medium whitespace-nowrap text-muted-foreground",
+    "flex min-w-0 items-center gap-1 text-xs font-medium whitespace-nowrap text-muted-foreground",
     className,
   )
   const interactiveClass = cn(
     labelClass,
-    "-mx-1 cursor-pointer rounded-md px-1 py-0.5",
+    "cursor-pointer rounded-md px-1 py-0.5",
     "outline-none transition-colors duration-150 ease-out motion-reduce:transition-none",
     "hover:bg-accent hover:text-foreground",
     "focus-visible:ring-2 focus-visible:ring-ring",
@@ -177,7 +177,7 @@ export function BreadcrumbItem({
 
   if (href) {
     return (
-      <li data-slot="breadcrumb-item" className="flex shrink-0 items-center">
+      <li data-slot="breadcrumb-item" className="flex shrink-0 items-center first:-ml-1">
         <a
           href={href}
           data-slot="breadcrumb-link"
@@ -194,7 +194,7 @@ export function BreadcrumbItem({
 
   if (onClick) {
     return (
-      <li data-slot="breadcrumb-item" className="flex shrink-0 items-center">
+      <li data-slot="breadcrumb-item" className="flex shrink-0 items-center first:-ml-1">
         <button
           type="button"
           data-slot="breadcrumb-link"

@@ -36,12 +36,12 @@ export function RecordBar({
     const hasSecondRow = Boolean(children) || Boolean(aside)
     return (
       <header data-slot="research-record-header" className="@container/record relative min-w-0 shrink-0 border-b">
-        <div className="flex min-h-10 min-w-0 items-center gap-2 px-3 py-1.5 @md/record:px-4">
+        <div className="flex min-h-9 min-w-0 items-center gap-2 px-3 pt-2 pb-1 @md/record:px-4">
           <div data-slot="research-record-title" className="min-w-0 flex-1">
             {heading.breadcrumb}
           </div>
           {heading.status || heading.actions ? (
-            <div className="flex shrink-0 items-center justify-end gap-1 text-xs">
+            <div className="-mr-2 flex shrink-0 items-center justify-end gap-1 text-xs">
               {heading.status}
               {heading.actions}
             </div>
@@ -49,10 +49,10 @@ export function RecordBar({
         </div>
         {heading.overlay}
         {hasSecondRow ? (
-          <div className="flex min-w-0 items-end justify-between gap-2 px-3 @md/record:px-4">
+          <div className="flex min-w-0 items-center justify-between gap-2 px-3 @md/record:px-4">
             <div className="min-w-0 flex-1">{children}</div>
             {aside ? (
-              <div data-slot="research-record-aside" className="flex shrink-0 items-center pb-1.5">
+              <div data-slot="research-record-aside" className="-mr-2 flex shrink-0 items-center">
                 {aside}
               </div>
             ) : null}
