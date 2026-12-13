@@ -51,7 +51,7 @@ function ResearchAccountDialog({
   account,
   actions,
   onOpenChange,
-  onModeChange,
+  onModeChange: _onModeChange,
 }: ResearchAccountDialogProps) {
   const [authTab, setAuthTab] = React.useState<"login" | "register">("login")
   const [rechargeTab, setRechargeTab] = React.useState<RechargeTab>("redeem")

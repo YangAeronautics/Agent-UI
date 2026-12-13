@@ -1547,7 +1547,8 @@ export interface ResearchLibraryProps {
   ) => Promise<ResearchGlossaryTerm | undefined> | ResearchGlossaryTerm | undefined
   onAskMaterialQuestion?: (
     materialId: string,
-    question: string
+    question: string,
+    history?: readonly { role: "user" | "assistant"; content: string }[]
   ) => Promise<string> | string
   onDistillMaterialQa?: (
     materialId: string,
@@ -1753,7 +1754,8 @@ export interface ResearchWorkbenchProps extends ResearchCanvasActions, ResearchT
   ) => Promise<ResearchGlossaryTerm | undefined> | ResearchGlossaryTerm | undefined
   onAskMaterialQuestion?: (
     materialId: string,
-    question: string
+    question: string,
+    history?: readonly { role: "user" | "assistant"; content: string }[]
   ) => Promise<string> | string
   onDistillMaterialQa?: (
     materialId: string,
@@ -1769,6 +1771,7 @@ export interface ResearchWorkbenchProps extends ResearchCanvasActions, ResearchT
   onLoadPaperReader?: (paperId: string) => Promise<ResearchPaperReaderData>
   onLoadPaperPdf?: (paperId: string, signal: AbortSignal) => Promise<ResearchPaperPdfPayload>
   onCuratePaperText?: (paperId: string) => Promise<readonly ResearchTextMaterialEntry[]>
+  onSelectSentence?: (payload: ResearchSentenceDetailPayload) => void
   onRecallTextMaterials?: (query: {
     sectionTag?: ResearchTextSectionTag | "all"
     intentTag?: ResearchTextIntentTag | "all"
