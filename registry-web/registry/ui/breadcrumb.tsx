@@ -75,25 +75,35 @@ export interface BreadcrumbItemProps {
   children?: ReactNode
   /** Optional leading icon. Inherits the crumb color. */
   icon?: BreadcrumbIcon
+  /** Optional trailing icon (e.g. a dropdown chevron on a switcher crumb). */
+  trailingIcon?: BreadcrumbIcon
   href?: string
   onClick?: () => void
-  /** Active page: not interactive, full foreground. */
+  /** Active page: full foreground; interactive when combined with `onClick`. */
   current?: boolean
+  /** Highlight an interactive crumb while its attached menu or switcher is open. */
+  active?: boolean
   /** Allow the text label to stretch up to available width instead of capping at `max-w-40`. */
   fluid?: boolean
   /** Native tooltip for truncated titles. */
   title?: string
+  "aria-expanded"?: boolean
+  "aria-haspopup"?: "menu" | "listbox" | "tree" | "grid" | "dialog" | boolean
   className?: string
 }
 
 export function BreadcrumbItem({
   children,
   icon: Icon,
+  trailingIcon: TrailingIcon,
   href,
   onClick,
   current = false,
+  active = false,
   fluid,
   title,
+  "aria-expanded": ariaExpanded,
+  "aria-haspopup": ariaHaspopup,
   className,
 }: BreadcrumbItemProps) {
   const isFluid = fluid ?? current
@@ -106,8 +116,36 @@ export function BreadcrumbItem({
       >
         {children}
       </span>
+      {TrailingIcon ? <TrailingIcon className="size-3 shrink-0 opacity-70" aria-hidden /> : null}
     </>
   )
+
+  if (current && onClick) {
+    return (
+      <li
+        aria-current="page"
+        data-slot="breadcrumb-page"
+        className="flex min-w-0 flex-1 items-center"
+      >
+        <button
+          type="button"
+          data-slot="breadcrumb-link"
+          onClick={onClick}
+          aria-expanded={ariaExpanded}
+          aria-haspopup={ariaHaspopup}
+          className={cn(
+            "-mx-1 flex min-w-0 max-w-full cursor-pointer items-center gap-1 rounded-md px-1 py-0.5 text-xs font-medium whitespace-nowrap text-foreground",
+            "outline-none transition-colors duration-150 ease-out motion-reduce:transition-none",
+            "hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring",
+            active && "bg-accent",
+            className,
+          )}
+        >
+          {content}
+        </button>
+      </li>
+    )
+  }
 
   if (current) {
     return (
@@ -134,12 +172,20 @@ export function BreadcrumbItem({
     "outline-none transition-colors duration-150 ease-out motion-reduce:transition-none",
     "hover:bg-accent hover:text-foreground",
     "focus-visible:ring-2 focus-visible:ring-ring",
+    active && "bg-accent text-foreground",
   )
 
   if (href) {
     return (
       <li data-slot="breadcrumb-item" className="flex shrink-0 items-center">
-        <a href={href} data-slot="breadcrumb-link" onClick={onClick} className={interactiveClass}>
+        <a
+          href={href}
+          data-slot="breadcrumb-link"
+          onClick={onClick}
+          aria-expanded={ariaExpanded}
+          aria-haspopup={ariaHaspopup}
+          className={interactiveClass}
+        >
           {content}
         </a>
       </li>
@@ -149,7 +195,14 @@ export function BreadcrumbItem({
   if (onClick) {
     return (
       <li data-slot="breadcrumb-item" className="flex shrink-0 items-center">
-        <button type="button" data-slot="breadcrumb-link" onClick={onClick} className={interactiveClass}>
+        <button
+          type="button"
+          data-slot="breadcrumb-link"
+          onClick={onClick}
+          aria-expanded={ariaExpanded}
+          aria-haspopup={ariaHaspopup}
+          className={interactiveClass}
+        >
           {content}
         </button>
       </li>

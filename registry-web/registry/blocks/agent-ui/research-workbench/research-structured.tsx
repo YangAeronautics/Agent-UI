@@ -1,7 +1,13 @@
 "use client"
 
 import * as React from "react"
-import { ArrowDownIcon, ArrowUpIcon, ChevronDownIcon } from "lucide-react"
+import {
+  ArrowDownIcon,
+  ArrowUpIcon,
+  ChevronDownIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+} from "lucide-react"
 
 import { cn } from "@/registry/lib/utils"
 import { Badge } from "@/registry/ui/badge"
@@ -152,6 +158,10 @@ export interface ComparisonColumn {
 export interface ComparisonCellValue {
   readonly text: string
   readonly status: ComparisonCellStatus
+  /** Optional custom inline renderer (e.g. RiskDotStrip or Badge). */
+  readonly node?: React.ReactNode
+  /** Prevent wrapping for short status badges or numeric columns. */
+  readonly nowrap?: boolean
   readonly onActivate?: () => void
 }
 
@@ -165,6 +175,10 @@ export interface ComparisonMatrixProps {
   readonly rowHeaderLabel?: string
   readonly columns: readonly ComparisonColumn[]
   readonly rows: readonly ComparisonRow[]
+  /** Optional selected row id for master-detail tables. */
+  readonly selectedRowId?: string
+  /** Optional row selection handler; makes rows interactive. */
+  readonly onSelectRow?: (rowId: string) => void
   /** Optional trailing header control (e.g. a Popover button to append a column). */
   readonly headerAction?: React.ReactNode
   readonly emptyText?: string
@@ -176,6 +190,8 @@ export function ComparisonMatrix({
   rowHeaderLabel = "对象",
   columns,
   rows,
+  selectedRowId,
+  onSelectRow,
   headerAction,
   emptyText = "暂无对比数据",
   className,
@@ -223,49 +239,84 @@ export function ComparisonMatrix({
           </tr>
         </thead>
         <tbody>
-          {rows.map((row) => (
-            <tr key={row.id} className="border-b align-top last:border-b-0 hover:bg-muted/30">
-              <th scope="row" className="px-3 py-2 text-left font-medium whitespace-nowrap text-foreground">
-                {row.label}
-              </th>
-              {columns.map((column) => {
-                const cell = row.values[column.key]
-                const status: ComparisonCellStatus = cell?.status ?? "not_reported"
-                const display =
-                  cell?.text?.trim() ||
-                  (status === "pending"
-                    ? "待补齐"
-                    : status === "not_reported"
-                      ? "未报告"
-                      : "—")
-                const cellClass = cn(
-                  "break-words tabular-nums",
-                  status === "not_reported" && "text-muted-foreground",
-                  status === "uncertain" && "italic text-muted-foreground",
-                  status === "pending" && "italic text-primary",
-                )
-                return (
-                  <td key={column.key} data-status={status} className="px-3 py-2">
-                    {cell?.onActivate ? (
-                      <button
-                        type="button"
-                        onClick={cell.onActivate}
-                        className={cn(
-                          cellClass,
-                          "cursor-pointer text-left underline decoration-border underline-offset-2 hover:decoration-foreground focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                        )}
-                      >
-                        {display}
-                      </button>
-                    ) : (
-                      <span className={cellClass}>{display}</span>
-                    )}
-                  </td>
-                )
-              })}
-              {headerAction ? <td className="px-2 py-2" aria-hidden /> : null}
-            </tr>
-          ))}
+          {rows.map((row) => {
+            const isSelected = Boolean(onSelectRow && selectedRowId === row.id)
+            return (
+              <tr
+                key={row.id}
+                data-selected={isSelected ? "true" : undefined}
+                aria-selected={onSelectRow ? isSelected : undefined}
+                onClick={onSelectRow ? () => onSelectRow(row.id) : undefined}
+                className={cn(
+                  "border-b align-top last:border-b-0 transition-colors duration-150 motion-reduce:transition-none",
+                  onSelectRow && "cursor-pointer",
+                  isSelected ? "bg-accent/60" : "hover:bg-muted/30",
+                )}
+              >
+                <th scope="row" className="px-3 py-2 text-left font-medium whitespace-nowrap text-foreground">
+                  {onSelectRow ? (
+                    <button
+                      type="button"
+                      onClick={(event) => {
+                        event.stopPropagation()
+                        onSelectRow(row.id)
+                      }}
+                      className="cursor-pointer text-left font-medium text-foreground focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      {row.label}
+                    </button>
+                  ) : (
+                    row.label
+                  )}
+                </th>
+                {columns.map((column) => {
+                  const cell = row.values[column.key]
+                  const status: ComparisonCellStatus = cell?.status ?? "not_reported"
+                  const display =
+                    cell?.text?.trim() ||
+                    (status === "pending"
+                      ? "待补齐"
+                      : status === "not_reported"
+                        ? "未报告"
+                        : "—")
+                  const cellClass = cn(
+                    cell?.nowrap ? "whitespace-nowrap tabular-nums" : "break-words tabular-nums",
+                    status === "not_reported" && "text-muted-foreground",
+                    status === "uncertain" && "italic text-muted-foreground",
+                    status === "pending" && "italic text-primary",
+                  )
+                  return (
+                    <td
+                      key={column.key}
+                      data-status={status}
+                      className={cn("px-3 py-2", cell?.nowrap && "whitespace-nowrap")}
+                    >
+                      {cell?.node ? (
+                        cell.node
+                      ) : cell?.onActivate ? (
+                        <button
+                          type="button"
+                          onClick={(event) => {
+                            event.stopPropagation()
+                            cell.onActivate?.()
+                          }}
+                          className={cn(
+                            cellClass,
+                            "cursor-pointer text-left underline decoration-border underline-offset-2 hover:decoration-foreground focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                          )}
+                        >
+                          {display}
+                        </button>
+                      ) : (
+                        <span className={cellClass}>{display}</span>
+                      )}
+                    </td>
+                  )
+                })}
+                {headerAction ? <td className="px-2 py-2" aria-hidden /> : null}
+              </tr>
+            )
+          })}
         </tbody>
       </table>
     </div>
@@ -914,6 +965,432 @@ export function RoundSeverityStrip({
         })}
       </div>
       {trailingAction ? <div className="flex shrink-0 items-center">{trailingAction}</div> : null}
+    </div>
+  )
+}
+
+/* -------------------------------------------------------------------------- */
+/* 11. RiskDotStrip — compact multi-dimension OKLCH feasibility dot indicator */
+/* -------------------------------------------------------------------------- */
+
+export type RiskDotLevel = "low" | "medium" | "high" | "unknown"
+
+export interface RiskDotItem {
+  readonly id: string
+  readonly label: string
+  readonly level: RiskDotLevel
+  readonly note?: string
+}
+
+export interface RiskDotStripProps {
+  readonly items: readonly RiskDotItem[]
+  readonly ariaLabel?: string
+  readonly className?: string
+  readonly ref?: React.Ref<HTMLSpanElement>
+}
+
+const RISK_DOT_CLASS: Record<RiskDotLevel, string> = {
+  low: "bg-primary",
+  medium: "bg-chart-4",
+  high: "bg-destructive",
+  unknown: "bg-muted-foreground/30",
+}
+
+const RISK_LEVEL_LABEL: Record<RiskDotLevel, string> = {
+  low: "低风险",
+  medium: "中风险",
+  high: "高风险",
+  unknown: "待评估",
+}
+
+export function RiskDotStrip({
+  items,
+  ariaLabel,
+  className,
+  ref,
+}: RiskDotStripProps) {
+  const summary = items
+    .map((item) => `${item.label}:${RISK_LEVEL_LABEL[item.level]}${item.note ? `(${item.note})` : ""}`)
+    .join(" · ")
+
+  return (
+    <span
+      ref={ref}
+      role="img"
+      data-slot="risk-dot-strip"
+      aria-label={ariaLabel ?? summary}
+      title={summary}
+      className={cn("inline-flex items-center gap-1 whitespace-nowrap", className)}
+    >
+      {items.map((item) => (
+        <span
+          key={item.id}
+          data-level={item.level}
+          className={cn("size-2 shrink-0 rounded-full", RISK_DOT_CLASS[item.level])}
+        />
+      ))}
+    </span>
+  )
+}
+
+/* -------------------------------------------------------------------------- */
+/* 12. EvalSummaryStrip — compact 3-column independent assessment strip       */
+/* -------------------------------------------------------------------------- */
+
+export interface EvalSummaryCell {
+  readonly id: string
+  readonly label: string
+  readonly value: React.ReactNode
+  readonly note?: string
+}
+
+export interface EvalSummaryStripProps {
+  readonly cells: readonly EvalSummaryCell[]
+  readonly className?: string
+  readonly ref?: React.Ref<HTMLDivElement>
+}
+
+export function EvalSummaryStrip({ cells, className, ref }: EvalSummaryStripProps) {
+  if (!cells.length) return null
+  return (
+    <div
+      ref={ref}
+      data-slot="eval-summary-strip"
+      className={cn(
+        "@container/eval grid grid-cols-1 divide-y rounded-lg border bg-card @sm/eval:grid-cols-3 @sm/eval:divide-x @sm/eval:divide-y-0",
+        className,
+      )}
+    >
+      {cells.map((cell) => (
+        <div key={cell.id} className="flex min-w-0 flex-col gap-1 px-3 py-2.5">
+          <span className="text-xs text-muted-foreground">{cell.label}</span>
+          <div className="min-w-0 text-sm font-semibold text-foreground">{cell.value}</div>
+          {cell.note ? (
+            <span className="text-xs leading-snug break-words text-muted-foreground">{cell.note}</span>
+          ) : null}
+        </div>
+      ))}
+    </div>
+  )
+}
+
+/* -------------------------------------------------------------------------- */
+/* 13. ObjectFinderPopover — Finder sliding-column hierarchical switcher      */
+/* -------------------------------------------------------------------------- */
+
+export interface ObjectFinderNode {
+  readonly id: string
+  readonly label: string
+  readonly meta?: string
+  readonly isOpen?: boolean
+  readonly isActive?: boolean
+  readonly children?: readonly ObjectFinderNode[]
+}
+
+export interface ObjectFinderPopoverProps {
+  readonly open: boolean
+  readonly onOpenChange: (open: boolean) => void
+  readonly roots: readonly ObjectFinderNode[]
+  readonly activeLeafId?: string
+  readonly initialDepth?: number
+  readonly rootLabel?: string
+  readonly emptyText?: string
+  readonly footerHint?: string
+  readonly onSelectLeaf: (leaf: ObjectFinderNode, options: { newTab: boolean }) => void
+  readonly className?: string
+  readonly ref?: React.Ref<HTMLDivElement>
+}
+
+function findNodePath(
+  nodes: readonly ObjectFinderNode[],
+  targetId: string | undefined,
+): ObjectFinderNode[] {
+  if (!targetId) return []
+  for (const node of nodes) {
+    if (node.id === targetId) return [node]
+    if (node.children?.length) {
+      const childPath = findNodePath(node.children, targetId)
+      if (childPath.length) return [node, ...childPath]
+    }
+  }
+  return []
+}
+
+function defaultOpenPath(
+  roots: readonly ObjectFinderNode[],
+  activeLeafId: string | undefined,
+  initialDepth: number,
+): ObjectFinderNode[] {
+  const found = findNodePath(roots, activeLeafId)
+  if (found.length) {
+    return initialDepth <= 0 ? found.slice(0, 1) : found.slice(0, Math.min(found.length, initialDepth + 1))
+  }
+  const first = roots[0]
+  return first ? [first] : []
+}
+
+export function ObjectFinderPopover({
+  open,
+  onOpenChange,
+  roots,
+  activeLeafId,
+  initialDepth = 2,
+  rootLabel = "全部对象",
+  emptyText = "当前课题暂无可切换对象",
+  footerHint = "已开对象直切原页签 · ⌘/Ctrl 新开",
+  onSelectLeaf,
+  className,
+  ref,
+}: ObjectFinderPopoverProps) {
+  const containerRef = React.useRef<HTMLDivElement | null>(null)
+  const colsRef = React.useRef<HTMLDivElement | null>(null)
+  const [path, setPath] = React.useState<readonly ObjectFinderNode[]>(() =>
+    defaultOpenPath(roots, activeLeafId, initialDepth),
+  )
+  const [pendingFocus, setPendingFocus] = React.useState<{ col: number; row: number } | null>(null)
+
+  React.useEffect(() => {
+    if (!open) return
+    const nextPath = defaultOpenPath(roots, activeLeafId, initialDepth)
+    setPath(nextPath)
+    const nextCols: readonly (readonly ObjectFinderNode[])[] = [
+      roots,
+      ...nextPath.filter((n) => Boolean(n.children?.length)).map((n) => n.children!),
+    ]
+    const focusCol = Math.min(Math.max(0, initialDepth), Math.max(0, nextCols.length - 1))
+    const colNodes = nextCols[focusCol] ?? []
+    const focusRow = Math.max(0, colNodes.findIndex((n) => n.id === nextPath[focusCol]?.id))
+    setPendingFocus({ col: focusCol, row: focusRow })
+  }, [open, roots, activeLeafId, initialDepth])
+
+  React.useEffect(() => {
+    if (!open) return
+    const handlePointerDown = (event: MouseEvent) => {
+      const target = event.target as Node | null
+      if (!target) return
+      if (containerRef.current?.contains(target)) return
+      if ((target as Element).closest?.('[data-slot="breadcrumb"]')) return
+      onOpenChange(false)
+    }
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault()
+        onOpenChange(false)
+      }
+    }
+    document.addEventListener("mousedown", handlePointerDown)
+    document.addEventListener("keydown", handleKeyDown)
+    return () => {
+      document.removeEventListener("mousedown", handlePointerDown)
+      document.removeEventListener("keydown", handleKeyDown)
+    }
+  }, [open, onOpenChange])
+
+  const columns = React.useMemo<readonly (readonly ObjectFinderNode[])[]>(() => {
+    const out: (readonly ObjectFinderNode[])[] = [roots]
+    for (const node of path) {
+      if (node.children?.length) out.push(node.children)
+    }
+    return out
+  }, [roots, path])
+
+  React.useEffect(() => {
+    if (!open || !pendingFocus || !colsRef.current) return
+    const target = colsRef.current.querySelector<HTMLButtonElement>(
+      `[data-finder-col="${pendingFocus.col}"][data-finder-row="${pendingFocus.row}"]`,
+    )
+    if (target) {
+      target.focus({ preventScroll: true })
+      target.scrollIntoView?.({ block: "nearest", inline: "nearest" })
+    }
+    setPendingFocus(null)
+  }, [open, pendingFocus, columns])
+
+  if (!open) return null
+
+  const setMergedRef = (el: HTMLDivElement | null) => {
+    containerRef.current = el
+    if (typeof ref === "function") ref(el)
+    else if (ref) ref.current = el
+  }
+
+  return (
+    <div
+      ref={setMergedRef}
+      role="dialog"
+      aria-label="对象分层切换器"
+      data-slot="object-finder-popover"
+      className={cn(
+        "absolute inset-x-3 top-11 z-40 flex min-w-0 flex-col overflow-hidden rounded-lg border bg-popover text-popover-foreground shadow-lg",
+        className,
+      )}
+    >
+      <div className="flex min-w-0 items-center gap-1.5 border-b bg-muted/40 px-2 py-1.5">
+        <button
+          type="button"
+          disabled={!path.length}
+          aria-label="返回上一级"
+          onClick={() => {
+            const next = path.slice(0, -1)
+            setPath(next)
+            setPendingFocus({ col: Math.max(0, next.length - 1), row: 0 })
+          }}
+          className="inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <ChevronLeftIcon className="size-3.5" aria-hidden />
+        </button>
+        <nav aria-label="当前目录" className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto text-xs">
+          <button
+            type="button"
+            onClick={() => {
+              setPath([])
+              setPendingFocus({ col: 0, row: 0 })
+            }}
+            className={cn(
+              "shrink-0 cursor-pointer rounded-sm px-1 py-0.5 transition-colors hover:bg-accent hover:text-foreground",
+              path.length === 0 ? "font-medium text-foreground" : "text-muted-foreground",
+            )}
+          >
+            {rootLabel}
+          </button>
+          {path.map((node, index) => (
+            <React.Fragment key={node.id}>
+              <span aria-hidden className="text-muted-foreground/60">/</span>
+              <button
+                type="button"
+                onClick={() => {
+                  setPath(path.slice(0, index + 1))
+                  setPendingFocus({ col: index, row: 0 })
+                }}
+                className={cn(
+                  "max-w-36 shrink-0 cursor-pointer truncate rounded-sm px-1 py-0.5 transition-colors hover:bg-accent hover:text-foreground",
+                  index === path.length - 1 ? "font-medium text-foreground" : "text-muted-foreground",
+                )}
+              >
+                {node.label}
+              </button>
+            </React.Fragment>
+          ))}
+        </nav>
+      </div>
+
+      {!roots.length ? (
+        <div className="px-4 py-6 text-center text-xs text-muted-foreground">{emptyText}</div>
+      ) : (
+        <div
+          ref={colsRef}
+          className="flex min-w-0 divide-x overflow-x-auto bg-popover"
+        >
+          {columns.map((nodes, colIdx) => {
+            const selectedId = path[colIdx]?.id
+            return (
+              <ul
+                key={colIdx === 0 ? "root" : path[colIdx - 1]?.id ?? colIdx}
+                role="listbox"
+                aria-label={`第 ${colIdx + 1} 级对象列表`}
+                className="flex max-h-64 w-44 shrink-0 flex-col gap-0.5 overflow-y-auto p-1"
+              >
+                {nodes.map((node, rowIdx) => {
+                  const hasChildren = Boolean(node.children?.length)
+                  const isSelected = node.id === selectedId || (!hasChildren && node.id === activeLeafId)
+                  return (
+                    <li key={node.id} role="presentation">
+                      <button
+                        type="button"
+                        role="option"
+                        aria-selected={isSelected}
+                        data-finder-col={colIdx}
+                        data-finder-row={rowIdx}
+                        tabIndex={isSelected || (!selectedId && rowIdx === 0) ? 0 : -1}
+                        onClick={(event) => {
+                          if (hasChildren) {
+                            const nextPath = [...path.slice(0, colIdx), node]
+                            setPath(nextPath)
+                            setPendingFocus({ col: colIdx + 1, row: 0 })
+                          } else {
+                            onSelectLeaf(node, { newTab: event.metaKey || event.ctrlKey })
+                            onOpenChange(false)
+                          }
+                        }}
+                        onKeyDown={(event) => {
+                          if (event.key === "ArrowDown" && rowIdx < nodes.length - 1) {
+                            event.preventDefault()
+                            const nextNode = nodes[rowIdx + 1]!
+                            setPath([...path.slice(0, colIdx), nextNode])
+                            setPendingFocus({ col: colIdx, row: rowIdx + 1 })
+                          } else if (event.key === "ArrowUp" && rowIdx > 0) {
+                            event.preventDefault()
+                            const prevNode = nodes[rowIdx - 1]!
+                            setPath([...path.slice(0, colIdx), prevNode])
+                            setPendingFocus({ col: colIdx, row: rowIdx - 1 })
+                          } else if (event.key === "ArrowRight" && hasChildren && node.children?.length) {
+                            event.preventDefault()
+                            setPath([...path.slice(0, colIdx), node, node.children[0]!])
+                            setPendingFocus({ col: colIdx + 1, row: 0 })
+                          } else if (event.key === "ArrowLeft" && colIdx > 0) {
+                            event.preventDefault()
+                            const parentNode = path[colIdx - 1]
+                            const parentCol = columns[colIdx - 1] ?? []
+                            const parentRow = Math.max(0, parentCol.findIndex((item) => item.id === parentNode?.id))
+                            setPath(path.slice(0, colIdx))
+                            setPendingFocus({ col: colIdx - 1, row: parentRow })
+                          } else if (event.key === "Enter" || event.key === " ") {
+                            event.preventDefault()
+                            if (hasChildren && node.children?.length) {
+                              setPath([...path.slice(0, colIdx), node, node.children[0]!])
+                              setPendingFocus({ col: colIdx + 1, row: 0 })
+                            } else {
+                              onSelectLeaf(node, { newTab: event.metaKey || event.ctrlKey })
+                              onOpenChange(false)
+                            }
+                          }
+                        }}
+                        className={cn(
+                          "flex w-full cursor-pointer items-center justify-between gap-1.5 rounded-md px-2 py-1.5 text-left text-xs transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none",
+                          isSelected
+                            ? "bg-accent font-medium text-accent-foreground"
+                            : "text-foreground hover:bg-muted/60",
+                        )}
+                      >
+                        <span className="flex min-w-0 flex-1 items-center gap-1.5">
+                          {!hasChildren && node.isOpen ? (
+                            <span
+                              aria-label="已打开"
+                              title="已打开"
+                              className="size-1.5 shrink-0 rounded-full bg-primary"
+                            />
+                          ) : null}
+                          <span className="min-w-0 truncate" title={node.label}>
+                            {node.label}
+                          </span>
+                        </span>
+                        {hasChildren ? (
+                          <span className="inline-flex shrink-0 items-center gap-1 text-muted-foreground">
+                            {node.meta ? <span className="font-mono text-xs tabular-nums">{node.meta}</span> : null}
+                            <ChevronRightIcon className="size-3" aria-hidden />
+                          </span>
+                        ) : node.meta ? (
+                          <span className="shrink-0 font-mono text-xs text-muted-foreground tabular-nums">
+                            {node.meta}
+                          </span>
+                        ) : null}
+                      </button>
+                    </li>
+                  )
+                })}
+              </ul>
+            )
+          })}
+        </div>
+      )}
+
+      <div className="flex items-center justify-between gap-2 border-t bg-muted/30 px-2.5 py-1.5 text-xs text-muted-foreground">
+        <span className="truncate">{footerHint}</span>
+        <span className="inline-flex shrink-0 items-center gap-1 font-mono text-xs">
+          <kbd className="rounded border bg-background px-1">↑↓←→</kbd>
+          <kbd className="rounded border bg-background px-1">↵</kbd>
+        </span>
+      </div>
     </div>
   )
 }

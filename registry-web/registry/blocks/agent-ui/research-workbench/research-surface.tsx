@@ -27,6 +27,7 @@ export function RecordBar({
     type?: string
     title: string
     breadcrumb?: React.ReactNode
+    overlay?: React.ReactNode
     actions?: React.ReactNode
     status?: React.ReactNode
   }
@@ -34,7 +35,7 @@ export function RecordBar({
   if (heading?.breadcrumb) {
     const hasSecondRow = Boolean(children) || Boolean(aside)
     return (
-      <header data-slot="research-record-header" className="@container/record min-w-0 shrink-0 border-b">
+      <header data-slot="research-record-header" className="@container/record relative min-w-0 shrink-0 border-b">
         <div className="flex min-h-10 min-w-0 items-center gap-2 px-3 py-1.5 @md/record:px-4">
           <div data-slot="research-record-title" className="min-w-0 flex-1">
             {heading.breadcrumb}
@@ -46,6 +47,7 @@ export function RecordBar({
             </div>
           ) : null}
         </div>
+        {heading.overlay}
         {hasSecondRow ? (
           <div className="flex min-w-0 items-end justify-between gap-2 px-3 @md/record:px-4">
             <div className="min-w-0 flex-1">{children}</div>
@@ -347,13 +349,16 @@ export function ColumnChart({
 export {
   ComparisonMatrix,
   DimensionScoreBars,
+  EvalSummaryStrip,
   EvidenceChainBar,
   EvidenceComparison,
   EvidenceLadder,
   FindingGroupCard,
   FunnelStrip,
   MeceMatrix,
+  ObjectFinderPopover,
   ProportionBar,
+  RiskDotStrip,
   RoundSeverityStrip,
   type ChainNodeState,
   type ComparisonCellStatus,
@@ -363,6 +368,8 @@ export {
   type ComparisonRow,
   type DimensionScoreBarsProps,
   type DimensionScoreItem,
+  type EvalSummaryCell,
+  type EvalSummaryStripProps,
   type EvidenceChainBarProps,
   type EvidenceChainNode,
   type EvidenceComparisonProps,
@@ -372,10 +379,15 @@ export {
   type FunnelStage,
   type FunnelStripProps,
   type MeceMatrixCell,
+  type ObjectFinderNode,
+  type ObjectFinderPopoverProps,
   type MeceMatrixProps,
   type ProportionBarProps,
   type ProportionSegment,
   type ProportionTone,
+  type RiskDotItem,
+  type RiskDotLevel,
+  type RiskDotStripProps,
   type RoundSeverityItem,
   type RoundSeverityStripProps,
 } from "./research-structured"
