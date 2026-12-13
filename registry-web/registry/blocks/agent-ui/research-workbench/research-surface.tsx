@@ -15,7 +15,7 @@ import {
   CardTitle,
 } from "@/registry/ui/card"
 
-/** 顶栏可选内嵌对象头。侧区始终只挂载一次，窄栏及无页签时回到标题行。 */
+/** 顶栏可选内嵌对象头。支持经典标题行与极简面包屑两行模式。 */
 export function RecordBar({
   children,
   aside,
@@ -23,8 +23,42 @@ export function RecordBar({
 }: {
   children: React.ReactNode
   aside?: React.ReactNode
-  heading?: { type: string; title: string; actions?: React.ReactNode; status?: React.ReactNode }
+  heading?: {
+    type?: string
+    title: string
+    breadcrumb?: React.ReactNode
+    actions?: React.ReactNode
+    status?: React.ReactNode
+  }
 }) {
+  if (heading?.breadcrumb) {
+    const hasSecondRow = Boolean(children) || Boolean(aside)
+    return (
+      <header data-slot="research-record-header" className="@container/record min-w-0 shrink-0 border-b">
+        <div className="flex min-h-10 min-w-0 items-center gap-2 px-3 py-1.5 @md/record:px-4">
+          <div data-slot="research-record-title" className="min-w-0 flex-1">
+            {heading.breadcrumb}
+          </div>
+          {heading.status || heading.actions ? (
+            <div className="flex shrink-0 items-center justify-end gap-1 text-xs">
+              {heading.status}
+              {heading.actions}
+            </div>
+          ) : null}
+        </div>
+        {hasSecondRow ? (
+          <div className="flex min-w-0 items-end justify-between gap-2 px-3 @md/record:px-4">
+            <div className="min-w-0 flex-1">{children}</div>
+            {aside ? (
+              <div data-slot="research-record-aside" className="flex shrink-0 items-center pb-1.5">
+                {aside}
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+      </header>
+    )
+  }
   if (heading) {
     const hasTabs = Boolean(children)
     return (
@@ -38,7 +72,7 @@ export function RecordBar({
             )}
           >
             <h2 title={heading.title} className="line-clamp-2 min-w-0 flex-1 text-sm font-semibold wrap-anywhere @md/record:line-clamp-1 @md/record:text-base">
-              <span className="font-normal text-muted-foreground">{heading.type} · </span>{heading.title}
+              {heading.type ? <span className="font-normal text-muted-foreground">{heading.type} · </span> : null}{heading.title}
             </h2>
             {heading.status || heading.actions ? (
               <div className="flex max-w-3/5 flex-wrap items-center justify-end gap-1 text-xs">
@@ -309,3 +343,39 @@ export function ColumnChart({
     </svg>
   )
 }
+
+export {
+  ComparisonMatrix,
+  DimensionScoreBars,
+  EvidenceChainBar,
+  EvidenceComparison,
+  EvidenceLadder,
+  FindingGroupCard,
+  FunnelStrip,
+  MeceMatrix,
+  ProportionBar,
+  RoundSeverityStrip,
+  type ChainNodeState,
+  type ComparisonCellStatus,
+  type ComparisonCellValue,
+  type ComparisonColumn,
+  type ComparisonMatrixProps,
+  type ComparisonRow,
+  type DimensionScoreBarsProps,
+  type DimensionScoreItem,
+  type EvidenceChainBarProps,
+  type EvidenceChainNode,
+  type EvidenceComparisonProps,
+  type EvidenceComparisonSide,
+  type EvidenceLadderProps,
+  type FindingGroupCardProps,
+  type FunnelStage,
+  type FunnelStripProps,
+  type MeceMatrixCell,
+  type MeceMatrixProps,
+  type ProportionBarProps,
+  type ProportionSegment,
+  type ProportionTone,
+  type RoundSeverityItem,
+  type RoundSeverityStripProps,
+} from "./research-structured"

@@ -3,9 +3,9 @@
   "generatedBy": "scripts/gallery-index.mjs --write",
   "stats": {
     "registry": {
-      "total": 331,
+      "total": 332,
       "byType": {
-        "registry:block": 164,
+        "registry:block": 165,
         "registry:hook": 6,
         "registry:lib": 20,
         "registry:theme": 9,
@@ -22,7 +22,7 @@
     },
     "coverage": {
       "previewed": 187,
-      "internal": 127,
+      "internal": 128,
       "leaf": 9,
       "theme": 8
     }
@@ -30,7 +30,7 @@
   "coverageByType": {
     "registry:block": {
       "previewed": 78,
-      "internal": 80,
+      "internal": 81,
       "leaf": 6,
       "theme": 0
     },
@@ -2754,6 +2754,22 @@
       ]
     },
     {
+      "name": "block-research-structured",
+      "type": "registry:block",
+      "title": "block-research-structured",
+      "description": "",
+      "path": "registry/blocks/agent-ui/research-workbench/research-structured.tsx",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": [],
+      "dependencies": [
+        "badge",
+        "button",
+        "collapsible",
+        "utils"
+      ]
+    },
+    {
       "name": "block-research-surface",
       "type": "registry:block",
       "title": "block-research-surface",
@@ -2764,6 +2780,7 @@
       "placements": [],
       "dependencies": [
         "badge",
+        "block-research-structured",
         "card",
         "progress",
         "utils"
