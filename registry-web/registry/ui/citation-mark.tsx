@@ -97,20 +97,38 @@ function CitationMark({
   const triggerRef = React.useRef<HTMLButtonElement | null>(null)
   const contentRef = React.useRef<HTMLDivElement | null>(null)
   const label = `[${index}]`
+  const clearHoverTimers = () => {
+    if (openTimer.current !== null) window.clearTimeout(openTimer.current)
+    if (closeTimer.current !== null) window.clearTimeout(closeTimer.current)
+    openTimer.current = null
+    closeTimer.current = null
+  }
   const reveal = (mode: "pointer" | "keyboard" = "pointer") => {
     if (closeTimer.current !== null) window.clearTimeout(closeTimer.current)
-    if (openTimer.current !== null) window.clearTimeout(openTimer.current)
-    if (mode === "keyboard") {
-      setOpen(true)
+    closeTimer.current = null
+    if (mode === "keyboard" || open) {
+      if (openTimer.current !== null) window.clearTimeout(openTimer.current)
+      openTimer.current = null
+      if (!open) setOpen(true)
       return
     }
-    openTimer.current = window.setTimeout(() => setOpen(true), 150)
+    if (openTimer.current !== null) window.clearTimeout(openTimer.current)
+    openTimer.current = window.setTimeout(() => {
+      openTimer.current = null
+      setOpen(true)
+    }, 150)
   }
   const conceal = (next?: EventTarget | null) => {
     if (nodeInside(next ?? null, contentRef.current) || nodeInside(next ?? null, triggerRef.current)) return
-    if (openTimer.current !== null) window.clearTimeout(openTimer.current)
-    if (closeTimer.current !== null) window.clearTimeout(closeTimer.current)
-    closeTimer.current = window.setTimeout(() => setOpen(false), 200)
+    clearHoverTimers()
+    closeTimer.current = window.setTimeout(() => {
+      closeTimer.current = null
+      setOpen(false)
+    }, 200)
+  }
+  const dismiss = () => {
+    clearHoverTimers()
+    setOpen(false)
   }
   const focusAction = () => {
     const action = contentRef.current?.querySelector("button")
@@ -149,7 +167,13 @@ function CitationMark({
   }
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) clearHoverTimers()
+        setOpen(next)
+      }}
+    >
       <PopoverTrigger asChild>
         <button
           ref={triggerRef}
@@ -166,7 +190,7 @@ function CitationMark({
           onBlur={(event) => conceal(event.relatedTarget)}
           onKeyDown={(event) => {
             if (event.key === "Escape") {
-              setOpen(false)
+              dismiss()
               return
             }
             if (event.key === "Tab" && !event.shiftKey && open && focusAction()) event.preventDefault()
@@ -195,6 +219,11 @@ function CitationMark({
             conceal(event.relatedTarget)
           }}
           onKeyDown={(event) => {
+            if (event.key === "Escape") {
+              dismiss()
+              triggerRef.current?.focus()
+              return
+            }
             if (event.key !== "Tab" || !event.shiftKey) return
             const action = contentRef.current?.querySelector("button")
             if (event.target !== action) return

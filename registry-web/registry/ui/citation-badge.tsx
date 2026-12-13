@@ -164,15 +164,36 @@ function CitationBadge({
     if (openTimer.current !== null) window.clearTimeout(openTimer.current)
     if (closeTimer.current !== null) window.clearTimeout(closeTimer.current)
   }, [])
+  const clearHoverTimers = () => {
+    if (openTimer.current !== null) window.clearTimeout(openTimer.current)
+    if (closeTimer.current !== null) window.clearTimeout(closeTimer.current)
+    openTimer.current = null
+    closeTimer.current = null
+  }
   const showCard = () => {
     if (closeTimer.current !== null) window.clearTimeout(closeTimer.current)
+    closeTimer.current = null
+    if (open) {
+      if (openTimer.current !== null) window.clearTimeout(openTimer.current)
+      openTimer.current = null
+      return
+    }
     if (openTimer.current !== null) window.clearTimeout(openTimer.current)
-    openTimer.current = window.setTimeout(() => setOpen(true), 150)
+    openTimer.current = window.setTimeout(() => {
+      openTimer.current = null
+      setOpen(true)
+    }, 150)
   }
   const hideCard = () => {
-    if (openTimer.current !== null) window.clearTimeout(openTimer.current)
-    if (closeTimer.current !== null) window.clearTimeout(closeTimer.current)
-    closeTimer.current = window.setTimeout(() => setOpen(false), 200)
+    clearHoverTimers()
+    closeTimer.current = window.setTimeout(() => {
+      closeTimer.current = null
+      setOpen(false)
+    }, 200)
+  }
+  const dismissCard = () => {
+    clearHoverTimers()
+    setOpen(false)
   }
   const meta = STATE_META[citation.state]
   const lineLabel =
@@ -212,9 +233,7 @@ function CitationBadge({
       onMouseEnter={disclosure ? undefined : showCard}
       onMouseLeave={disclosure ? undefined : hideCard}
       onClick={() => {
-        if (openTimer.current !== null) window.clearTimeout(openTimer.current)
-        if (closeTimer.current !== null) window.clearTimeout(closeTimer.current)
-        setOpen(false)
+        dismissCard()
         onOpenDetail?.(citation)
       }}
       className={cn(
@@ -257,7 +276,7 @@ function CitationBadge({
           onOpen={
             onOpenDetail
               ? () => {
-                  setOpen(false)
+                  dismissCard()
                   onOpenDetail(citation)
                 }
               : undefined
