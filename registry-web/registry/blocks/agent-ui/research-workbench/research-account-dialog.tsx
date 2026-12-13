@@ -68,7 +68,7 @@ function ResearchAccountDialog({
     if (!open) return
     setError(null)
     setNotice(null)
-  }, [open, mode, authTab, rechargeTab])
+  }, [open, mode, rechargeTab])
 
   React.useEffect(() => {
     if (!open) return
