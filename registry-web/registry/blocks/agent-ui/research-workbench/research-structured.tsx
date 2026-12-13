@@ -1288,9 +1288,9 @@ export function ObjectFinderPopover({
       const viewR = viewL + colsEl.clientWidth
       const peek = pendingFocus.col > 0 ? 28 : 0
       if (right > viewR) {
-        colsEl.scrollTo({ left: right - colsEl.clientWidth, behavior: "smooth" })
+        colsEl.scrollTo?.({ left: right - colsEl.clientWidth, behavior: "smooth" })
       } else if (left < viewL + peek) {
-        colsEl.scrollTo({ left: Math.max(0, left - peek), behavior: "smooth" })
+        colsEl.scrollTo?.({ left: Math.max(0, left - peek), behavior: "smooth" })
       }
     }
     const target = colsEl.querySelector<HTMLButtonElement>(
