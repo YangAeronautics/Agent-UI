@@ -11,7 +11,9 @@ import {
   type ReferenceState,
 } from "@/registry/lib/citation-marks"
 import { cn } from "@/registry/lib/utils"
+import { Badge } from "@/registry/ui/badge"
 import { Button } from "@/registry/ui/button"
+import { citationIndexClass } from "@/registry/ui/reference-hover-card"
 
 export type ReferenceImportState =
   | { status: "importing" }
@@ -44,6 +46,42 @@ function referenceCopy(item: ReferenceListItem): { body: string; doi: string } {
   return splitFormattedReference(formatReference(item, item.detail))
 }
 
+function rowTone(state: ReferenceState): "ready" | "warning" | "muted" {
+  switch (state) {
+    case "ready":
+    case "doi":
+      return "ready"
+    case "invalid-source":
+    case "unresolvable":
+      return "warning"
+    case "pending":
+      return "muted"
+    default: {
+      const exhaustive: never = state
+      return exhaustive
+    }
+  }
+}
+
+function rowBadge(state: ReferenceState, kind: CitationKind): string {
+  switch (state) {
+    case "ready":
+      return kind === "doi" ? "DOI" : "论文"
+    case "doi":
+      return "DOI"
+    case "invalid-source":
+      return "失效"
+    case "unresolvable":
+      return "查无"
+    case "pending":
+      return "解析中"
+    default: {
+      const exhaustive: never = state
+      return exhaustive
+    }
+  }
+}
+
 function ImportAction({
   item,
   onOpen,
@@ -57,7 +95,7 @@ function ImportAction({
   if (importing?.status === "imported") {
     if (onOpen) {
       return (
-        <Button type="button" variant="link" size="xs" className="h-auto px-0" onClick={() => onOpen(item)}>
+        <Button type="button" variant="ghost" size="xs" onClick={() => onOpen(item)}>
           打开
         </Button>
       )
@@ -106,7 +144,7 @@ function ReferenceList({ items, onJump, onOpen, onImport, className }: Reference
           const action = !showAction ? null : item.kind === "doi" ? (
             <ImportAction item={item} onOpen={onOpen} onImport={onImport} />
           ) : (
-            <Button type="button" variant="link" size="xs" className="h-auto px-0" onClick={() => onOpen?.(item)}>
+            <Button type="button" variant="ghost" size="xs" onClick={() => onOpen?.(item)}>
               打开
             </Button>
           )
@@ -117,13 +155,13 @@ function ReferenceList({ items, onJump, onOpen, onImport, className }: Reference
               data-ref-kind={item.kind}
               data-ref-state={item.state}
               className={cn(
-                "grid items-baseline gap-x-2 text-xs leading-relaxed",
+                "grid items-start gap-x-2 text-xs leading-relaxed",
                 action ? "grid-cols-[auto_minmax(0,1fr)_auto]" : "grid-cols-[auto_minmax(0,1fr)]",
               )}
             >
               <button
                 type="button"
-                className="shrink-0 cursor-pointer whitespace-nowrap bg-transparent p-0 text-xs leading-relaxed font-medium text-primary tabular-nums underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+                className={cn(citationIndexClass(rowTone(item.state)), "cursor-pointer")}
                 title="回到正文引用"
                 aria-label={`回到正文引用 ${item.index}`}
                 onClick={() => onJump?.(item.key)}
@@ -131,20 +169,23 @@ function ReferenceList({ items, onJump, onOpen, onImport, className }: Reference
                 [{item.index}]
               </button>
               <div className="min-w-0">
+                <div className="flex min-w-0 items-center gap-2">
+                  <Badge variant="outline" className="shrink-0">
+                    {rowBadge(item.state, item.kind)}
+                  </Badge>
+                  {label !== "" ? <span className="truncate text-muted-foreground">{label}</span> : null}
+                </div>
                 {copy.body !== "" ? (
-                  <p className="text-pretty break-words">
-                    {copy.body}
-                    {label !== "" ? <span className="text-muted-foreground"> · {label}</span> : null}
-                  </p>
+                  <p className="mt-1 text-sm leading-snug font-medium text-pretty break-words">{copy.body}</p>
                 ) : null}
                 {copy.doi !== "" ? (
-                  <p className="break-words">
+                  <p className="mt-0.5 break-words text-muted-foreground">
                     DOI:&nbsp;
                     <span className="break-all">{copy.doi}</span>
                   </p>
                 ) : null}
                 {failed ? (
-                  <p className="text-warning" role="status" data-import-error="1">
+                  <p className="mt-0.5 text-warning" role="status" data-import-error="1">
                     {failed.error}
                   </p>
                 ) : null}

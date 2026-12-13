@@ -1243,7 +1243,7 @@ export const SINGLE_COMPONENT_ITEMS: SingleComponentItem[] = [
     category: "agent",
     sourceOrigin: "custom-fx",
     sourcePath: "registry-web/registry/ui/citation-badge.tsx",
-    description: "角标是正文引用，篇名是论文题录。两张悬浮卡同一套版式：出处、摘录或摘要、复制引用。",
+    description: "角标是正文引用，篇名是论文题录。悬浮卡同一套版式：出处徽章、摘录或摘要、复制和打开。",
     keywords: "citation badge provenance anchor quote 引文 角标 证据 出处 核验",
     usageSnippet: `import { CitationBadge } from "@/components/ui/citation-badge"
 

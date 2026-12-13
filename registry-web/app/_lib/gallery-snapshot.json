@@ -3989,9 +3989,9 @@
         "single-citation-mark"
       ],
       "dependencies": [
-        "button",
         "citation-marks",
         "popover",
+        "reference-hover-card",
         "utils"
       ]
     },
@@ -4847,6 +4847,7 @@
       "dependencies": [
         "button",
         "paper-hover-placement",
+        "reference-hover-card",
         "use-layer-host",
         "use-motion-config",
         "utils"
@@ -5053,8 +5054,10 @@
         "single-reference-list"
       ],
       "dependencies": [
+        "badge",
         "button",
         "citation-marks",
+        "reference-hover-card",
         "utils"
       ]
     },

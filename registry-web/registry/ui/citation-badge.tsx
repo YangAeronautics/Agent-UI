@@ -158,6 +158,22 @@ function CitationBadge({
 }: CitationBadgeProps) {
   const [open, setOpen] = React.useState(false)
   const [copied, setCopied] = React.useState(false)
+  const openTimer = React.useRef<number | null>(null)
+  const closeTimer = React.useRef<number | null>(null)
+  React.useEffect(() => () => {
+    if (openTimer.current !== null) window.clearTimeout(openTimer.current)
+    if (closeTimer.current !== null) window.clearTimeout(closeTimer.current)
+  }, [])
+  const showCard = () => {
+    if (closeTimer.current !== null) window.clearTimeout(closeTimer.current)
+    if (openTimer.current !== null) window.clearTimeout(openTimer.current)
+    openTimer.current = window.setTimeout(() => setOpen(true), 150)
+  }
+  const hideCard = () => {
+    if (openTimer.current !== null) window.clearTimeout(openTimer.current)
+    if (closeTimer.current !== null) window.clearTimeout(closeTimer.current)
+    closeTimer.current = window.setTimeout(() => setOpen(false), 200)
+  }
   const meta = STATE_META[citation.state]
   const lineLabel =
     citation.line !== undefined
@@ -193,9 +209,11 @@ function CitationBadge({
       aria-label={`文献引用 ${visible}：${citation.paperTitle}（${meta.label}）`}
       aria-expanded={disclosure?.expanded}
       aria-controls={disclosure?.expanded ? disclosure.id : undefined}
-      onMouseEnter={disclosure ? undefined : () => setOpen(true)}
-      onMouseLeave={disclosure ? undefined : () => setOpen(false)}
+      onMouseEnter={disclosure ? undefined : showCard}
+      onMouseLeave={disclosure ? undefined : hideCard}
       onClick={() => {
+        if (openTimer.current !== null) window.clearTimeout(openTimer.current)
+        if (closeTimer.current !== null) window.clearTimeout(closeTimer.current)
         setOpen(false)
         onOpenDetail?.(citation)
       }}
@@ -219,8 +237,8 @@ function CitationBadge({
         sideOffset={6}
         collisionPadding={16}
         data-slot="citation-popover"
-        onMouseEnter={() => setOpen(true)}
-        onMouseLeave={() => setOpen(false)}
+        onMouseEnter={showCard}
+        onMouseLeave={hideCard}
         onOpenAutoFocus={(event) => event.preventDefault()}
         className="w-auto overflow-hidden p-0"
       >

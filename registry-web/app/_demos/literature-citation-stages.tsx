@@ -241,7 +241,7 @@ export const LITERATURE_CITATION_ITEMS: SingleComponentItem[] = [
     category: "agent",
     sourceOrigin: "custom-fx",
     sourcePath: "registry-web/registry/ui/citation-mark.tsx",
-    description: "正文里的 [[paper:]] 与 [@doi:] 按出现顺序编成 [n]。悬停看题录，来源失效单独标出。",
+    description: "正文里的 [[paper:]] 与 [@doi:] 编成和引文角标同一套胶囊。悬停展开出处、题名，并可复制或打开。",
     keywords: "citation mark reference hover 引用 文献 题录 上标",
     usageSnippet: `import { CitationPassage } from "@/components/ui/citation-mark"
 import { numberingOf } from "@/lib/citation-marks"
@@ -256,7 +256,7 @@ import { numberingOf } from "@/lib/citation-marks"
     category: "agent",
     sourceOrigin: "custom-fx",
     sourcePath: "registry-web/registry/ui/reference-list.tsx",
-    description: "与正文同号的参考文献。失效、解析中和 DOI 导入各自标明，不把失败画成一条假文献。",
+    description: "与正文同号。编号胶囊和出处徽章沿用引文角标，失效、解析中和 DOI 导入各自标明。",
     keywords: "reference list bibliography doi 参考文献 文献 导入",
     usageSnippet: `import { ReferenceList } from "@/components/ui/reference-list"
 
@@ -270,7 +270,7 @@ import { numberingOf } from "@/lib/citation-marks"
     category: "agent",
     sourceOrigin: "custom-fx",
     sourcePath: "registry-web/registry/ui/paper-hover-card.tsx",
-    description: "悬停引用约 180ms 后展开题录、摘要，可打开详情或复制已格式化的引用。",
+    description: "悬停约 150ms 后展开与引文角标相同的题录卡：徽章、题名、摘要、复制和打开。",
     keywords: "paper hover card abstract 论文 悬浮 题录 摘要",
     usageSnippet: `import { PaperHoverCard, usePaperHoverDisclosure } from "@/components/ui/paper-hover-card"
 
