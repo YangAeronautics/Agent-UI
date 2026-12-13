@@ -870,7 +870,7 @@ export function RoundSeverityStrip({
       data-slot="round-severity-strip"
       className={cn("flex min-w-0 items-stretch gap-2 overflow-x-auto pb-1", className)}
     >
-      <div role="tablist" aria-label={ariaLabel} className="flex items-stretch gap-2">
+      <div role="group" aria-label={ariaLabel} className="flex items-stretch gap-2">
         {rounds.map((round) => {
           const selected = round.id === value
           const critical = round.counts.critical ?? 0
@@ -880,8 +880,7 @@ export function RoundSeverityStrip({
             <button
               key={round.id}
               type="button"
-              role="tab"
-              aria-selected={selected}
+              aria-pressed={selected}
               onClick={() => onChange(round.id)}
               className={cn(
                 "flex min-w-24 shrink-0 cursor-pointer flex-col gap-1.5 rounded-lg border px-3 py-2 text-left transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none",
