@@ -37,7 +37,21 @@ import {
 import { SurveyDemoContent } from "./reading-demo-survey"
 import { IdeaDemoContent } from "./reading-demo-idea"
 import { ExperimentDemoContent } from "./reading-demo-experiment"
-import { DeliverableObjectDemoContent } from "./reading-demo-deliverables"
+import {
+  FigureDemoContent,
+  TavottoRefinementPage,
+  type TavottoSessionTarget,
+} from "./reading-demo-figure"
+import { TableDemoContent } from "./reading-demo-table"
+import { DatasetDemoContent } from "./reading-demo-dataset"
+import {
+  ManuscriptDemoContent,
+  ManuscriptMenuBar,
+  POLISH_SUGGESTIONS,
+  defaultManuscriptViewFor,
+  type ManuscriptMode,
+  type ManuscriptViewId,
+} from "./reading-demo-manuscript"
 
 const KIND_ICON: Record<DemoObjectKind, typeof FlaskConicalIcon> = {
   survey: BookOpenTextIcon,
@@ -61,7 +75,9 @@ function defaultStageFor(id: DemoObjectId): string {
   if (spec.kind === "table") return "data"
   if (spec.kind === "figure") return "preview"
   if (spec.kind === "dataset") return "overview"
-  if (spec.kind === "manuscript") return "audit"
+  if (spec.kind === "manuscript") {
+    return defaultManuscriptViewFor(spec.mode)
+  }
   return "main"
 }
 
@@ -87,11 +103,16 @@ function ObjectDetailStage({
   const [stage, setStage] = React.useState<string>(() => defaultStageFor(objectId))
   const [version, setVersion] = React.useState<"latest" | "v1">("latest")
   const [verOpen, setVerOpen] = React.useState(false)
+  const [tavottoTarget, setTavottoTarget] = React.useState<TavottoSessionTarget | null>(null)
+  const [msTexEnvReady, setMsTexEnvReady] = React.useState<boolean>(() => spec.mode !== "rebuttal")
+  const [msDiffDecision, setMsDiffDecision] = React.useState<Record<string, "accepted" | "rejected">>({})
 
   React.useEffect(() => {
     setStage(defaultStageFor(objectId))
     setVersion("latest")
     setFinderOpen(false)
+    setTavottoTarget(null)
+    setMsTexEnvReady(DEMO_OBJECTS[objectId].mode !== "rebuttal")
   }, [objectId])
 
   const finderRoots = React.useMemo(() => buildFinderRoots(openTabIds), [openTabIds])
@@ -137,31 +158,36 @@ function ObjectDetailStage({
     }
     if (spec.kind === "table") {
       return [
-        { id: "data", label: "数据表" },
-        { id: "lineage", label: "溯源与引用" },
+        { id: "data", label: "数据与交付", indicator: spec.mode === "ablation" ? "warn" : undefined },
+        { id: "lineage", label: "溯源与引用", count: spec.mode === "manual" ? 1 : 2 },
       ]
     }
     if (spec.kind === "figure") {
+      const panelCount =
+        spec.mode === "live"
+          ? 3
+          : spec.mode === "schematic" || spec.mode === "draft"
+            ? 1
+            : 2
       return [
-        { id: "preview", label: "预览与预检", indicator: spec.mode === "skeleton" ? "warn" : undefined },
-        { id: "spec", label: "规格与来源" },
+        { id: "preview", label: "图面与预检", indicator: spec.mode === "skeleton" ? "warn" : undefined },
+        { id: "spec", label: "子板与溯源", count: panelCount },
       ]
     }
     if (spec.kind === "dataset") {
+      const fileCount = spec.mode === "uploaded" ? 48 : spec.mode === "broken" ? 14 : 18
       return [
-        { id: "overview", label: "概览与切分", indicator: spec.mode === "leak" ? "warn" : undefined },
-        { id: "schema", label: "字段模式", count: 12 },
+        { id: "overview", label: "概览", indicator: spec.mode === "broken" ? "warn" : undefined },
+        { id: "files", label: "文件", count: fileCount },
       ]
     }
     if (spec.kind === "manuscript") {
-      return [
-        { id: "audit", label: "投稿审计", indicator: spec.mode === "blocked" ? "warn" : undefined },
-        { id: "bindings", label: "图表绑定", count: 4 },
-      ]
+      return []
     }
     return []
   }, [spec.kind, spec.mode])
 
+  const leafDepth = spec.subLabel ? 2 : 1
   const breadcrumb = (
     <Breadcrumb compact aria-label="对象路径">
       <BreadcrumbItem
@@ -171,19 +197,21 @@ function ObjectDetailStage({
       >
         {spec.kindLabel}
       </BreadcrumbItem>
-      <BreadcrumbItem
-        active={finderOpen && finderDepth === 1}
-        onClick={() => openFinderAt(1)}
-      >
-        {spec.subLabel}
-      </BreadcrumbItem>
+      {spec.subLabel ? (
+        <BreadcrumbItem
+          active={finderOpen && finderDepth === 1}
+          onClick={() => openFinderAt(1)}
+        >
+          {spec.subLabel}
+        </BreadcrumbItem>
+      ) : null}
       <BreadcrumbItem
         current
         fluid
-        active={finderOpen && finderDepth === 2}
+        active={finderOpen && finderDepth === leafDepth}
         trailingIcon={ChevronDownIcon}
         title={spec.title}
-        onClick={() => openFinderAt(2)}
+        onClick={() => openFinderAt(leafDepth)}
       >
         {spec.title}
       </BreadcrumbItem>
@@ -227,6 +255,16 @@ function ObjectDetailStage({
     </Popover>
   )
 
+  if (tavottoTarget) {
+    return (
+      <TavottoRefinementPage
+        target={tavottoTarget}
+        onBack={() => setTavottoTarget(null)}
+        onAsk={onAsk}
+      />
+    )
+  }
+
   return (
     <>
       <RecordBar
@@ -251,7 +289,16 @@ function ObjectDetailStage({
         }}
         aside={versionAside}
       >
-        {stageOptions.length ? (
+        {spec.kind === "manuscript" ? (
+          <ManuscriptMenuBar
+            mode={(spec.mode === "blocked" ? "blocked" : spec.mode === "rebuttal" ? "rebuttal" : "clean") as ManuscriptMode}
+            view={stage as ManuscriptViewId}
+            pendingPolishCount={POLISH_SUGGESTIONS.filter((d) => !msDiffDecision[d.id]).length}
+            texEnvReady={msTexEnvReady}
+            onSelectView={(next) => setStage(next)}
+            onAsk={onAsk}
+          />
+        ) : stageOptions.length ? (
           <StageTabs
             panelId={panelId}
             label={`${spec.kindLabel}视图`}
@@ -294,10 +341,40 @@ function ObjectDetailStage({
             onOpenObject={onOpenObject}
             onAsk={onAsk}
           />
-        ) : (
-          <DeliverableObjectDemoContent
+        ) : spec.kind === "table" ? (
+          <TableDemoContent
             spec={spec}
             tab={stage}
+            onOpenObject={onOpenObject}
+            onAsk={onAsk}
+          />
+        ) : spec.kind === "figure" ? (
+          <FigureDemoContent
+            spec={spec}
+            tab={stage}
+            onOpenObject={onOpenObject}
+            onOpenTavotto={setTavottoTarget}
+            onAsk={onAsk}
+          />
+        ) : spec.kind === "dataset" ? (
+          <DatasetDemoContent
+            spec={spec}
+            tab={stage}
+            onTabChange={setStage}
+            onOpenObject={onOpenObject}
+            onAsk={onAsk}
+          />
+        ) : (
+          <ManuscriptDemoContent
+            spec={spec}
+            view={stage as ManuscriptViewId}
+            texEnvReady={msTexEnvReady}
+            onToggleTexEnv={() => setMsTexEnvReady((v) => !v)}
+            diffDecision={msDiffDecision}
+            onDecideDiff={(id, decision) =>
+              setMsDiffDecision((prev) => ({ ...prev, [id]: decision }))
+            }
+            onSelectView={(next) => setStage(next)}
             onOpenObject={onOpenObject}
             onAsk={onAsk}
           />
