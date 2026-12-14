@@ -50,9 +50,9 @@ test("每个资产的 files[].path 都真实存在", () => {
 })
 
 test("展位总数、去重与 approval-panel 的双展位", () => {
-  assert.equal(snapshot.stats.placements.total, 190)
-  assert.equal(snapshot.stats.placements.uniqueAssets, 189)
-  assert.deepEqual(snapshot.stats.placements.bySurface, { batch: 72, page: 118 })
+  assert.equal(snapshot.stats.placements.total, 191)
+  assert.equal(snapshot.stats.placements.uniqueAssets, 190)
+  assert.deepEqual(snapshot.stats.placements.bySurface, { batch: 72, page: 119 })
 
   assert.equal(snapshot.duplicates.length, 1)
   assert.deepEqual(snapshot.duplicates[0], {
@@ -130,7 +130,11 @@ test("slice 结构：3 个总览切片 + 14 个批量切片，demo 模块全部�
   const demoFiles = fs
     .readdirSync(path.join(ROOT, "app", "_demos"))
     .filter((name) => name.endsWith(".demo.tsx") || name.endsWith(".demo.ts"))
-  const helpers = new Set(["investigation-panel.demo.tsx", "kpi-row.demo.tsx"])
+  const helpers = new Set([
+    "investigation-panel.demo.tsx",
+    "kpi-row.demo.tsx",
+    "studio-ports.demo.tsx",
+  ])
   const owned = new Set(snapshot.slices.flatMap((slice) => slice.files))
   assert.deepEqual(
     demoFiles.filter((name) => !owned.has(name) && !helpers.has(name)),
@@ -181,7 +185,7 @@ test("三个板块覆盖全部展位：单一组件 / 组合组件 / 设计底�
 
   const pageBooths = booths.filter((p) => p.surface === "page")
   const batchBooths = booths.filter((p) => p.surface === "batch")
-  assert.equal(pageBooths.length, 24, "总览页 23 个复合块 + 1 个令牌底座")
+  assert.equal(pageBooths.length, 25, "总览页 24 个复合块 + 1 个令牌底座")
   assert.deepEqual(
     pageBooths.filter((p) => p.asset === "block-research-reading").map((p) => p.slice),
     ["compounds"],

@@ -1747,6 +1747,7 @@
       "registryDependencies": [
         "direction",
         "icon-button",
+        "progress",
         "scroll-direction",
         "utils"
       ],
@@ -1761,8 +1762,13 @@
       "name": "chart-card",
       "type": "registry:ui",
       "title": "chart-card",
-      "dependencies": [],
+      "dependencies": [
+        "lucide-react"
+      ],
       "registryDependencies": [
+        "chip",
+        "dropdown-menu",
+        "use-count-up",
         "utils"
       ],
       "files": [
@@ -1825,32 +1831,14 @@
       ]
     },
     {
-      "name": "citation-badge",
-      "type": "registry:ui",
-      "title": "citation-badge",
-      "dependencies": [
-        "lucide-react"
-      ],
-      "registryDependencies": [
-        "popover",
-        "utils"
-      ],
-      "files": [
-        {
-          "path": "registry/ui/citation-badge.tsx",
-          "type": "registry:ui"
-        }
-      ]
-    },
-    {
       "name": "citation-mark",
       "type": "registry:ui",
       "title": "citation-mark",
       "dependencies": [],
       "registryDependencies": [
-        "button",
         "citation-marks",
         "popover",
+        "reference-hover-card",
         "utils"
       ],
       "files": [
@@ -2018,6 +2006,7 @@
         "lucide-react"
       ],
       "registryDependencies": [
+        "document-hover-card",
         "utils"
       ],
       "files": [
@@ -2058,6 +2047,25 @@
       "files": [
         {
           "path": "registry/ui/direction.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "document-hover-card",
+      "type": "registry:ui",
+      "title": "document-hover-card",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "button",
+        "popover",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/document-hover-card.tsx",
           "type": "registry:ui"
         }
       ]
@@ -2113,6 +2121,23 @@
       "files": [
         {
           "path": "registry/ui/field.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "file-tree",
+      "type": "registry:ui",
+      "title": "file-tree",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/file-tree.tsx",
           "type": "registry:ui"
         }
       ]
@@ -2313,7 +2338,7 @@
       ],
       "registryDependencies": [
         "button",
-        "citation-badge",
+        "citation-mark",
         "code-block",
         "markdown-source",
         "math-tex",
@@ -2483,6 +2508,7 @@
       "registryDependencies": [
         "button",
         "paper-hover-placement",
+        "reference-hover-card",
         "use-layer-host",
         "use-motion-config",
         "utils"
@@ -2658,6 +2684,26 @@
       "files": [
         {
           "path": "registry/ui/radio-group.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "reference-hover-card",
+      "type": "registry:ui",
+      "title": "reference-hover-card",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "badge",
+        "button",
+        "popover",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/reference-hover-card.tsx",
           "type": "registry:ui"
         }
       ]
@@ -3642,7 +3688,7 @@
         "attachment",
         "bubble",
         "button",
-        "citation-badge",
+        "citation-mark",
         "collapsible",
         "deliverable-card",
         "fx-agent-task-list",
@@ -4930,7 +4976,7 @@
         "block-research-survey-detail",
         "block-research-types",
         "button",
-        "citation-badge",
+        "citation-mark",
         "context-menu",
         "empty",
         "markdown-view",
@@ -5252,7 +5298,7 @@
       "dependencies": [],
       "registryDependencies": [
         "block-research-types",
-        "citation-badge",
+        "citation-mark",
         "utils"
       ],
       "files": [
@@ -5321,6 +5367,7 @@
         "block-settings-primitives",
         "button",
         "collapsible",
+        "empty",
         "input",
         "portal-container",
         "progress",
@@ -6184,6 +6231,24 @@
           "path": "registry/blocks/agent/worker-share-card.tsx",
           "type": "registry:block",
           "target": "components/blocks/agent/worker-share-card.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-funnel-chart-card",
+      "type": "registry:block",
+      "title": "转化漏斗卡",
+      "description": "横向流转漏斗：每阶段一列色带按比例收口，S 曲线或直线两种形态，带比例药丸、悬浮读数与周期切换，单色模式与空态齐备。",
+      "dependencies": [],
+      "registryDependencies": [
+        "chart-card",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/dashboard/funnel-chart-card.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/dashboard/funnel-chart-card.tsx"
         }
       ]
     },

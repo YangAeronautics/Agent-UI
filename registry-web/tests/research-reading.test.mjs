@@ -35,7 +35,7 @@ registerHooks({
 })
 const { createElement: h } = React
 const render = (component, props) => renderToStaticMarkup(h(component, props))
-const { StageTabs } = require('@/registry/blocks/agent-ui/research-workbench/research-reading')
+const { StageTabs, RichText, ProseBlock } = require('@/registry/blocks/agent-ui/research-workbench/research-reading')
 const { RecordBar, RecordBody } = require('@/registry/blocks/agent-ui/research-workbench/research-surface')
 const { SheetPreview } = require('@/registry/blocks/agent-ui/research-workbench/document-sheet')
 const { MarkdownView, readMarkdownSelection } = require('@/registry/ui/markdown-view')
@@ -126,15 +126,30 @@ test('no inferred column metadata, declared duplicate headers remain keyboard bu
 
 const citations = { a: { id: 'a', index: 1, paperTitle: '手册', state: 'located' }, b: { id: 'b', index: 2, paperTitle: '原始记录', state: 'unverified' } }
 
+test('reading citations number by first appearance and keep place in the accessible name', () => {
+  const cites = {
+    heat: { id: 'heat', shortName: 'Zhang 2021', line: 86, page: 4, address: 'werden:paper/a', state: 'located', quote: '热流下降' },
+    wang: { id: 'wang', shortName: 'Wang 2019', address: 'werden:paper/b', state: 'unverified' },
+  }
+  const html = render(RichText, { text: '甲[[cite:heat]]乙[[cite:wang]]甲又[[cite:heat]]', cites, onOpen() {} })
+  assert.equal(html.match(/>\[1 · P\.4\]</g)?.length, 2)
+  assert.equal(html.match(/>\[2\]</g)?.length, 1)
+  assert.match(html, /aria-label="文献引用 \[1 · P\.4\]：Zhang 2021（原文已定位，Zhang 2021 · 第 4 页 · 第 86 行）"/)
+  assert.match(html, /aria-label="文献引用 \[2\]：Wang 2019（待核实原文）"/)
+  const prose = render(ProseBlock, { paragraphs: ['甲[[cite:heat]]', '乙[[cite:wang]]'], cites, onOpen() {} })
+  assert.equal(prose.match(/>\[1 · P\.4\]</g)?.length, 1)
+  assert.equal(prose.match(/>\[2\]</g)?.length, 1)
+})
+
 test('inline mode excludes math, fenced and inline code and link labels, with a distinct badge per occurrence', () => {
   const source = '首处[[cite:a,werden:anchor/b]]。\n\n同一引文[[cite:a]]。\n\n`[[cite:a]]` [注[[cite:b]]](https://example.org) $[[cite:a]]$\n\n```text\n[[cite:a]]\n```'
   const inline = render(MarkdownView, { source, citations, renderCitationDetail: () => assert.fail('closed by default') })
-  assert.equal(inline.match(/data-slot="citation-badge"/g)?.length, 3)
+  assert.equal(inline.match(/data-slot="citation"/g)?.length, 3)
   assert.equal(inline.match(/aria-expanded="false"/g)?.length, 3)
   assert.match(inline, /注\[\[cite:b\]\]<\/a>/)
   assert.doesNotMatch(inline, /markdown-citation-detail/)
   const legacy = render(MarkdownView, { source: '正文[[cite:a]]。', citations, onOpenCitation() {} })
-  assert.match(legacy, /data-slot="citation-badge"/)
+  assert.match(legacy, /data-slot="citation"/)
   assert.doesNotMatch(legacy, /markdown-reading-block|data-md-source-start/)
 })
 
@@ -163,6 +178,13 @@ test('literal source offsets follow CRLF, surrogate pairs, formulas and repeated
   assert.ok(positions.some(([, offset]) => Number(offset) === source.indexOf('第三行')))
   assert.ok(!positions.some(([, , text]) => /超链接|代码|x\+y/.test(text)))
   assert.doesNotMatch(render(MarkdownView, { source, sourceToggle: true, onTextSelection() {} }), /data-md-source-start/)
+  const marked = '前缘 ==热流== 下降。'
+  const highlighted = render(MarkdownView, { source: marked, onTextSelection() {} })
+  const spans = [...highlighted.matchAll(/data-md-source-start="(\d+)">([^<]*)<\/span>/g)]
+  assert.ok(spans.length >= 2)
+  for (const [, offset, text] of spans) assert.equal(marked.slice(+offset, +offset + text.length), text)
+  assert.ok(spans.some(([, offset, text]) => text === '热流' && Number(offset) === marked.indexOf('热流')))
+  assert.ok(spans.some(([, offset, text]) => text.includes('前缘') && Number(offset) === 0))
 })
 
 test('selection reads the original bounded range, not the first equal string or a neighboring block', () => {

@@ -3,33 +3,33 @@
   "generatedBy": "scripts/gallery-index.mjs --write",
   "stats": {
     "registry": {
-      "total": 335,
+      "total": 338,
       "byType": {
-        "registry:block": 165,
+        "registry:block": 166,
         "registry:hook": 6,
         "registry:lib": 21,
         "registry:theme": 9,
-        "registry:ui": 134
+        "registry:ui": 136
       }
     },
     "placements": {
-      "total": 190,
-      "uniqueAssets": 189,
+      "total": 191,
+      "uniqueAssets": 190,
       "bySurface": {
         "batch": 72,
-        "page": 118
+        "page": 119
       }
     },
     "coverage": {
-      "previewed": 189,
-      "internal": 129,
+      "previewed": 190,
+      "internal": 131,
       "leaf": 9,
       "theme": 8
     }
   },
   "coverageByType": {
     "registry:block": {
-      "previewed": 78,
+      "previewed": 79,
       "internal": 81,
       "leaf": 6,
       "theme": 0
@@ -54,7 +54,7 @@
     },
     "registry:ui": {
       "previewed": 110,
-      "internal": 21,
+      "internal": 23,
       "leaf": 3,
       "theme": 0
     }
@@ -76,6 +76,7 @@
         "block-upload-documents",
         "block-sign-in-showcase",
         "block-kpi-row",
+        "block-funnel-chart-card",
         "block-investigation-panel",
         "block-research-question-canvas",
         "block-research-agent-hub",
@@ -120,7 +121,6 @@
         "single-canvas-proposal-card",
         "single-canvas-advisor-popover",
         "single-canvas-viewport-hud",
-        "single-citation-badge",
         "single-deliverable-card",
         "single-token-input",
         "single-steps",
@@ -132,6 +132,7 @@
         "single-combobox",
         "single-input-otp",
         "single-tree-view",
+        "single-file-tree",
         "single-markdown-view",
         "single-theme-panel",
         "single-user-menu",
@@ -879,7 +880,7 @@
         "attachment",
         "bubble",
         "button",
-        "citation-badge",
+        "citation-mark",
         "collapsible",
         "deliverable-card",
         "fx-agent-task-list",
@@ -1645,6 +1646,22 @@
       ]
     },
     {
+      "name": "block-funnel-chart-card",
+      "type": "registry:block",
+      "title": "转化漏斗卡",
+      "description": "横向流转漏斗：每阶段一列色带按比例收口，S 曲线或直线两种形态，带比例药丸、悬浮读数与周期切换，单色模式与空态齐备。",
+      "path": "registry/blocks/dashboard/funnel-chart-card.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "block-funnel-chart-card"
+      ],
+      "dependencies": [
+        "chart-card",
+        "utils"
+      ]
+    },
+    {
       "name": "block-hour-heatmap",
       "type": "registry:block",
       "title": "小时热力图",
@@ -2388,7 +2405,7 @@
         "block-research-survey-detail",
         "block-research-types",
         "button",
-        "citation-badge",
+        "citation-mark",
         "context-menu",
         "empty",
         "markdown-view",
@@ -2675,7 +2692,7 @@
       ],
       "dependencies": [
         "block-research-types",
-        "citation-badge",
+        "citation-mark",
         "utils"
       ]
     },
@@ -2729,6 +2746,7 @@
         "block-settings-primitives",
         "button",
         "collapsible",
+        "empty",
         "input",
         "portal-container",
         "progress",
@@ -3894,6 +3912,7 @@
       "dependencies": [
         "direction",
         "icon-button",
+        "progress",
         "scroll-direction",
         "utils"
       ]
@@ -3908,6 +3927,9 @@
       "coverage": "internal",
       "placements": [],
       "dependencies": [
+        "chip",
+        "dropdown-menu",
+        "use-count-up",
         "utils"
       ]
     },
@@ -3955,22 +3977,6 @@
       ]
     },
     {
-      "name": "citation-badge",
-      "type": "registry:ui",
-      "title": "citation-badge",
-      "description": "",
-      "path": "registry/ui/citation-badge.tsx",
-      "pathExists": true,
-      "coverage": "previewed",
-      "placements": [
-        "single-citation-badge"
-      ],
-      "dependencies": [
-        "popover",
-        "utils"
-      ]
-    },
-    {
       "name": "citation-mark",
       "type": "registry:ui",
       "title": "citation-mark",
@@ -3982,9 +3988,9 @@
         "single-citation-mark"
       ],
       "dependencies": [
-        "button",
         "citation-marks",
         "popover",
+        "reference-hover-card",
         "utils"
       ]
     },
@@ -4144,6 +4150,7 @@
         "single-deliverable-card"
       ],
       "dependencies": [
+        "document-hover-card",
         "utils"
       ]
     },
@@ -4171,6 +4178,21 @@
       "coverage": "internal",
       "placements": [],
       "dependencies": []
+    },
+    {
+      "name": "document-hover-card",
+      "type": "registry:ui",
+      "title": "document-hover-card",
+      "description": "",
+      "path": "registry/ui/document-hover-card.tsx",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": [],
+      "dependencies": [
+        "button",
+        "popover",
+        "utils"
+      ]
     },
     {
       "name": "domain-knowledge-tradeoffs",
@@ -4228,6 +4250,21 @@
       "dependencies": [
         "label",
         "separator",
+        "utils"
+      ]
+    },
+    {
+      "name": "file-tree",
+      "type": "registry:ui",
+      "title": "file-tree",
+      "description": "",
+      "path": "registry/ui/file-tree.tsx",
+      "pathExists": true,
+      "coverage": "previewed",
+      "placements": [
+        "single-file-tree"
+      ],
+      "dependencies": [
         "utils"
       ]
     },
@@ -4642,7 +4679,7 @@
       ],
       "dependencies": [
         "button",
-        "citation-badge",
+        "citation-mark",
         "code-block",
         "markdown-source",
         "math-tex",
@@ -4810,6 +4847,7 @@
       "dependencies": [
         "button",
         "paper-hover-placement",
+        "reference-hover-card",
         "use-layer-host",
         "use-motion-config",
         "utils"
@@ -4985,6 +5023,22 @@
         "single-radio-group"
       ],
       "dependencies": [
+        "utils"
+      ]
+    },
+    {
+      "name": "reference-hover-card",
+      "type": "registry:ui",
+      "title": "reference-hover-card",
+      "description": "",
+      "path": "registry/ui/reference-hover-card.tsx",
+      "pathExists": true,
+      "coverage": "internal",
+      "placements": [],
+      "dependencies": [
+        "badge",
+        "button",
+        "popover",
         "utils"
       ]
     },
@@ -5891,7 +5945,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 347
+      "line": 348
     },
     {
       "id": "block-settings-modal",
@@ -5900,7 +5954,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 365
+      "line": 366
     },
     {
       "id": "block-upload-documents",
@@ -5909,7 +5963,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 381
+      "line": 382
     },
     {
       "id": "block-sign-in-showcase",
@@ -5918,7 +5972,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 397
+      "line": 398
     },
     {
       "id": "block-kpi-row",
@@ -5927,7 +5981,16 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 592
+      "line": 593
+    },
+    {
+      "id": "block-funnel-chart-card",
+      "asset": "block-funnel-chart-card",
+      "surface": "page",
+      "slice": "compounds",
+      "kind": "booth",
+      "file": "agent-blocks.demo.tsx",
+      "line": 616
     },
     {
       "id": "block-investigation-panel",
@@ -5936,7 +5999,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 615
+      "line": 641
     },
     {
       "id": "block-research-question-canvas",
@@ -5945,7 +6008,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 631
+      "line": 657
     },
     {
       "id": "block-research-agent-hub",
@@ -5954,7 +6017,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 649
+      "line": 675
     },
     {
       "id": "block-auth-card",
@@ -5963,7 +6026,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 655
+      "line": 681
     },
     {
       "id": "block-tex-visual",
@@ -5972,7 +6035,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 677
+      "line": 703
     },
     {
       "id": "block-paper-detail-drawer",
@@ -5981,7 +6044,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 700
+      "line": 726
     },
     {
       "id": "block-agent-workspace",
@@ -5990,7 +6053,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 726
+      "line": 752
     },
     {
       "id": "block-research-reading",
@@ -5999,7 +6062,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 757
+      "line": 783
     },
     {
       "id": "block-research-onboarding",
@@ -6008,7 +6071,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 773
+      "line": 799
     },
     {
       "id": "block-research-workbench",
@@ -6017,7 +6080,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 789
+      "line": 815
     },
     {
       "id": "block-topic-create-wizard",
@@ -6026,7 +6089,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 808
+      "line": 834
     },
     {
       "id": "block-composer-takeovers",
@@ -6035,7 +6098,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 825
+      "line": 851
     },
     {
       "id": "block-agent-chat-thread",
@@ -6044,7 +6107,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 842
+      "line": 868
     },
     {
       "id": "block-composer-panel",
@@ -6053,7 +6116,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 866
+      "line": 892
     },
     {
       "id": "block-ai-profile",
@@ -6062,7 +6125,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 896
+      "line": 922
     },
     {
       "id": "block-agent-creator",
@@ -6071,7 +6134,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 917
+      "line": 943
     },
     {
       "id": "block-agent-limits-card",
@@ -6080,7 +6143,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 936
+      "line": 962
     },
     {
       "id": "block-agent-progress",
@@ -6089,7 +6152,7 @@
       "slice": "compounds",
       "kind": "booth",
       "file": "agent-blocks.demo.tsx",
-      "line": 961
+      "line": 987
     },
     {
       "id": "single-citation-mark",
@@ -6098,7 +6161,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "literature-citation-stages.tsx",
-      "line": 238
+      "line": 239
     },
     {
       "id": "single-reference-list",
@@ -6107,7 +6170,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "literature-citation-stages.tsx",
-      "line": 253
+      "line": 260
     },
     {
       "id": "single-paper-hover-card",
@@ -6116,7 +6179,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "literature-citation-stages.tsx",
-      "line": 267
+      "line": 274
     },
     {
       "id": "single-selection-float",
@@ -6125,7 +6188,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "literature-citation-stages.tsx",
-      "line": 283
+      "line": 290
     },
     {
       "id": "single-paper-table",
@@ -6134,7 +6197,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "literature-citation-stages.tsx",
-      "line": 297
+      "line": 304
     },
     {
       "id": "single-canvas-question-node",
@@ -6143,7 +6206,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "research-canvas-singles.tsx",
-      "line": 205
+      "line": 210
     },
     {
       "id": "single-canvas-artifact-node",
@@ -6152,7 +6215,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "research-canvas-singles.tsx",
-      "line": 227
+      "line": 232
     },
     {
       "id": "single-canvas-version-pill",
@@ -6161,7 +6224,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "research-canvas-singles.tsx",
-      "line": 247
+      "line": 252
     },
     {
       "id": "single-canvas-context-wing",
@@ -6170,7 +6233,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "research-canvas-singles.tsx",
-      "line": 267
+      "line": 272
     },
     {
       "id": "single-canvas-selection-bar",
@@ -6179,7 +6242,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "research-canvas-singles.tsx",
-      "line": 287
+      "line": 292
     },
     {
       "id": "single-canvas-proposal-card",
@@ -6188,7 +6251,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "research-canvas-singles.tsx",
-      "line": 308
+      "line": 313
     },
     {
       "id": "single-canvas-advisor-popover",
@@ -6197,7 +6260,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "research-canvas-singles.tsx",
-      "line": 329
+      "line": 346
     },
     {
       "id": "single-canvas-viewport-hud",
@@ -6206,16 +6269,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "research-canvas-singles.tsx",
-      "line": 349
-    },
-    {
-      "id": "single-citation-badge",
-      "asset": "citation-badge",
-      "surface": "page",
-      "slice": "singles",
-      "kind": "card",
-      "file": "single-components.demo.tsx",
-      "line": 1108
+      "line": 366
     },
     {
       "id": "single-deliverable-card",
@@ -6224,7 +6278,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 1153
+      "line": 1239
     },
     {
       "id": "single-token-input",
@@ -6233,7 +6287,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 1181
+      "line": 1253
     },
     {
       "id": "single-steps",
@@ -6242,7 +6296,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 1199
+      "line": 1271
     },
     {
       "id": "single-stepper",
@@ -6251,7 +6305,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 1222
+      "line": 1312
     },
     {
       "id": "single-masonry",
@@ -6260,7 +6314,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 1239
+      "line": 1329
     },
     {
       "id": "single-chip",
@@ -6269,7 +6323,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 1267
+      "line": 1357
     },
     {
       "id": "single-command-palette",
@@ -6278,7 +6332,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 1282
+      "line": 1372
     },
     {
       "id": "single-context-menu",
@@ -6287,7 +6341,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 1300
+      "line": 1390
     },
     {
       "id": "single-combobox",
@@ -6296,7 +6350,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 1319
+      "line": 1409
     },
     {
       "id": "single-input-otp",
@@ -6305,7 +6359,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 1335
+      "line": 1425
     },
     {
       "id": "single-tree-view",
@@ -6314,7 +6368,16 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 1349
+      "line": 1439
+    },
+    {
+      "id": "single-file-tree",
+      "asset": "file-tree",
+      "surface": "page",
+      "slice": "singles",
+      "kind": "card",
+      "file": "single-components.demo.tsx",
+      "line": 1457
     },
     {
       "id": "single-markdown-view",
@@ -6323,7 +6386,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 1367
+      "line": 1479
     },
     {
       "id": "single-theme-panel",
@@ -6332,7 +6395,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 1381
+      "line": 1506
     },
     {
       "id": "single-user-menu",
@@ -6341,7 +6404,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 1395
+      "line": 1520
     },
     {
       "id": "single-account-switcher",
@@ -6350,7 +6413,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 1409
+      "line": 1534
     },
     {
       "id": "single-connect-app-dialog",
@@ -6359,7 +6422,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 1423
+      "line": 1548
     },
     {
       "id": "single-memory-index",
@@ -6368,7 +6431,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 1437
+      "line": 1570
     },
     {
       "id": "single-data-table",
@@ -6377,7 +6440,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 1451
+      "line": 1584
     },
     {
       "id": "single-fx-agent-task-list",
@@ -6386,7 +6449,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 1481
+      "line": 1614
     },
     {
       "id": "single-tool-call-card",
@@ -6395,7 +6458,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 1500
+      "line": 1633
     },
     {
       "id": "single-turn-rail",
@@ -6404,7 +6467,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 1519
+      "line": 1652
     },
     {
       "id": "single-turn-trigger",
@@ -6413,7 +6476,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 1542
+      "line": 1675
     },
     {
       "id": "single-thread-notice",
@@ -6422,7 +6485,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 1572
+      "line": 1705
     },
     {
       "id": "single-queue-dock",
@@ -6431,7 +6494,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 1591
+      "line": 1724
     },
     {
       "id": "single-todo-strip",
@@ -6440,7 +6503,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 1613
+      "line": 1746
     },
     {
       "id": "single-approval-panel",
@@ -6449,7 +6512,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 1636
+      "line": 1769
     },
     {
       "id": "single-question-panel",
@@ -6458,7 +6521,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 1656
+      "line": 1789
     },
     {
       "id": "single-branched-menu",
@@ -6467,7 +6530,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 1685
+      "line": 1818
     },
     {
       "id": "single-file-upload",
@@ -6476,7 +6539,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 1699
+      "line": 1832
     },
     {
       "id": "single-social-button",
@@ -6485,7 +6548,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 1716
+      "line": 1849
     },
     {
       "id": "single-carousel",
@@ -6494,7 +6557,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 1738
+      "line": 1871
     },
     {
       "id": "single-fx-agent-thinking",
@@ -6503,7 +6566,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 1769
+      "line": 1900
     },
     {
       "id": "single-alert",
@@ -6512,7 +6575,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 1783
+      "line": 1914
     },
     {
       "id": "single-input-group",
@@ -6521,7 +6584,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 1801
+      "line": 1940
     },
     {
       "id": "single-pagination",
@@ -6530,7 +6593,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 1821
+      "line": 1960
     },
     {
       "id": "single-popover",
@@ -6539,7 +6602,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 1839
+      "line": 1978
     },
     {
       "id": "single-progress",
@@ -6548,7 +6611,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 1856
+      "line": 1995
     },
     {
       "id": "single-radio-group",
@@ -6557,7 +6620,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 1870
+      "line": 2009
     },
     {
       "id": "single-message",
@@ -6566,7 +6629,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 1890
+      "line": 2029
     },
     {
       "id": "single-bubble",
@@ -6575,7 +6638,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 1925
+      "line": 2064
     },
     {
       "id": "single-code-block",
@@ -6584,7 +6647,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 1949
+      "line": 2088
     },
     {
       "id": "single-attachment",
@@ -6593,7 +6656,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 1977
+      "line": 2109
     },
     {
       "id": "single-marker",
@@ -6602,7 +6665,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 2010
+      "line": 2141
     },
     {
       "id": "single-message-scroller",
@@ -6611,7 +6674,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 2031
+      "line": 2162
     },
     {
       "id": "single-fx-dither",
@@ -6620,7 +6683,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 2043
+      "line": 2174
     },
     {
       "id": "single-fx-star-border",
@@ -6629,7 +6692,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 2072
+      "line": 2207
     },
     {
       "id": "single-fx-spotlight-card",
@@ -6638,7 +6701,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 2090
+      "line": 2244
     },
     {
       "id": "single-fx-count-up",
@@ -6647,7 +6710,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 2114
+      "line": 2268
     },
     {
       "id": "single-fx-trend-sparkline",
@@ -6656,7 +6719,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 2128
+      "line": 2282
     },
     {
       "id": "single-button",
@@ -6665,7 +6728,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 2147
+      "line": 2301
     },
     {
       "id": "single-button-group",
@@ -6674,7 +6737,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 2178
+      "line": 2332
     },
     {
       "id": "single-field",
@@ -6683,7 +6746,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 2204
+      "line": 2358
     },
     {
       "id": "single-select",
@@ -6692,7 +6755,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 2232
+      "line": 2386
     },
     {
       "id": "single-switch",
@@ -6701,7 +6764,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 2261
+      "line": 2415
     },
     {
       "id": "single-slider",
@@ -6710,7 +6773,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 2275
+      "line": 2429
     },
     {
       "id": "single-checkbox",
@@ -6719,7 +6782,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 2289
+      "line": 2443
     },
     {
       "id": "single-input",
@@ -6728,7 +6791,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 2303
+      "line": 2457
     },
     {
       "id": "single-textarea",
@@ -6737,7 +6800,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 2330
+      "line": 2484
     },
     {
       "id": "single-label",
@@ -6746,7 +6809,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 2351
+      "line": 2505
     },
     {
       "id": "single-badge",
@@ -6755,7 +6818,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 2385
+      "line": 2539
     },
     {
       "id": "single-anchor-badge",
@@ -6764,7 +6827,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 2417
+      "line": 2571
     },
     {
       "id": "single-item",
@@ -6773,7 +6836,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 2461
+      "line": 2615
     },
     {
       "id": "single-empty",
@@ -6782,7 +6845,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 2494
+      "line": 2648
     },
     {
       "id": "single-card",
@@ -6791,7 +6854,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 2523
+      "line": 2677
     },
     {
       "id": "single-avatar",
@@ -6800,7 +6863,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 2552
+      "line": 2706
     },
     {
       "id": "single-kbd",
@@ -6809,7 +6872,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 2587
+      "line": 2741
     },
     {
       "id": "single-spinner",
@@ -6818,7 +6881,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 2618
+      "line": 2772
     },
     {
       "id": "single-skeleton",
@@ -6827,7 +6890,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 2643
+      "line": 2797
     },
     {
       "id": "single-separator",
@@ -6836,7 +6899,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 2665
+      "line": 2819
     },
     {
       "id": "single-breadcrumb",
@@ -6845,7 +6908,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 2695
+      "line": 2849
     },
     {
       "id": "single-underline-tabs",
@@ -6854,7 +6917,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 2713
+      "line": 2867
     },
     {
       "id": "single-pill-tab",
@@ -6863,7 +6926,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 2755
+      "line": 2909
     },
     {
       "id": "single-tabs",
@@ -6872,7 +6935,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 2776
+      "line": 2930
     },
     {
       "id": "single-dropdown-menu",
@@ -6881,7 +6944,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 2820
+      "line": 2974
     },
     {
       "id": "single-tooltip",
@@ -6890,7 +6953,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 2860
+      "line": 3014
     },
     {
       "id": "single-collapsible",
@@ -6899,7 +6962,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 2893
+      "line": 3047
     },
     {
       "id": "single-sheet",
@@ -6908,7 +6971,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 2905
+      "line": 3059
     },
     {
       "id": "single-resizable",
@@ -6917,7 +6980,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 2934
+      "line": 3088
     },
     {
       "id": "single-scroll-area",
@@ -6926,7 +6989,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 2963
+      "line": 3117
     },
     {
       "id": "single-sidebar",
@@ -6935,7 +6998,7 @@
       "slice": "singles",
       "kind": "card",
       "file": "single-components.demo.tsx",
-      "line": 2986
+      "line": 3133
     },
     {
       "id": "tokens-typography",
@@ -7493,7 +7556,7 @@
       "slice": "m2",
       "kind": "card",
       "file": "batch-m2.demo.tsx",
-      "line": 202
+      "line": 209
     },
     {
       "id": "single-data-empty-state",
@@ -7502,7 +7565,7 @@
       "slice": "m2",
       "kind": "card",
       "file": "batch-m2.demo.tsx",
-      "line": 217
+      "line": 224
     },
     {
       "id": "single-inline-error",
@@ -7511,7 +7574,7 @@
       "slice": "m2",
       "kind": "card",
       "file": "batch-m2.demo.tsx",
-      "line": 240
+      "line": 265
     },
     {
       "id": "single-freshness-label",
@@ -7520,7 +7583,7 @@
       "slice": "m2",
       "kind": "card",
       "file": "batch-m2.demo.tsx",
-      "line": 261
+      "line": 286
     },
     {
       "id": "single-section-heading",
@@ -7529,7 +7592,7 @@
       "slice": "m2",
       "kind": "card",
       "file": "batch-m2.demo.tsx",
-      "line": 280
+      "line": 305
     },
     {
       "id": "agent-mark",
