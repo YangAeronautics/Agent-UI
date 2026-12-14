@@ -1160,8 +1160,9 @@ export function RoundSeverityStrip({
     <div
       ref={ref}
       data-slot="round-severity-strip"
+      data-hide-scrollbar=""
       className={cn(
-        "flex min-w-0 items-stretch justify-between overflow-x-auto",
+        "flex min-w-0 items-stretch justify-between overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
         !embedded && "border-y",
         className,
       )}
@@ -1499,7 +1500,11 @@ export function ObjectFinderPopover({
         >
           <ChevronLeftIcon className="size-3.5" aria-hidden />
         </button>
-        <nav aria-label="当前目录" className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto text-xs">
+        <nav
+          aria-label="当前目录"
+          data-hide-scrollbar=""
+          className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto text-xs [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
           <button
             type="button"
             onClick={() => {
@@ -1784,6 +1789,7 @@ export function ResultCarousel({
       <div
         ref={trackRef}
         data-slot="result-carousel-track"
+        data-hide-scrollbar=""
         tabIndex={0}
         aria-roledescription="carousel"
         className="flex w-full snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-scrollbar]:hidden"

@@ -1957,6 +1957,7 @@
         "direction",
         "kbd",
         "menu-styles",
+        "portal-container",
         "scroll-fade",
         "utils"
       ],

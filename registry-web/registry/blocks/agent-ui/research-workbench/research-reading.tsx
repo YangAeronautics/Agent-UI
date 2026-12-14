@@ -146,7 +146,8 @@ export function StageTabs<T extends string>({
       role="tablist"
       aria-label={label}
       data-slot="research-stage-tabs"
-      className="flex min-w-0 max-w-full items-center gap-4 overflow-x-auto overflow-y-hidden"
+      data-hide-scrollbar=""
+      className="flex min-w-0 max-w-full items-center gap-4 overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
     >
       {options.map((option, index) => {
         const selected = index === selectedIndex
