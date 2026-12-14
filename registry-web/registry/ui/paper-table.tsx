@@ -316,6 +316,7 @@ function DossierItemRow({
         <div className="flex w-full items-start justify-between gap-2">
           <span className="flex min-w-0 items-start gap-2">
             <span aria-hidden className={cn("mt-1.5 size-1.5 shrink-0 rounded-full", dotBgClass(dotTone))} />
+            <span className="sr-only">{depthText}</span>
             <span className="min-w-0 text-[13px] leading-snug font-medium break-words text-foreground">
               <Highlight text={item.title || "（无题名）"} query={highlight} />
             </span>
