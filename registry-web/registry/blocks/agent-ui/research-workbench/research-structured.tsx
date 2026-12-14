@@ -353,7 +353,7 @@ export function ComparisonMatrix({
                   key={column.key}
                   scope="col"
                   title={column.description}
-                  className="px-2.5 py-2 text-left font-medium whitespace-nowrap last:pr-0"
+                  className="px-2.5 py-2 text-left font-medium whitespace-nowrap last:pr-2"
                 >
                   {column.label}
                 </th>
@@ -372,36 +372,40 @@ export function ComparisonMatrix({
                   className={cn(
                     "align-middle transition-colors duration-150 motion-reduce:transition-none",
                     onSelectRow && "cursor-pointer",
-                    isSelected ? "bg-muted/45" : "hover:bg-muted/20",
+                    isSelected ? "bg-muted/60" : "hover:bg-muted/20",
                   )}
                 >
                   <th
                     scope="row"
-                    className="py-2.5 pr-3 pl-1 text-left font-medium whitespace-nowrap text-foreground"
+                    className="min-w-[10rem] max-w-[18rem] py-2.5 pr-3 pl-1 text-left font-medium whitespace-normal align-middle text-foreground"
                   >
-                    <span className="inline-flex items-center gap-2">
+                    <span className="inline-flex items-start gap-2">
                       {onSelectRow ? (
                         <span
                           aria-hidden
+                          data-selected-dot={isSelected ? "true" : "false"}
                           className={cn(
-                            "size-1.5 shrink-0 rounded-full transition-colors duration-150 motion-reduce:transition-none",
-                            isSelected ? "bg-foreground" : "bg-transparent",
+                            "mt-1.5 size-1.5 shrink-0 rounded-full",
+                            isSelected ? "bg-primary" : "bg-transparent",
                           )}
                         />
                       ) : null}
                       {onSelectRow ? (
                         <button
                           type="button"
+                          title={row.label}
                           onClick={(event) => {
                             event.stopPropagation()
                             onSelectRow(row.id)
                           }}
-                          className="cursor-pointer text-left font-medium text-foreground focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                          className="line-clamp-2 cursor-pointer break-words text-left font-medium text-foreground focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         >
                           {row.label}
                         </button>
                       ) : (
-                        row.label
+                        <span title={row.label} className="line-clamp-2 break-words">
+                          {row.label}
+                        </span>
                       )}
                     </span>
                   </th>
@@ -427,7 +431,7 @@ export function ComparisonMatrix({
                       <td
                         key={column.key}
                         data-status={status}
-                        className={cn("px-2.5 py-2.5 last:pr-1", shouldNowrap && "whitespace-nowrap")}
+                        className={cn("px-2.5 py-2.5 last:pr-2", shouldNowrap && "whitespace-nowrap")}
                       >
                         {cell?.node ? (
                           cell.node
@@ -1539,12 +1543,16 @@ export function ObjectFinderPopover({
         >
           {columns.map((nodes, colIdx) => {
             const selectedId = path[colIdx]?.id
+            const isLeafColumn = nodes.length > 0 && nodes.every((n) => !n.children?.length)
             return (
               <ul
                 key={colIdx === 0 ? "root" : path[colIdx - 1]?.id ?? colIdx}
                 role="listbox"
                 aria-label={`第 ${colIdx + 1} 级对象列表`}
-                className="flex max-h-64 w-40 shrink-0 flex-col gap-0.5 overflow-y-auto p-1"
+                className={cn(
+                  "flex max-h-64 flex-col gap-0.5 overflow-y-auto p-1",
+                  isLeafColumn ? "min-w-44 flex-1" : "w-36 shrink-0",
+                )}
               >
                 {nodes.map((node, rowIdx) => {
                   const hasChildren = Boolean(node.children?.length)
