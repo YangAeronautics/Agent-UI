@@ -139,24 +139,24 @@ export function ChartHeader({
   /** 顶部次级标题；悬浮时切换为当前项的 name。 */
   label: string
   /** 主数字，随计数动画滚动；省略则只渲染单行标题（环形图用）。 */
-  value?: number
-  format?: (n: number) => string
+  value?: number | undefined
+  format?: ((n: number) => string) | undefined
   /** 主数字旁的涨跌胶囊，悬浮时隐藏，让当前值独立呈现。 */
-  delta?: { label: string; color: DeltaColor }
-  hovering?: boolean
+  delta?: { label: string; color: DeltaColor } | undefined
+  hovering?: boolean | undefined
   /** 改变该 key 会重播数字的淡入（如 `String(activeIndex)`）。 */
-  fadeKey?: string
+  fadeKey?: string | undefined
   /** 右侧静态周期胶囊（"近 30 天"）。存在 `ranges` 时忽略。 */
-  range?: string
+  range?: string | undefined
   /** 可选周期列表 —— 胶囊变为下拉。 */
-  ranges?: ChartRangeOption[]
-  rangeId?: string
-  onRangeChange?: (id: string) => void
+  ranges?: ChartRangeOption[] | undefined
+  rangeId?: string | undefined
+  onRangeChange?: ((id: string) => void) | undefined
   /** 其它尾部控件，渲染在周期胶囊之前。 */
   trailing?: React.ReactNode
   /** 紧凑排布，适配窄侧栏。 */
-  compact?: boolean
-  className?: string
+  compact?: boolean | undefined
+  className?: string | undefined
 }) {
   const display = useCountUpPrecise(value ?? 0)
 
@@ -249,9 +249,9 @@ export function ChartRangeSelect({
   className,
 }: {
   ranges: ChartRangeOption[]
-  value?: string
-  onChange?: (id: string) => void
-  className?: string
+  value?: string | undefined
+  onChange?: ((id: string) => void) | undefined
+  className?: string | undefined
 }) {
   const current = ranges.find((r) => r.id === value) ?? ranges[0]
 
