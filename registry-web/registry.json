@@ -3340,10 +3340,12 @@
       "type": "registry:ui",
       "title": "underline-tabs",
       "dependencies": [
+        "radix-ui",
         "react-aria-components"
       ],
       "registryDependencies": [
         "direction",
+        "portal-container",
         "use-motion-config",
         "utils"
       ],
