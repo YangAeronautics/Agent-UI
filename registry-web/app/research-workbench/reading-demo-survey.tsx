@@ -45,6 +45,7 @@ const SURVEY_CITATIONS = {
     index: 1,
     state: "verified" as const,
     paperTitle: "Effect of nose bluntness on boundary-layer transition at Mach 6",
+    authorsYear: "Chen et al., 2019 · JFM",
     shortName: "Chen 2019 · L86",
     page: 4,
     quote: "Transition onset moves downstream by 18–30% as the nose radius grows from 5 to 10 mm.",
@@ -54,6 +55,7 @@ const SURVEY_CITATIONS = {
     index: 2,
     state: "verified" as const,
     paperTitle: "Large-eddy simulation of bluntness effects on transition at Mach 6",
+    authorsYear: "Li et al., 2021 · AIAA J",
     shortName: "Li 2021 · L142",
     page: 6,
     quote: "The downstream shift is 12–22%, smaller than the wind-tunnel correlation.",
@@ -63,6 +65,7 @@ const SURVEY_CITATIONS = {
     index: 3,
     state: "located" as const,
     paperTitle: "Crossflow takeover beyond critical nose bluntness at Mach 8",
+    authorsYear: "Novak et al., 2023 · PoF",
     shortName: "Novak 2023 · L204",
     page: 9,
     quote: "Crossflow instability overtakes second-mode amplification beyond R ≈ 12 mm.",
@@ -70,8 +73,9 @@ const SURVEY_CITATIONS = {
   wang2024: {
     id: "wang2024",
     index: 4,
-    state: "unverified" as const,
+    state: "abstract_only" as const,
     paperTitle: "High-enthalpy bluntness reversal (abstract only)",
+    authorsYear: "Wang et al., 2024 · Preprint",
     shortName: "Wang 2024 · 仅摘要",
     quote: "仅解析摘要，需补全全文以核实具体阈值。",
   },
@@ -239,12 +243,7 @@ export function SurveyDemoContent({
         source={SURVEY_REPORT_MD}
         citations={SURVEY_CITATIONS}
         scrollToOccurrence={scrollCite}
-        renderCitationDetail={(citation) => (
-          <div className="flex flex-col gap-1 text-xs">
-            <p className="font-medium text-foreground">{citation.paperTitle}</p>
-            {citation.quote ? <p className="text-muted-foreground">“{citation.quote}”</p> : null}
-          </div>
-        )}
+        onOpenCitation={() => onTabChange("refs")}
       />
     )
   }

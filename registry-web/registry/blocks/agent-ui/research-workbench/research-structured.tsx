@@ -59,87 +59,176 @@ export function MeceMatrix({
     return map
   }, [cells])
 
-  const maxCount = Math.max(1, ...cells.map((cell) => cell.count))
+  const { maxCount, totalCount, gapCount, rowTotals } = React.useMemo(() => {
+    let max = 1
+    let total = 0
+    let gaps = 0
+    const totals = new Map<string, number>()
+    for (const row of rows) {
+      let rowSum = 0
+      for (const col of cols) {
+        const cell = lookup.get(`${row}\u0000${col}`)
+        const count = cell?.count ?? 0
+        rowSum += count
+        total += count
+        if (count > max) max = count
+        if (cell?.emptyId) gaps += 1
+      }
+      totals.set(row, rowSum)
+    }
+    return { maxCount: max, totalCount: total, gapCount: gaps, rowTotals: totals }
+  }, [rows, cols, lookup])
 
   return (
     <div
       ref={ref}
       data-slot="mece-matrix"
-      className={cn("min-w-0 overflow-x-auto", className)}
+      className={cn("min-w-0 overflow-hidden rounded-xl border bg-card", className)}
     >
-      <table className="w-full border-separate border-spacing-1.5 text-xs">
-        <thead>
-          <tr className="text-muted-foreground">
-            <th scope="col" className="pr-2 pb-1 text-left font-normal whitespace-nowrap">
-              <span className="sr-only">{colAxisLabel ? `${rowAxisLabel} / ${colAxisLabel}` : rowAxisLabel}</span>
-            </th>
-            {cols.map((col) => (
-              <th key={col} scope="col" className="px-2 pb-1 text-center font-medium whitespace-nowrap">
-                {col}
+      <div className="min-w-0 overflow-x-auto">
+        <table className="w-full border-collapse text-xs">
+          <thead>
+            <tr className="border-b bg-muted/40 text-muted-foreground">
+              <th
+                scope="col"
+                className="border-r px-3 py-2 text-left font-medium whitespace-nowrap"
+              >
+                {colAxisLabel ? `${rowAxisLabel} / ${colAxisLabel}` : rowAxisLabel}
               </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row) => (
-            <tr key={row}>
-              <th scope="row" className="pr-2 text-left font-medium whitespace-nowrap text-foreground">
-                {row}
-              </th>
-              {cols.map((col) => {
-                const cell = lookup.get(`${row}\u0000${col}`)
-                const count = cell?.count ?? 0
-                const isEmpty = Boolean(cell?.emptyId)
-                if (isEmpty && cell) {
-                  return (
-                    <td key={col} className="p-0 text-center">
-                      {onSelectEmpty ? (
-                        <button
-                          type="button"
-                          title={cell.note}
-                          onClick={() => onSelectEmpty(cell)}
-                          className="inline-flex h-10 w-full min-w-16 cursor-pointer items-center justify-center rounded-lg border border-dashed border-border bg-transparent px-2 text-xs font-medium text-muted-foreground transition-colors duration-150 hover:border-primary/60 hover:bg-primary/5 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
-                        >
-                          {cell.label ?? "空白"}
-                        </button>
-                      ) : (
-                        <span
-                          title={cell.note}
-                          className="inline-flex h-10 w-full min-w-16 items-center justify-center rounded-lg border border-dashed border-border px-2 text-xs text-muted-foreground"
-                        >
-                          {cell.label ?? "空白"}
-                        </span>
-                      )}
-                    </td>
-                  )
-                }
-                const ratio = count / maxCount
-                const heatClass =
-                  count === 0
-                    ? "bg-muted/35 text-muted-foreground"
-                    : ratio >= 0.75
-                      ? "bg-foreground/30 text-foreground font-semibold"
-                      : ratio >= 0.45
-                        ? "bg-foreground/20 text-foreground font-medium"
-                        : "bg-muted/80 text-foreground"
-                return (
-                  <td key={col} className="p-0 text-center">
-                    <span
-                      title={cell?.note}
-                      className={cn(
-                        "inline-flex h-10 w-full min-w-16 items-center justify-center rounded-lg px-2 font-mono text-xs tabular-nums",
-                        heatClass,
-                      )}
-                    >
-                      {count}
-                    </span>
-                  </td>
-                )
-              })}
+              {cols.map((col, idx) => (
+                <th
+                  key={col}
+                  scope="col"
+                  className={cn(
+                    "min-w-16 px-2.5 py-2 text-center font-medium whitespace-nowrap",
+                    idx < cols.length - 1 && "border-r",
+                  )}
+                >
+                  {col}
+                </th>
+              ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody className="divide-y">
+            {rows.map((row) => {
+              const rowSum = rowTotals.get(row) ?? 0
+              return (
+                <tr key={row}>
+                  <th
+                    scope="row"
+                    className="border-r bg-card px-3 py-2.5 text-left font-medium whitespace-nowrap text-foreground"
+                  >
+                    <span className="flex items-center justify-between gap-2">
+                      <span>{row}</span>
+                      <span className="font-mono text-xs font-normal text-muted-foreground tabular-nums">
+                        {rowSum}
+                      </span>
+                    </span>
+                  </th>
+                  {cols.map((col, idx) => {
+                    const cell = lookup.get(`${row}\u0000${col}`)
+                    const count = cell?.count ?? 0
+                    const isEmpty = Boolean(cell?.emptyId)
+                    const borderRight = idx < cols.length - 1 ? "border-r" : undefined
+
+                    if (isEmpty && cell) {
+                      const gapInner = (
+                        <span className="inline-flex items-center gap-1 rounded-md border border-dashed border-destructive/45 bg-destructive/5 px-2 py-0.5 text-xs font-medium text-destructive transition-colors group-hover/gap:border-destructive/70 group-hover/gap:bg-destructive/10">
+                          <span>{cell.label ?? "空白"}</span>
+                          {onSelectEmpty ? (
+                            <ArrowUpRightIcon className="size-3 shrink-0 opacity-75" aria-hidden />
+                          ) : null}
+                        </span>
+                      )
+                      return (
+                        <td
+                          key={col}
+                          className={cn("p-1.5 text-center align-middle", borderRight)}
+                        >
+                          {onSelectEmpty ? (
+                            <button
+                              type="button"
+                              title={cell.note ?? "点击定位空白格"}
+                              onClick={() => onSelectEmpty(cell)}
+                              className="group/gap flex h-9 w-full cursor-pointer items-center justify-center rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                            >
+                              {gapInner}
+                            </button>
+                          ) : (
+                            <span
+                              title={cell.note}
+                              className="flex h-9 w-full items-center justify-center"
+                            >
+                              {gapInner}
+                            </span>
+                          )}
+                        </td>
+                      )
+                    }
+
+                    const ratio = count / maxCount
+                    const fillClass =
+                      count === 0
+                        ? "bg-transparent text-muted-foreground/50"
+                        : ratio >= 0.75
+                          ? "bg-foreground/12 text-foreground font-semibold"
+                          : ratio >= 0.45
+                            ? "bg-foreground/7 text-foreground font-medium"
+                            : "bg-foreground/3 text-muted-foreground"
+                    const barWidth = count === 0 ? 0 : Math.max(18, Math.round(ratio * 100))
+
+                    return (
+                      <td
+                        key={col}
+                        title={cell?.note}
+                        className={cn("p-0 text-center align-middle", borderRight, fillClass)}
+                      >
+                        <div className="flex h-12 flex-col items-center justify-center gap-1.5 px-2">
+                          <span className="font-mono text-sm leading-none tabular-nums">
+                            {count}
+                          </span>
+                          <span
+                            aria-hidden
+                            className="h-0.5 w-8 overflow-hidden rounded-full bg-border/70"
+                          >
+                            <span
+                              className={cn(
+                                "block h-full rounded-full",
+                                ratio >= 0.75 ? "bg-foreground" : "bg-foreground/45",
+                              )}
+                              style={{ width: `${barWidth}%` }}
+                            />
+                          </span>
+                        </div>
+                      </td>
+                    )
+                  })}
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t bg-muted/25 px-3 py-1.5 text-xs text-muted-foreground">
+        <span className="inline-flex items-center gap-1.5">
+          <span>密度</span>
+          <span aria-hidden className="inline-flex items-center gap-1">
+            <span className="size-2 rounded-xs bg-foreground/8 ring-1 ring-border" />
+            <span className="size-2 rounded-xs bg-foreground/20" />
+            <span className="size-2 rounded-xs bg-foreground/40" />
+            <span className="size-2 rounded-xs bg-foreground/75" />
+          </span>
+          {gapCount > 0 && onSelectEmpty ? (
+            <span className="ml-1 text-destructive/80">· 点击空白定位</span>
+          ) : null}
+        </span>
+        <span className="font-mono tabular-nums">
+          共 {totalCount} 篇
+          {gapCount > 0 ? (
+            <span className="ml-1.5 text-destructive">· {gapCount} 处空白</span>
+          ) : null}
+        </span>
+      </div>
     </div>
   )
 }
@@ -173,6 +262,10 @@ export interface ComparisonRow {
 }
 
 export interface ComparisonMatrixProps {
+  /** Optional top header title rendered inside the single outer frame. */
+  readonly title?: React.ReactNode
+  /** Optional compact counter or subtitle beside the header title. */
+  readonly subtitle?: React.ReactNode
   readonly rowHeaderLabel?: string
   readonly columns: readonly ComparisonColumn[]
   readonly rows: readonly ComparisonRow[]
@@ -180,20 +273,28 @@ export interface ComparisonMatrixProps {
   readonly selectedRowId?: string
   /** Optional row selection handler; makes rows interactive. */
   readonly onSelectRow?: (rowId: string) => void
-  /** Optional trailing header control (e.g. a Popover button to append a column). */
+  /** Optional header action (e.g. a Popover button to append a column), placed in the top bar. */
   readonly headerAction?: React.ReactNode
+  /** Optional footer section separated by a single full-bleed hairline inside the same frame. */
+  readonly footer?: React.ReactNode
+  /** Render without its own outer border/radius when embedded as a zone of a parent single-frame card. */
+  readonly embedded?: boolean
   readonly emptyText?: string
   readonly className?: string
   readonly ref?: React.Ref<HTMLDivElement>
 }
 
 export function ComparisonMatrix({
+  title,
+  subtitle,
   rowHeaderLabel = "对象",
   columns,
   rows,
   selectedRowId,
   onSelectRow,
   headerAction,
+  footer,
+  embedded = false,
   emptyText = "暂无对比数据",
   className,
   ref,
@@ -203,123 +304,160 @@ export function ComparisonMatrix({
       <div
         ref={ref}
         data-slot="comparison-matrix"
-        className={cn("rounded-lg border border-dashed px-4 py-6 text-center text-xs text-muted-foreground", className)}
+        className={cn(
+          embedded
+            ? "px-4 py-6 text-center text-xs text-muted-foreground"
+            : "rounded-xl border border-dashed px-4 py-6 text-center text-xs text-muted-foreground",
+          className,
+        )}
       >
         {emptyText}
       </div>
     )
   }
 
+  const hasHeader = Boolean(title || subtitle || headerAction)
+
   return (
     <div
       ref={ref}
       data-slot="comparison-matrix"
-      className={cn("min-w-0 overflow-x-auto rounded-lg border bg-card", className)}
+      className={cn(
+        "flex min-w-0 flex-col",
+        !embedded && "border-y",
+        className,
+      )}
     >
-      <table className="w-full border-collapse text-xs">
-        <thead>
-          <tr className="border-b bg-muted/40 text-muted-foreground">
-            <th scope="col" className="px-3 py-2 text-left font-medium whitespace-nowrap">
-              {rowHeaderLabel}
-            </th>
-            {columns.map((column) => (
-              <th
-                key={column.key}
-                scope="col"
-                title={column.description}
-                className="px-3 py-2 text-left font-medium whitespace-nowrap"
-              >
-                {column.label}
-              </th>
-            ))}
-            {headerAction ? (
-              <th scope="col" className="px-2 py-1.5 text-right font-medium whitespace-nowrap">
-                {headerAction}
-              </th>
+      {hasHeader ? (
+        <div className="flex min-w-0 items-center justify-between gap-2 border-b py-2">
+          <div className="flex min-w-0 items-center gap-2 text-xs">
+            {title ? <span className="truncate font-medium text-foreground">{title}</span> : null}
+            {subtitle ? (
+              <span className="shrink-0 font-mono text-muted-foreground tabular-nums">
+                {subtitle}
+              </span>
             ) : null}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row) => {
-            const isSelected = Boolean(onSelectRow && selectedRowId === row.id)
-            return (
-              <tr
-                key={row.id}
-                data-selected={isSelected ? "true" : undefined}
-                aria-selected={onSelectRow ? isSelected : undefined}
-                onClick={onSelectRow ? () => onSelectRow(row.id) : undefined}
-                className={cn(
-                  "border-b align-top last:border-b-0 transition-colors duration-150 motion-reduce:transition-none",
-                  onSelectRow && "cursor-pointer",
-                  isSelected ? "bg-accent/60" : "hover:bg-muted/30",
-                )}
-              >
-                <th scope="row" className="px-3 py-2 text-left font-medium whitespace-nowrap text-foreground">
-                  {onSelectRow ? (
-                    <button
-                      type="button"
-                      onClick={(event) => {
-                        event.stopPropagation()
-                        onSelectRow(row.id)
-                      }}
-                      className="cursor-pointer text-left font-medium text-foreground focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                    >
-                      {row.label}
-                    </button>
-                  ) : (
-                    row.label
-                  )}
+          </div>
+          {headerAction ? <div className="flex shrink-0 items-center">{headerAction}</div> : null}
+        </div>
+      ) : null}
+      <div className="min-w-0 overflow-x-auto">
+        <table className="w-full border-collapse text-xs">
+          <thead>
+            <tr className="border-b text-muted-foreground">
+              <th scope="col" className="py-2 pr-3 text-left font-medium whitespace-nowrap">
+                {rowHeaderLabel}
+              </th>
+              {columns.map((column) => (
+                <th
+                  key={column.key}
+                  scope="col"
+                  title={column.description}
+                  className="px-2.5 py-2 text-left font-medium whitespace-nowrap last:pr-0"
+                >
+                  {column.label}
                 </th>
-                {columns.map((column) => {
-                  const cell = row.values[column.key]
-                  const status: ComparisonCellStatus = cell?.status ?? "not_reported"
-                  const display =
-                    cell?.text?.trim() ||
-                    (status === "pending"
-                      ? "待补齐"
-                      : status === "not_reported"
-                        ? "未报告"
-                        : "—")
-                  const cellClass = cn(
-                    cell?.nowrap ? "whitespace-nowrap tabular-nums" : "break-words tabular-nums",
-                    status === "not_reported" && "text-muted-foreground",
-                    status === "uncertain" && "italic text-muted-foreground",
-                    status === "pending" && "italic text-primary",
-                  )
-                  return (
-                    <td
-                      key={column.key}
-                      data-status={status}
-                      className={cn("px-3 py-2", cell?.nowrap && "whitespace-nowrap")}
-                    >
-                      {cell?.node ? (
-                        cell.node
-                      ) : cell?.onActivate ? (
+              ))}
+            </tr>
+          </thead>
+          <tbody className="divide-y">
+            {rows.map((row) => {
+              const isSelected = Boolean(onSelectRow && selectedRowId === row.id)
+              return (
+                <tr
+                  key={row.id}
+                  data-selected={isSelected ? "true" : undefined}
+                  aria-selected={onSelectRow ? isSelected : undefined}
+                  onClick={onSelectRow ? () => onSelectRow(row.id) : undefined}
+                  className={cn(
+                    "align-middle transition-colors duration-150 motion-reduce:transition-none",
+                    onSelectRow && "cursor-pointer",
+                    isSelected ? "bg-muted/45" : "hover:bg-muted/20",
+                  )}
+                >
+                  <th
+                    scope="row"
+                    className="py-2.5 pr-3 pl-1 text-left font-medium whitespace-nowrap text-foreground"
+                  >
+                    <span className="inline-flex items-center gap-2">
+                      {onSelectRow ? (
+                        <span
+                          aria-hidden
+                          className={cn(
+                            "size-1.5 shrink-0 rounded-full transition-colors duration-150 motion-reduce:transition-none",
+                            isSelected ? "bg-foreground" : "bg-transparent",
+                          )}
+                        />
+                      ) : null}
+                      {onSelectRow ? (
                         <button
                           type="button"
                           onClick={(event) => {
                             event.stopPropagation()
-                            cell.onActivate?.()
+                            onSelectRow(row.id)
                           }}
-                          className={cn(
-                            cellClass,
-                            "cursor-pointer text-left underline decoration-border underline-offset-2 hover:decoration-foreground focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                          )}
+                          className="cursor-pointer text-left font-medium text-foreground focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         >
-                          {display}
+                          {row.label}
                         </button>
                       ) : (
-                        <span className={cellClass}>{display}</span>
+                        row.label
                       )}
-                    </td>
-                  )
-                })}
-                {headerAction ? <td className="px-2 py-2" aria-hidden /> : null}
-              </tr>
-            )
-          })}
-        </tbody>
-      </table>
+                    </span>
+                  </th>
+                  {columns.map((column) => {
+                    const cell = row.values[column.key]
+                    const status: ComparisonCellStatus = cell?.status ?? "not_reported"
+                    const display =
+                      cell?.text?.trim() ||
+                      (status === "pending"
+                        ? "待补齐"
+                        : status === "not_reported"
+                          ? "未报告"
+                          : "—")
+                    const shouldNowrap =
+                      cell?.nowrap ?? (display.length <= 7 && !display.includes(" "))
+                    const cellClass = cn(
+                      shouldNowrap ? "whitespace-nowrap tabular-nums" : "break-words tabular-nums",
+                      status === "not_reported" && "text-muted-foreground",
+                      status === "uncertain" && "italic text-muted-foreground",
+                      status === "pending" && "italic text-primary",
+                    )
+                    return (
+                      <td
+                        key={column.key}
+                        data-status={status}
+                        className={cn("px-2.5 py-2.5 last:pr-1", shouldNowrap && "whitespace-nowrap")}
+                      >
+                        {cell?.node ? (
+                          cell.node
+                        ) : cell?.onActivate ? (
+                          <button
+                            type="button"
+                            onClick={(event) => {
+                              event.stopPropagation()
+                              cell.onActivate?.()
+                            }}
+                            className={cn(
+                              cellClass,
+                              "cursor-pointer text-left underline decoration-border underline-offset-2 hover:decoration-foreground focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                            )}
+                          >
+                            {display}
+                          </button>
+                        ) : (
+                          <span className={cellClass}>{display}</span>
+                        )}
+                      </td>
+                    )
+                  })}
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
+      {footer ? <div className="mt-2.5 min-w-0 rounded-lg bg-muted/40 px-3 py-2.5">{footer}</div> : null}
     </div>
   )
 }
@@ -361,26 +499,29 @@ export function EvidenceComparison({
     <section
       ref={ref}
       data-slot="evidence-comparison"
-      className={cn("@container/compare flex min-w-0 flex-col overflow-hidden rounded-xl border bg-card/50", className)}
+      className={cn("@container/compare flex min-w-0 flex-col", className)}
     >
       {title || badge ? (
-        <header className="flex flex-wrap items-center justify-between gap-2 border-b px-3.5 py-2.5">
-          {title ? <h4 className="min-w-0 text-sm font-medium break-words text-foreground">{title}</h4> : null}
+        <header className="flex flex-wrap items-center justify-between gap-2 border-b pb-2">
+          {title ? <h4 className="min-w-0 text-xs font-medium break-words text-muted-foreground">{title}</h4> : null}
           {badge ? <div className="flex shrink-0 items-center gap-1.5">{badge}</div> : null}
         </header>
       ) : null}
-      <div className="grid grid-cols-1 divide-y @md/compare:grid-cols-2 @md/compare:divide-x @md/compare:divide-y-0">
+      <div className="grid grid-cols-1 divide-y border-b @md/compare:grid-cols-2 @md/compare:divide-x @md/compare:divide-y-0">
         {sides.map((side) => (
           <div
             key={side.id}
             data-emphasized={side.emphasized ? "true" : undefined}
             className={cn(
-              "flex min-w-0 flex-col gap-1.5 px-3.5 py-3",
-              side.emphasized && "bg-primary/5",
+              "flex min-w-0 flex-col gap-1.5 py-3 first:pr-3 last:pl-0 @md/compare:last:pl-3.5",
+              side.emphasized && "bg-muted/20 px-2.5",
             )}
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-medium text-muted-foreground">{side.label}</span>
+              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                {side.emphasized ? <span aria-hidden className="size-1.5 rounded-full bg-foreground" /> : null}
+                <span>{side.label}</span>
+              </span>
               {side.badge ? <Badge variant={side.emphasized ? "default" : "outline"}>{side.badge}</Badge> : null}
             </div>
             <p className="text-sm leading-snug break-words text-foreground">{side.claim}</p>
@@ -388,13 +529,21 @@ export function EvidenceComparison({
               <p className="text-xs leading-relaxed break-words text-muted-foreground">{side.detail}</p>
             ) : null}
             {side.meta ? (
-              <p className="font-mono text-xs text-muted-foreground tabular-nums">{side.meta}</p>
+              <p className="mt-auto pt-1 font-mono text-xs text-muted-foreground tabular-nums">
+                {side.meta}
+              </p>
             ) : null}
           </div>
         ))}
       </div>
-      {summary ? <div className="border-t bg-muted/20 px-3.5 py-2.5 text-xs leading-relaxed text-muted-foreground">{summary}</div> : null}
-      {footer ? <div className="flex flex-wrap items-center justify-between gap-2 border-t px-3.5 py-2">{footer}</div> : null}
+      {summary ? (
+        <div className="border-b py-2.5 text-xs leading-relaxed text-muted-foreground">
+          {summary}
+        </div>
+      ) : null}
+      {footer ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2">{footer}</div>
+      ) : null}
     </section>
   )
 }
@@ -857,21 +1006,21 @@ export function FunnelStrip({
       ref={ref}
       data-slot="funnel-strip"
       aria-label={ariaLabel}
-      className={cn("grid gap-2 rounded-lg border bg-card p-3", className)}
+      className={cn("grid divide-x overflow-hidden rounded-xl border bg-card", className)}
       style={{ gridTemplateColumns: `repeat(${stages.length}, minmax(0, 1fr))` }}
     >
       {stages.map((stage) => (
-        <li key={stage.id} className="flex min-w-0 flex-col gap-1">
+        <li key={stage.id} className="flex min-w-0 flex-col gap-1.5 px-3 py-2.5">
           <div className="flex items-baseline justify-between gap-1">
             <span className="truncate text-xs text-muted-foreground">{stage.label}</span>
             <span className="font-mono text-sm font-semibold text-foreground tabular-nums">
               {stage.count}
             </span>
           </div>
-          <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+          <div className="h-1 w-full overflow-hidden rounded-full bg-muted">
             <span
               style={{ width: `${Math.max(4, Math.round((stage.count / max) * 100))}%` }}
-              className="block h-full rounded-full bg-primary/80"
+              className="block h-full rounded-full bg-foreground/80"
             />
           </div>
         </li>
@@ -979,6 +1128,8 @@ export interface RoundSeverityStripProps {
   readonly value: string
   readonly onChange: (id: string) => void
   readonly trailingAction?: React.ReactNode
+  /** Omit outer border/radius when embedded inside a single-frame card. */
+  readonly embedded?: boolean
   readonly ariaLabel?: string
   readonly className?: string
   readonly ref?: React.Ref<HTMLDivElement>
@@ -989,6 +1140,7 @@ export function RoundSeverityStrip({
   value,
   onChange,
   trailingAction,
+  embedded = false,
   ariaLabel = "审查轮次",
   className,
   ref,
@@ -1002,9 +1154,13 @@ export function RoundSeverityStrip({
     <div
       ref={ref}
       data-slot="round-severity-strip"
-      className={cn("flex min-w-0 items-stretch gap-2 overflow-x-auto pb-1", className)}
+      className={cn(
+        "flex min-w-0 items-stretch justify-between overflow-x-auto",
+        !embedded && "border-y",
+        className,
+      )}
     >
-      <div role="group" aria-label={ariaLabel} className="flex items-stretch gap-2">
+      <div role="group" aria-label={ariaLabel} className="flex min-w-0 flex-1 items-stretch divide-x">
         {rounds.map((round) => {
           const selected = round.id === value
           const critical = round.counts.critical ?? 0
@@ -1017,27 +1173,27 @@ export function RoundSeverityStrip({
               aria-pressed={selected}
               onClick={() => onChange(round.id)}
               className={cn(
-                "flex min-w-24 shrink-0 cursor-pointer flex-col gap-1.5 rounded-lg border px-3 py-2 text-left transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none",
-                selected ? "border-primary bg-primary/5" : "bg-card hover:bg-muted/50",
+                "flex min-w-28 flex-1 cursor-pointer flex-col gap-1.5 px-3 py-2.5 text-left transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring motion-reduce:transition-none",
+                selected ? "bg-muted/45" : "bg-transparent hover:bg-muted/20",
               )}
             >
-              <div className="flex h-6 items-end gap-1" aria-hidden>
+              <div className="flex h-5 items-end gap-1" aria-hidden>
                 {critical > 0 ? (
                   <span
-                    style={{ height: `${Math.max(20, Math.round((critical / maxTotal) * 100))}%` }}
-                    className="w-2 rounded-xs bg-destructive"
+                    style={{ height: `${Math.max(24, Math.round((critical / maxTotal) * 100))}%` }}
+                    className="w-1.5 rounded-xs bg-destructive"
                   />
                 ) : null}
                 {major > 0 ? (
                   <span
-                    style={{ height: `${Math.max(20, Math.round((major / maxTotal) * 100))}%` }}
-                    className="w-2 rounded-xs bg-chart-4"
+                    style={{ height: `${Math.max(24, Math.round((major / maxTotal) * 100))}%` }}
+                    className="w-1.5 rounded-xs bg-foreground/65"
                   />
                 ) : null}
                 {minor > 0 ? (
                   <span
-                    style={{ height: `${Math.max(20, Math.round((minor / maxTotal) * 100))}%` }}
-                    className="w-2 rounded-xs bg-muted-foreground/40"
+                    style={{ height: `${Math.max(24, Math.round((minor / maxTotal) * 100))}%` }}
+                    className="w-1.5 rounded-xs bg-muted-foreground/35"
                   />
                 ) : null}
               </div>
@@ -1047,7 +1203,9 @@ export function RoundSeverityStrip({
           )
         })}
       </div>
-      {trailingAction ? <div className="flex shrink-0 items-center">{trailingAction}</div> : null}
+      {trailingAction ? (
+        <div className="flex shrink-0 items-center border-l pl-2.5">{trailingAction}</div>
+      ) : null}
     </div>
   )
 }
@@ -1140,12 +1298,12 @@ export function EvalSummaryStrip({ cells, className, ref }: EvalSummaryStripProp
       ref={ref}
       data-slot="eval-summary-strip"
       className={cn(
-        "@container/eval grid grid-cols-1 divide-y rounded-lg border bg-card @sm/eval:grid-cols-3 @sm/eval:divide-x @sm/eval:divide-y-0",
+        "@container/eval grid grid-cols-1 divide-y border-y @sm/eval:grid-cols-3 @sm/eval:divide-x @sm/eval:divide-y-0",
         className,
       )}
     >
       {cells.map((cell) => (
-        <div key={cell.id} className="flex min-w-0 flex-col gap-1 px-3 py-2.5">
+        <div key={cell.id} className="flex min-w-0 flex-col gap-1 py-2.5 first:pl-0 @sm/eval:px-3 @sm/eval:first:pl-0 @sm/eval:last:pr-0">
           <span className="text-xs text-muted-foreground">{cell.label}</span>
           <div className="min-w-0 text-sm font-semibold text-foreground">{cell.value}</div>
           {cell.note ? (
@@ -1554,7 +1712,7 @@ export function ResultCarousel({
         const reduce =
           typeof window !== "undefined" &&
           window.matchMedia("(prefers-reduced-motion: reduce)").matches
-        track.scrollTo({ left: slide.offsetLeft, behavior: reduce ? "auto" : "smooth" })
+        track.scrollTo?.({ left: slide.offsetLeft, behavior: reduce ? "auto" : "smooth" })
       }
     },
     [items, activeId, onActiveChange],
@@ -1573,8 +1731,13 @@ export function ResultCarousel({
   }
 
   return (
-    <section ref={ref} data-slot="result-carousel" aria-label={label} className={cn("flex min-w-0 flex-col gap-2.5", className)}>
-      <div className="flex items-center justify-between gap-2 border-b pb-1.5">
+    <section
+      ref={ref}
+      data-slot="result-carousel"
+      aria-label={label}
+      className={cn("flex min-w-0 flex-col gap-2.5", className)}
+    >
+      <div className="flex items-center justify-between gap-2 border-b pb-2">
         <div className="flex min-w-0 items-center gap-1.5 text-xs font-medium text-muted-foreground">
           <span>{label}</span>
           <span className="font-mono tabular-nums">{items.length}</span>
@@ -1613,14 +1776,14 @@ export function ResultCarousel({
         data-slot="result-carousel-track"
         tabIndex={0}
         aria-roledescription="carousel"
-        className="flex w-full snap-x snap-mandatory overflow-x-auto rounded-lg border bg-card [scrollbar-width:none] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-scrollbar]:hidden"
+        className="flex w-full snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-scrollbar]:hidden"
       >
         {items.map((item) => (
           <div
             key={item.id}
             role="group"
             aria-roledescription="slide"
-            className="flex w-full shrink-0 snap-start flex-col gap-2 p-3"
+            className="flex w-full shrink-0 snap-start flex-col gap-2"
           >
             <div className="flex min-w-0 items-center gap-1.5">
               <Badge variant={item.stale ? "destructive" : "secondary"}>
@@ -1641,7 +1804,12 @@ export function ResultCarousel({
                 </Button>
               ) : null}
             </div>
-            <div className="min-w-0 overflow-hidden rounded-md border bg-background p-2">
+            <div
+              className={cn(
+                "min-w-0 overflow-hidden",
+                item.kind === "figure" ? "rounded-lg bg-muted/35 px-3.5 py-3" : "border-y",
+              )}
+            >
               {item.preview}
             </div>
             {item.caption ? (
@@ -1672,11 +1840,11 @@ export function ResultCarousel({
                   onOpenObject?.(item)
                 }}
                 className={cn(
-                  "flex min-w-0 cursor-pointer flex-col gap-1 rounded-lg border bg-card p-1.5 text-left transition-colors hover:border-foreground/40 hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                  current && "border-foreground ring-1 ring-foreground",
+                  "flex min-w-0 cursor-pointer flex-col gap-1 rounded-lg px-2 py-1.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  current ? "bg-muted" : "bg-muted/35 hover:bg-muted/65",
                 )}
               >
-                <div className="flex h-9 w-full items-center justify-center overflow-hidden rounded border bg-background p-1">
+                <div className="flex h-8 w-full items-center justify-center overflow-hidden rounded-sm bg-card/70 p-1">
                   {item.thumbnail ?? item.preview}
                 </div>
                 <span className="truncate text-xs font-medium text-foreground">
@@ -1684,7 +1852,7 @@ export function ResultCarousel({
                 </span>
                 <span className="flex items-center justify-between gap-1 text-xs text-muted-foreground">
                   <span>{item.kind === "figure" ? "图表" : "表格"}</span>
-                  {onOpenObject ? <span aria-hidden>直跳 ↗</span> : null}
+                  {onOpenObject ? <span aria-hidden>↗</span> : null}
                 </span>
               </button>
             )
@@ -1749,84 +1917,83 @@ export function ExperimentTerminalPanel({
   if (!current) return null
 
   return (
-    <section ref={ref} data-slot="experiment-terminal-panel" className={cn("flex min-w-0 flex-col gap-2", className)}>
-      <div className="flex items-center justify-between gap-2 border-b pb-1.5">
-        <span className="text-xs font-medium text-muted-foreground">{heading}</span>
-        <span className="text-xs text-muted-foreground">{bindingHint}</span>
-      </div>
-      <div className="flex min-w-0 flex-col overflow-hidden rounded-lg border bg-card">
-        <div className="flex flex-wrap items-center gap-1.5 border-b bg-muted/50 px-2.5 py-1.5">
-          <div role="tablist" aria-label="切换运行中实验终端" className="flex min-w-0 flex-wrap items-center gap-1">
-            {runs.map((run) => {
-              const selected = run.runId === current.runId
-              return (
-                <button
-                  key={run.runId}
-                  type="button"
-                  role="tab"
-                  aria-selected={selected}
-                  onClick={() => {
-                    if (activeRunId === undefined) setInternalId(run.runId)
-                    onActiveRunChange?.(run.runId)
-                  }}
-                  className={cn(
-                    "inline-flex h-6 cursor-pointer items-center gap-1.5 rounded-md px-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                    selected
-                      ? "bg-background text-foreground shadow-xs"
-                      : "text-muted-foreground hover:text-foreground",
-                  )}
-                >
-                  {run.status !== "completed" && run.status !== "failed" ? (
-                    <span
-                      aria-hidden
-                      className="size-1.5 shrink-0 rounded-full bg-primary animate-pulse motion-reduce:animate-none"
-                    />
-                  ) : null}
-                  <span>{run.label}</span>
-                </button>
-              )
-            })}
-          </div>
-          <div className="ms-auto flex shrink-0 items-center gap-1">
+    <section
+      ref={ref}
+      data-slot="experiment-terminal-panel"
+      aria-label={heading}
+      className={cn("flex min-w-0 flex-col overflow-hidden rounded-xl border bg-card", className)}
+    >
+      <div className="flex flex-wrap items-center gap-1.5 border-b bg-muted/25 px-3 py-2">
+        <div role="tablist" aria-label="切换运行中实验终端" className="flex min-w-0 flex-wrap items-center gap-1">
+          {runs.map((run) => {
+            const selected = run.runId === current.runId
+            return (
+              <button
+                key={run.runId}
+                type="button"
+                role="tab"
+                aria-selected={selected}
+                onClick={() => {
+                  if (activeRunId === undefined) setInternalId(run.runId)
+                  onActiveRunChange?.(run.runId)
+                }}
+                className={cn(
+                  "inline-flex h-6 cursor-pointer items-center gap-1.5 rounded-md px-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  selected
+                    ? "bg-card text-foreground shadow-xs"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                {run.status !== "completed" && run.status !== "failed" ? (
+                  <span
+                    aria-hidden
+                    className="size-1.5 shrink-0 rounded-full bg-primary animate-pulse motion-reduce:animate-none"
+                  />
+                ) : null}
+                <span>{run.label}</span>
+              </button>
+            )
+          })}
+        </div>
+        <div className="ms-auto flex shrink-0 items-center gap-1">
+          <Button
+            type="button"
+            variant="ghost"
+            size="xs"
+            aria-pressed={paused}
+            onClick={() => setPaused((prev) => !prev)}
+          >
+            {paused ? "恢复滚底" : "暂停滚底"}
+          </Button>
+          {onAbortRun && current.abortable !== false ? (
             <Button
               type="button"
-              variant="ghost"
+              variant="outline"
               size="xs"
-              aria-pressed={paused}
-              onClick={() => setPaused((prev) => !prev)}
+              onClick={() => onAbortRun(current)}
             >
-              {paused ? "恢复滚底" : "暂停滚底"}
-            </Button>
-            {onAbortRun && current.abortable !== false ? (
-              <Button
-                type="button"
-                variant="outline"
-                size="xs"
-                onClick={() => onAbortRun(current)}
-              >
-                请求中止
-              </Button>
-            ) : null}
-          </div>
-        </div>
-        <div className="flex items-center justify-between gap-2 border-b bg-foreground/95 px-2.5 py-1 font-mono text-xs text-background/75 dark:bg-muted dark:text-muted-foreground">
-          <span className="min-w-0 truncate">{current.logPath}</span>
-          {current.meta ? <span className="shrink-0 tabular-nums">{current.meta}</span> : null}
-        </div>
-        <pre
-          ref={preRef}
-          className="max-h-40 overflow-auto bg-foreground px-2.5 py-2 font-mono text-xs leading-relaxed whitespace-pre text-background/90 dark:bg-background dark:text-foreground"
-        >
-          {current.lines.join("\n")}
-        </pre>
-        <div className="flex items-center justify-between gap-2 border-t bg-card px-2.5 py-1.5 text-xs text-muted-foreground">
-          <span className="min-w-0 truncate">{footerNote}</span>
-          {onDiagnoseRun ? (
-            <Button type="button" variant="ghost" size="xs" onClick={() => onDiagnoseRun(current)}>
-              问小准诊断
+              请求中止
             </Button>
           ) : null}
         </div>
+      </div>
+      <div className="flex items-center justify-between gap-2 border-b bg-foreground/95 px-3 py-1 font-mono text-xs text-background/75 dark:bg-muted dark:text-muted-foreground">
+        <span className="min-w-0 truncate">{current.logPath}</span>
+        {current.meta ? <span className="shrink-0 tabular-nums">{current.meta}</span> : null}
+      </div>
+      <pre
+        ref={preRef}
+        className="max-h-40 overflow-auto bg-foreground px-3 py-2 font-mono text-xs leading-relaxed whitespace-pre text-background/90 dark:bg-background dark:text-foreground"
+      >
+        {current.lines.join("\n")}
+      </pre>
+      <div className="flex items-center justify-between gap-2 border-t bg-muted/15 px-3 py-1.5 text-xs text-muted-foreground">
+        <span className="min-w-0 truncate">{footerNote || bindingHint}</span>
+        {onDiagnoseRun ? (
+          <Button type="button" variant="ghost" size="xs" onClick={() => onDiagnoseRun(current)}>
+            问小准诊断
+          </Button>
+        ) : null}
       </div>
     </section>
   )
@@ -1876,6 +2043,164 @@ export function ProtocolMetaBar({
       </span>
       {sourceLink ? <span className="min-w-0 truncate">{sourceLink}</span> : null}
       {action ? <div className="ms-auto flex shrink-0 items-center">{action}</div> : null}
+    </div>
+  )
+}
+
+/* -------------------------------------------------------------------------- */
+/* 17. VersionReadonlyBanner — quiet read-only snapshot strip                 */
+/* -------------------------------------------------------------------------- */
+
+export interface VersionReadonlyBannerProps {
+  readonly label: string
+  readonly actionLabel?: string
+  readonly onReturnLatest?: () => void
+  readonly className?: string
+  readonly ref?: React.Ref<HTMLDivElement>
+}
+
+export function VersionReadonlyBanner({
+  label,
+  actionLabel = "切回最新",
+  onReturnLatest,
+  className,
+  ref,
+}: VersionReadonlyBannerProps) {
+  return (
+    <div
+      ref={ref}
+      role="status"
+      data-slot="version-readonly-banner"
+      className={cn(
+        "flex items-center justify-between gap-2 border-b bg-muted/50 px-3 py-1.5 text-xs text-muted-foreground",
+        className,
+      )}
+    >
+      <span className="min-w-0 truncate">{label}</span>
+      {onReturnLatest ? (
+        <Button type="button" variant="ghost" size="xs" onClick={onReturnLatest}>
+          {actionLabel}
+        </Button>
+      ) : null}
+    </div>
+  )
+}
+
+/* -------------------------------------------------------------------------- */
+/* 18. RunLedgerRow — foldable experiment run row with deep-link highlight    */
+/* -------------------------------------------------------------------------- */
+
+export interface RunLedgerRowProps {
+  readonly id: string
+  readonly title: string
+  readonly subtitle?: string
+  readonly statusLabel: string
+  readonly statusTone?: "default" | "live" | "warn" | "bad"
+  readonly metric?: string
+  readonly highlighted?: boolean
+  /** Render borderless inside a single outer divide-y card. */
+  readonly embedded?: boolean
+  readonly defaultOpen?: boolean
+  readonly open?: boolean
+  readonly onOpenChange?: (open: boolean) => void
+  readonly details?: readonly { readonly label: string; readonly value: React.ReactNode }[]
+  readonly actions?: React.ReactNode
+  readonly className?: string
+  readonly ref?: React.Ref<HTMLDivElement>
+}
+
+export function RunLedgerRow({
+  id,
+  title,
+  subtitle,
+  statusLabel,
+  statusTone = "default",
+  metric,
+  highlighted = false,
+  embedded = false,
+  defaultOpen = false,
+  open: openProp,
+  onOpenChange,
+  details,
+  actions,
+  className,
+  ref,
+}: RunLedgerRowProps) {
+  const [internalOpen, setInternalOpen] = React.useState(defaultOpen)
+  const open = openProp !== undefined ? openProp : internalOpen
+  const setOpen = (next: boolean) => {
+    if (openProp === undefined) setInternalOpen(next)
+    onOpenChange?.(next)
+  }
+
+  return (
+    <div
+      ref={ref}
+      id={id}
+      data-slot="run-ledger-row"
+      data-highlighted={highlighted ? "" : undefined}
+      className={cn(
+        embedded
+          ? "transition-colors"
+          : "overflow-hidden rounded-xl border bg-card transition-shadow",
+        highlighted && (embedded ? "bg-muted/50" : "border-primary ring-2 ring-primary/25"),
+        className,
+      )}
+    >
+      <Collapsible open={open} onOpenChange={setOpen}>
+        <CollapsibleTrigger asChild>
+          <button
+            type="button"
+            className="flex w-full cursor-pointer flex-col gap-1 px-3.5 py-2.5 text-left outline-none transition-colors hover:bg-muted/25 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+          >
+            <div className="flex w-full min-w-0 items-center justify-between gap-2">
+              <span className="min-w-0 truncate text-xs font-medium text-foreground">{title}</span>
+              <span className="inline-flex shrink-0 items-center gap-1.5 text-xs">
+                <span
+                  aria-hidden
+                  className={cn(
+                    "size-1.5 shrink-0 rounded-full",
+                    statusTone === "live" && "bg-primary animate-pulse motion-reduce:animate-none",
+                    statusTone === "bad" && "bg-destructive",
+                    statusTone === "warn" && "bg-muted-foreground",
+                    statusTone === "default" && "bg-foreground/70",
+                  )}
+                />
+                <span className={cn(statusTone === "bad" ? "text-destructive" : "text-muted-foreground")}>
+                  {statusLabel}
+                </span>
+              </span>
+            </div>
+            {subtitle || metric ? (
+              <div className="flex w-full min-w-0 items-center justify-between gap-2 text-xs text-muted-foreground">
+                <span className="min-w-0 truncate">{subtitle}</span>
+                {metric ? (
+                  <span className="shrink-0 font-mono font-medium text-foreground tabular-nums">
+                    {metric}
+                  </span>
+                ) : null}
+              </div>
+            ) : null}
+          </button>
+        </CollapsibleTrigger>
+        {details?.length || actions ? (
+          <CollapsibleContent className="border-t bg-muted/25 px-3 py-2 text-xs">
+            {details?.length ? (
+              <dl className="grid grid-cols-[4.5rem_minmax(0,1fr)] gap-x-2 gap-y-1">
+                {details.map((row) => (
+                  <React.Fragment key={row.label}>
+                    <dt className="text-muted-foreground">{row.label}</dt>
+                    <dd className="min-w-0 break-words text-foreground">{row.value}</dd>
+                  </React.Fragment>
+                ))}
+              </dl>
+            ) : null}
+            {actions ? (
+              <div className="mt-2 flex items-center justify-end gap-1.5">{actions}</div>
+            ) : null}
+          </CollapsibleContent>
+        ) : null}
+      </Collapsible>
     </div>
   )
 }

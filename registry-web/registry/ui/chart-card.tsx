@@ -83,13 +83,33 @@ function useCountUpPrecise(value: number) {
 
 /* ------------------------------------------------------------------ shell */
 
-/** 图表卡外壳：固定舒适高度，内部子图表用 `flex-1` 占满剩余空间。 */
-export function ChartCard({ className, children, ...props }: React.ComponentProps<"section">) {
+/** 图表卡外壳：支持标准与紧凑密度、次级/卡片/无框嵌入式三种底面，避免嵌套双边框。 */
+export function ChartCard({
+  density = "default",
+  surface = "secondary",
+  className,
+  children,
+  ...props
+}: React.ComponentProps<"section"> & {
+  density?: "default" | "compact"
+  surface?: "secondary" | "card" | "bare"
+}) {
   return (
     <section
       data-slot="chart-card"
+      data-density={density}
       className={cn(
-        "@container/chart flex h-full min-h-[329px] w-full min-w-0 flex-col gap-4 rounded-xl border border-border/60 bg-secondary px-4 pt-4 pb-3",
+        "@container/chart flex w-full min-w-0 flex-col",
+        surface === "bare"
+          ? "bg-transparent px-0 py-0"
+          : surface === "card"
+            ? "rounded-xl border border-border/80 bg-card"
+            : "rounded-xl border border-border/70 bg-secondary",
+        density === "compact"
+          ? surface === "bare"
+            ? "h-auto min-h-0 gap-3"
+            : "h-auto min-h-0 gap-3 px-3.5 pt-3 pb-3"
+          : "h-full gap-4 px-4 pt-4 pb-3",
         className,
       )}
       {...props}
@@ -113,6 +133,7 @@ export function ChartHeader({
   rangeId,
   onRangeChange,
   trailing,
+  compact = false,
   className,
 }: {
   /** 顶部次级标题；悬浮时切换为当前项的 name。 */
@@ -133,6 +154,8 @@ export function ChartHeader({
   onRangeChange?: (id: string) => void
   /** 其它尾部控件，渲染在周期胶囊之前。 */
   trailing?: React.ReactNode
+  /** 紧凑排布，适配窄侧栏。 */
+  compact?: boolean
   className?: string
 }) {
   const display = useCountUpPrecise(value ?? 0)
@@ -140,12 +163,17 @@ export function ChartHeader({
   return (
     <div className={cn("flex w-full items-start justify-between gap-3", className)}>
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <p className="w-full truncate text-sm text-muted-foreground">{label}</p>
+        <p className={cn("w-full truncate text-muted-foreground", compact ? "text-xs" : "text-sm")}>
+          {label}
+        </p>
         {value !== undefined && (
           <div className="flex w-full items-center gap-2">
             <p
               key={fadeKey}
-              className="animate-in truncate text-2xl leading-tight font-medium text-foreground tabular-nums fade-in-0 duration-200 motion-reduce:animate-none"
+              className={cn(
+                "animate-in truncate leading-tight font-medium text-foreground tabular-nums fade-in-0 duration-200 motion-reduce:animate-none",
+                compact ? "text-xl" : "text-2xl",
+              )}
             >
               {format(display)}
             </p>
