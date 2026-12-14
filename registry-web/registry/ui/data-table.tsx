@@ -147,7 +147,7 @@ function tableClass(chrome: Chrome): string {
     case "sticky-header":
       return "w-full border-separate border-spacing-0 text-sm"
     case "sticky-column":
-      return "w-full min-w-[48rem] border-separate border-spacing-0 text-sm"
+      return "w-full min-w-[48rem] table-fixed border-separate border-spacing-0 text-sm"
     case "plain":
     case "rounded":
     case "ruled":
@@ -192,18 +192,21 @@ function headerRowClass(chrome: Chrome): string {
   }
 }
 
-function bodyRowClass(chrome: Chrome, selected: boolean, marked: boolean): string {
+function bodyRowClass(chrome: Chrome): string {
   const tone = cn(
-    "group transition-colors",
-    selected && "bg-muted/50",
-    marked && !selected && "bg-primary/10",
-    chrome === "striped" ? "hover:bg-muted" : "hover:bg-muted/50"
+    "group transition-colors hover:bg-muted/50",
+    "data-[state=selected]:bg-muted/50 data-[state=selected]:hover:bg-muted",
+    "data-[marked=true]:bg-primary/10 data-[marked=true]:hover:bg-primary/15",
+    "data-[state=selected]:data-[marked=true]:bg-muted/50",
+    "odd:data-[state=selected]:bg-muted/50 odd:data-[state=selected]:hover:bg-muted",
+    "odd:data-[marked=true]:bg-primary/10 odd:data-[marked=true]:hover:bg-primary/15",
+    "odd:data-[state=selected]:data-[marked=true]:bg-muted/50"
   )
   switch (chrome) {
     case "borderless":
       return cn("border-none", tone)
     case "striped":
-      return cn("border-b odd:bg-muted/50", tone)
+      return cn("border-b odd:bg-muted/50 odd:hover:bg-muted", tone)
     case "ruled":
       return cn("border-b *:border-border [&>:not(:last-child)]:border-r", tone)
     case "sticky-header":
@@ -242,11 +245,20 @@ function headCellClass(
   )
 }
 
+const stickyVeil =
+  "isolate bg-background before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:content-['']"
+
 function stickySurface(selected: boolean, marked: boolean, stripe: boolean): string {
+  if (selected) return cn(stickyVeil, "before:bg-muted/50 group-hover:before:bg-muted")
+  if (marked) return cn(stickyVeil, "before:bg-primary/10 group-hover:before:bg-primary/15")
+  if (stripe) return cn(stickyVeil, "before:bg-muted/50 group-hover:before:bg-muted")
+  return cn(stickyVeil, "group-hover:before:bg-muted/50")
+}
+
+function columnStripeClass(selected: boolean, marked: boolean): string {
   if (selected) return "bg-muted/50 group-hover:bg-muted"
   if (marked) return "bg-primary/10 group-hover:bg-primary/15"
-  if (stripe) return "bg-muted/50 group-hover:bg-muted"
-  return "bg-background group-hover:bg-muted/50"
+  return "bg-muted/50 group-hover:bg-muted"
 }
 
 function bodyCellClass(
@@ -265,7 +277,9 @@ function bodyCellClass(
   return cn(
     "px-2 py-2 align-middle",
     options.align === "right" && "text-right tabular-nums",
-    options.stripe && !frozen && "bg-muted/50",
+    options.stripe &&
+      !frozen &&
+      columnStripeClass(options.selected === true, options.marked === true),
     separate && "border-b",
     options.markEdge && "border-l-2 border-l-primary",
     options.stick === "edge" && "sticky left-0 z-10 border-r",
@@ -410,13 +424,34 @@ export function DataTable<Row extends { id: string }>({
       ) : (
         <div data-slot="data-table-frame" className={frameClass(chrome)}>
           {variant === "record" ? (
-            <RecordSheet columns={columns} rows={visible} label={label} />
+            <RecordSheet
+              columns={columns}
+              rows={visible}
+              label={label}
+              markedRowId={markedRowId}
+            />
           ) : (
             <table aria-label={label} className={tableClass(chrome)}>
+              {chrome === "sticky-column" ? (
+                <colgroup>
+                  {showSelect ? <col className="w-10" /> : null}
+                  {columns.map((column) => (
+                    <col key={column.key} />
+                  ))}
+                  {showActions ? <col /> : null}
+                </colgroup>
+              ) : null}
               <thead>
                 <tr className={headerRowClass(chrome)}>
                   {showSelect ? (
-                    <th className={cn(headCellClass(chrome, { stick: chrome === "sticky-column" ? "edge" : undefined }), "w-10")}>
+                    <th
+                      className={cn(
+                        headCellClass(chrome, {
+                          stick: chrome === "sticky-column" ? "edge" : undefined,
+                        }),
+                        "w-10 min-w-10 max-w-10"
+                      )}
+                    >
                       <Checkbox
                         checked={allChecked}
                         disabled={sorted.length === 0}
@@ -486,16 +521,19 @@ export function DataTable<Row extends { id: string }>({
                         key={row.id}
                         data-state={isSelected ? "selected" : undefined}
                         data-marked={isMarked ? "true" : undefined}
-                        className={bodyRowClass(chrome, isSelected, isMarked)}
+                        className={bodyRowClass(chrome)}
                       >
                         {showSelect ? (
                           <td
-                            className={bodyCellClass(chrome, {
-                              stick: chrome === "sticky-column" ? "edge" : undefined,
-                              selected: isSelected,
-                              marked: isMarked,
-                              markEdge: isMarked,
-                            })}
+                            className={cn(
+                              bodyCellClass(chrome, {
+                                stick: chrome === "sticky-column" ? "edge" : undefined,
+                                selected: isSelected,
+                                marked: isMarked,
+                                markEdge: isMarked,
+                              }),
+                              chrome === "sticky-column" && "w-10 min-w-10 max-w-10"
+                            )}
                           >
                             <Checkbox
                               checked={isSelected}
@@ -554,10 +592,12 @@ function RecordSheet<Row extends { id: string }>({
   columns,
   rows,
   label,
+  markedRowId,
 }: {
   columns: DataTableColumn<Row>[]
   rows: Row[]
   label: string
+  markedRowId?: string
 }) {
   const lead = columns[0]
   if (rows.length === 0 || !lead) {
@@ -569,35 +609,54 @@ function RecordSheet<Row extends { id: string }>({
   return (
     <table aria-label={label} className="w-full border-collapse text-sm">
       <tbody>
-        {rows.map((row) => (
-          <React.Fragment key={row.id}>
-            {rows.length > 1 ? (
-              <tr className="border-b bg-muted/30">
-                <td colSpan={2} className="px-3 py-1.5 text-xs font-medium">
-                  {String(readValue(lead, row) || row.id)}
-                </td>
-              </tr>
-            ) : null}
-            {columns.map((column) => (
-              <tr key={`${row.id}-${column.key}`} className="border-b last:border-b-0">
-                <th
-                  scope="row"
-                  className="w-28 border-r bg-muted/50 px-3 py-2 text-left align-middle text-xs font-medium text-muted-foreground"
+        {rows.map((row) => {
+          const marked = markedRowId === row.id
+          return (
+            <React.Fragment key={row.id}>
+              {rows.length > 1 ? (
+                <tr
+                  data-marked={marked ? "true" : undefined}
+                  className={cn("border-b", marked ? "bg-primary/10" : "bg-muted/30")}
                 >
-                  {column.header}
-                </th>
-                <td
-                  className={cn(
-                    "px-3 py-2 align-middle",
-                    column.align === "right" && "text-right tabular-nums"
-                  )}
+                  <td
+                    colSpan={2}
+                    className={cn(
+                      "px-3 py-1.5 text-xs font-medium",
+                      marked && "border-l-2 border-l-primary"
+                    )}
+                  >
+                    {String(readValue(lead, row) || row.id)}
+                  </td>
+                </tr>
+              ) : null}
+              {columns.map((column) => (
+                <tr
+                  key={`${row.id}-${column.key}`}
+                  data-marked={marked ? "true" : undefined}
+                  className={cn("border-b last:border-b-0", marked && "bg-primary/10")}
                 >
-                  {column.cell(row)}
-                </td>
-              </tr>
-            ))}
-          </React.Fragment>
-        ))}
+                  <th
+                    scope="row"
+                    className={cn(
+                      "w-28 border-r px-3 py-2 text-left align-middle text-xs font-medium text-muted-foreground",
+                      marked ? "border-l-2 border-l-primary bg-primary/10" : "bg-muted/50"
+                    )}
+                  >
+                    {column.header}
+                  </th>
+                  <td
+                    className={cn(
+                      "px-3 py-2 align-middle",
+                      column.align === "right" && "text-right tabular-nums"
+                    )}
+                  >
+                    {column.cell(row)}
+                  </td>
+                </tr>
+              ))}
+            </React.Fragment>
+          )
+        })}
       </tbody>
     </table>
   )
