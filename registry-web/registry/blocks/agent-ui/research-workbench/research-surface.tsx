@@ -126,7 +126,7 @@ export function RecordBody({
       tabIndex={panelId ? 0 : undefined}
       className="@container/body min-h-0 min-w-0 flex-1 overflow-y-auto outline-none focus-visible:inset-ring-2 focus-visible:inset-ring-ring/50"
     >
-      <div className={cn("flex min-w-0 flex-col gap-5 p-4 @3xl/body:p-6", reading && "mx-auto w-full max-w-3xl")}>
+      <div className={cn("flex min-w-0 flex-col gap-5 p-4 pb-8 @3xl/body:p-6 @3xl/body:pb-8", reading && "mx-auto w-full max-w-3xl")}>
         {children}
       </div>
     </div>
