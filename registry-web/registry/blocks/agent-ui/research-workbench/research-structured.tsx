@@ -791,6 +791,7 @@ export interface FindingGroupCardProps {
   readonly evidence?: React.ReactNode
   readonly evidenceLabel?: string
   readonly defaultEvidenceOpen?: boolean
+  readonly triggerKey?: string
   readonly actions?: React.ReactNode
   readonly reordering?: boolean
   readonly canMoveUp?: boolean
@@ -813,6 +814,7 @@ export function FindingGroupCard({
   evidence,
   evidenceLabel = "查看证据",
   defaultEvidenceOpen = false,
+  triggerKey,
   actions,
   reordering = false,
   canMoveUp = false,
@@ -912,7 +914,7 @@ export function FindingGroupCard({
           <div className="flex flex-wrap items-center justify-between gap-2">
             {evidence ? (
               <CollapsibleTrigger asChild>
-                <Button type="button" variant="ghost" size="xs">
+                <Button type="button" variant="ghost" size="xs" data-reading-key={triggerKey}>
                   {evidenceLabel}
                   <ChevronDownIcon
                     aria-hidden
@@ -2103,6 +2105,7 @@ export interface RunLedgerRowProps {
   readonly defaultOpen?: boolean
   readonly open?: boolean
   readonly onOpenChange?: (open: boolean) => void
+  readonly triggerKey?: string
   readonly details?: readonly { readonly label: string; readonly value: React.ReactNode }[]
   readonly actions?: React.ReactNode
   readonly className?: string
@@ -2121,6 +2124,7 @@ export function RunLedgerRow({
   defaultOpen = false,
   open: openProp,
   onOpenChange,
+  triggerKey,
   details,
   actions,
   className,
@@ -2151,6 +2155,7 @@ export function RunLedgerRow({
         <CollapsibleTrigger asChild>
           <button
             type="button"
+            data-reading-key={triggerKey}
             className="flex w-full cursor-pointer flex-col gap-1 px-3.5 py-2.5 text-left outline-none transition-colors hover:bg-muted/25 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
           >
             <div className="flex w-full min-w-0 items-center justify-between gap-2">
