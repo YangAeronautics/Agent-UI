@@ -4,6 +4,7 @@ import * as React from "react"
 
 import {
   citedByText,
+  creatorDisplay,
   firstAuthor,
   fullTextHint,
   fullTextWord,
@@ -24,6 +25,12 @@ export interface PaperTableProps {
   items: readonly PaperTableItem[]
   total?: number
   filtered?: boolean
+  /** Layout mode: sortable tabular matrix ("table", default) or grouped scannable dossier ("dossier"). */
+  variant?: "table" | "dossier"
+  /** Explicit group ordering when variant="dossier" and grouped by role/group. */
+  groupOrder?: readonly string[]
+  /** Optional initial expanded item id in dossier mode. */
+  defaultExpandedId?: string | null
   /** Borderless compact mode for narrow side-rail panels (hides outer frame & index column). */
   compact?: boolean
   /** Optional initial visible row batch size with a load-more button. */
@@ -215,13 +222,199 @@ function FullTextCell({
   )
 }
 
-function PaperTable({
+function dotToneOf(item: PaperTableItem): "ok" | "warn" | "muted" {
+  if (item.depthTone) return item.depthTone
+  const base = toneOf(item.fullText)
+  if (base === "ok") return "ok"
+  if (base === "convert") return "warn"
+  return "muted"
+}
+
+function dotBgClass(tone: "ok" | "warn" | "muted"): string {
+  if (tone === "ok") return "bg-success"
+  if (tone === "warn") return "bg-warning"
+  return "bg-muted-foreground/55"
+}
+
+function buildDossierGroups(
+  items: readonly PaperTableItem[],
+  mode: "role" | "depth",
+  groupOrder?: readonly string[],
+): { label: string; items: PaperTableItem[] }[] {
+  const buckets = new Map<string, PaperTableItem[]>()
+  for (const item of items) {
+    const key = mode === "role"
+      ? (item.group || item.tag || "其他文献")
+      : (item.fullTextLabel || fullTextWord(item.fullText))
+    const list = buckets.get(key)
+    if (list) list.push(item)
+    else buckets.set(key, [item])
+  }
+  const preferred = mode === "role" ? (groupOrder ?? []) : ["全文精读", "仅据摘要", "待补全文"]
+  const ordered: { label: string; items: PaperTableItem[] }[] = []
+  const seen = new Set<string>()
+  for (const key of preferred) {
+    const list = buckets.get(key)
+    if (list && list.length > 0) {
+      ordered.push({ label: key, items: list })
+      seen.add(key)
+    }
+  }
+  for (const [key, list] of buckets.entries()) {
+    if (!seen.has(key) && list.length > 0) ordered.push({ label: key, items: list })
+  }
+  return ordered
+}
+
+function DossierItemRow({
+  item,
+  isOpen,
+  highlight,
+  fetching,
+  onToggle,
+  onOpenPdf,
+  onOpenArtifact,
+  onFetchFullText,
+  onJumpCitation,
+}: {
+  item: PaperTableItem
+  isOpen: boolean
+  highlight: string
+  fetching: boolean
+  onToggle: () => void
+  onOpenPdf?: PaperTableProps["onOpenPdf"] | undefined
+  onOpenArtifact?: PaperTableProps["onOpenArtifact"] | undefined
+  onFetchFullText?: PaperTableProps["onFetchFullText"] | undefined
+  onJumpCitation?: PaperTableProps["onJumpCitation"] | undefined
+}) {
+  const dotTone = dotToneOf(item)
+  const depthText = item.fullTextLabel ?? fullTextWord(item.fullText)
+  const authorsText = creatorDisplay(item.authors)
+  const canOpen = onOpenPdf !== undefined || (onOpenArtifact !== undefined && item.hasPdf)
+  const canFetch = item.fullText === "none" && onFetchFullText !== undefined
+
+  return (
+    <article
+      data-slot="paper-dossier-item"
+      data-state={isOpen ? "open" : "closed"}
+      className={cn(
+        "transition-colors",
+        isOpen
+          ? "my-1 rounded-lg bg-muted/50 px-2.5 py-2"
+          : "border-b last:border-b-0",
+      )}
+    >
+      <button
+        type="button"
+        aria-expanded={isOpen}
+        onClick={onToggle}
+        className={cn(
+          "flex w-full cursor-pointer flex-col gap-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          isOpen ? "rounded-md py-0.5" : "rounded-md px-1 py-2 hover:bg-muted/40",
+        )}
+      >
+        <div className="flex w-full items-start justify-between gap-2">
+          <span className="flex min-w-0 items-start gap-2">
+            <span aria-hidden className={cn("mt-1.5 size-1.5 shrink-0 rounded-full", dotBgClass(dotTone))} />
+            <span className="min-w-0 text-[13px] leading-snug font-medium break-words text-foreground">
+              <Highlight text={item.title || "（无题名）"} query={highlight} />
+            </span>
+          </span>
+          <span className="flex shrink-0 items-center gap-1.5 pt-0.5 font-mono text-xs tabular-nums">
+            {String(item.year).trim() !== "" ? (
+              <span className="text-muted-foreground">{item.year}</span>
+            ) : null}
+            {item.citationCount != null && item.citationCount > 0 ? (
+              <span className="text-primary">↗{item.citationCount}</span>
+            ) : null}
+          </span>
+        </div>
+        {item.summary ? (
+          <p className={cn(
+            "pl-3.5 text-xs",
+            isOpen ? "leading-relaxed text-foreground/85" : "truncate text-muted-foreground",
+          )}>
+            {item.summary}
+          </p>
+        ) : null}
+        {item.warning ? (
+          <span className="mt-0.5 ml-3.5 inline-flex w-fit items-center gap-1 rounded-sm bg-warning/15 px-1.5 py-0.5 text-xs text-warning">
+            {item.warning}
+          </span>
+        ) : null}
+      </button>
+
+      {isOpen ? (
+        <div className="mt-2 flex flex-col gap-2 border-t pt-2 pl-3.5 text-xs text-muted-foreground">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="min-w-0 break-words">{authorsText || "作者暂不可用"}</span>
+            <span className="shrink-0">{depthText}</span>
+          </div>
+          {item.citationExcerpt ? (
+            <div className="rounded-md border-l-2 border-border bg-background/50 px-2.5 py-1.5 text-xs leading-relaxed text-foreground/85">
+              {item.citationExcerpt}
+            </div>
+          ) : null}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            {item.citationCount != null && item.citationCount > 0 && onJumpCitation ? (
+              <button
+                type="button"
+                onClick={(event) => {
+                  event.stopPropagation()
+                  onJumpCitation(item)
+                }}
+                className="cursor-pointer font-medium text-primary underline-offset-2 hover:underline focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                跳至综述正文引用处 →
+              </button>
+            ) : (
+              <span className="text-muted-foreground/80">
+                {item.citationCount != null && item.citationCount > 0
+                  ? `正文引用 ${item.citationCount} 处`
+                  : "正文暂未直接引用"}
+              </span>
+            )}
+            <div className="flex items-center gap-3">
+              {canFetch ? (
+                <button
+                  type="button"
+                  disabled={fetching}
+                  onClick={(event) => {
+                    event.stopPropagation()
+                    onFetchFullText(item)
+                  }}
+                  className="cursor-pointer font-medium text-foreground underline-offset-2 hover:underline disabled:opacity-50 focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  {fetching ? "获取中…" : "补齐全文"}
+                </button>
+              ) : null}
+              {canOpen ? (
+                <button
+                  type="button"
+                  onClick={(event) => {
+                    event.stopPropagation()
+                    if (onOpenPdf) onOpenPdf(item)
+                    else onOpenArtifact?.(item, "pdf")
+                  }}
+                  className="cursor-pointer font-medium text-foreground underline-offset-2 hover:underline focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  打开全文
+                </button>
+              ) : null}
+            </div>
+          </div>
+        </div>
+      ) : null}
+    </article>
+  )
+}
+
+function PaperDossier({
   items,
-  total,
-  filtered = false,
-  compact = false,
+  groupOrder,
+  defaultExpandedId = null,
   pageSize,
-  selectedId = null,
+  selectedId,
   highlight = "",
   fetchingId = null,
   onSelect,
@@ -229,9 +422,189 @@ function PaperTable({
   onOpenArtifact,
   onFetchFullText,
   onJumpCitation,
-  onClearFilters,
   className,
 }: PaperTableProps) {
+  const hasRoles = items.some((item) => Boolean(item.group || item.tag))
+  const [groupMode, setGroupMode] = React.useState<"role" | "depth">(hasRoles ? "role" : "depth")
+  const [citedOnly, setCitedOnly] = React.useState(false)
+  const [localExpandedId, setLocalExpandedId] = React.useState<string | null>(defaultExpandedId)
+  const [visibleLimit, setVisibleLimit] = React.useState(pageSize ?? Number.POSITIVE_INFINITY)
+
+  React.useEffect(() => {
+    setVisibleLimit(pageSize ?? Number.POSITIVE_INFINITY)
+  }, [pageSize, items])
+
+  const effectiveMode = hasRoles ? groupMode : "depth"
+  const activeExpandedId = onSelect !== undefined && selectedId !== undefined ? selectedId : localExpandedId
+
+  const hasCited = items.some((item) => (item.citationCount ?? 0) > 0)
+  const filteredItems = citedOnly ? items.filter((item) => (item.citationCount ?? 0) > 0) : items
+  const shownItems = pageSize ? filteredItems.slice(0, visibleLimit) : filteredItems
+  const groups = React.useMemo(
+    () => buildDossierGroups(shownItems, effectiveMode, groupOrder),
+    [shownItems, effectiveMode, groupOrder],
+  )
+
+  const okCount = items.filter((item) => dotToneOf(item) === "ok").length
+  const warnCount = items.filter((item) => dotToneOf(item) === "warn").length
+  const mutedCount = items.filter((item) => dotToneOf(item) === "muted").length
+
+  const toggleItem = (item: PaperTableItem) => {
+    if (onSelect !== undefined && selectedId !== undefined) {
+      onSelect(item)
+      return
+    }
+    setLocalExpandedId((prev) => (prev === item.id ? null : item.id))
+    onSelect?.(item)
+  }
+
+  return (
+    <div data-slot="paper-table" data-variant="dossier" className={cn("flex min-w-0 flex-col gap-3.5", className)}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        {hasRoles ? (
+          <div className="inline-flex rounded-lg border bg-muted/40 p-0.5" role="group" aria-label="分组方式">
+            <button
+              type="button"
+              aria-pressed={effectiveMode === "role"}
+              onClick={() => setGroupMode("role")}
+              className={cn(
+                "cursor-pointer rounded-md px-2.5 py-0.5 text-xs transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                effectiveMode === "role"
+                  ? "bg-accent font-medium text-foreground"
+                  : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              按角色
+            </button>
+            <button
+              type="button"
+              aria-pressed={effectiveMode === "depth"}
+              onClick={() => setGroupMode("depth")}
+              className={cn(
+                "cursor-pointer rounded-md px-2.5 py-0.5 text-xs transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                effectiveMode === "depth"
+                  ? "bg-accent font-medium text-foreground"
+                  : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              按深度
+            </button>
+          </div>
+        ) : (
+          <span className="text-xs font-medium text-muted-foreground">共 {items.length} 篇文献</span>
+        )}
+
+        <div className="flex items-center gap-2.5">
+          <span
+            className="inline-flex items-center gap-2 font-mono text-xs text-muted-foreground tabular-nums"
+            title={`全文精读 ${okCount} · 仅据摘要 ${warnCount} · 待补全文 ${mutedCount}`}
+          >
+            {okCount > 0 ? (
+              <span className="inline-flex items-center gap-1">
+                <span aria-hidden className="size-1.5 rounded-full bg-success" />
+                {okCount}
+              </span>
+            ) : null}
+            {warnCount > 0 ? (
+              <span className="inline-flex items-center gap-1">
+                <span aria-hidden className="size-1.5 rounded-full bg-warning" />
+                {warnCount}
+              </span>
+            ) : null}
+            {mutedCount > 0 ? (
+              <span className="inline-flex items-center gap-1">
+                <span aria-hidden className="size-1.5 rounded-full bg-muted-foreground/55" />
+                {mutedCount}
+              </span>
+            ) : null}
+          </span>
+          {hasCited ? (
+            <button
+              type="button"
+              aria-pressed={citedOnly}
+              onClick={() => setCitedOnly((prev) => !prev)}
+              className={cn(
+                "cursor-pointer rounded-md border px-2 py-0.5 text-xs transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                citedOnly
+                  ? "border-primary/40 bg-primary/10 font-medium text-primary"
+                  : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              仅已引用
+            </button>
+          ) : null}
+        </div>
+      </div>
+
+      <div className="flex min-w-0 flex-col gap-4">
+        {groups.map((group) => (
+          <section key={group.label} data-slot="paper-dossier-group" className="flex min-w-0 flex-col">
+            <div className="flex items-center justify-between gap-2 border-b pb-1.5">
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
+                {group.label}
+                <span className="font-mono font-normal text-muted-foreground/75 tabular-nums">{group.items.length}</span>
+              </span>
+              <span className="inline-flex items-center gap-1" aria-hidden>
+                {group.items.map((item) => (
+                  <span key={item.id} className={cn("size-1.5 rounded-full", dotBgClass(dotToneOf(item)))} />
+                ))}
+              </span>
+            </div>
+            {group.items.map((item) => (
+              <DossierItemRow
+                key={item.id}
+                item={item}
+                isOpen={activeExpandedId === item.id}
+                highlight={highlight}
+                fetching={fetchingId === item.id}
+                onToggle={() => toggleItem(item)}
+                onOpenPdf={onOpenPdf}
+                onOpenArtifact={onOpenArtifact}
+                onFetchFullText={onFetchFullText}
+                onJumpCitation={onJumpCitation}
+              />
+            ))}
+          </section>
+        ))}
+      </div>
+
+      {pageSize && shownItems.length < filteredItems.length ? (
+        <div>
+          <Button
+            type="button"
+            variant="outline"
+            size="xs"
+            onClick={() => setVisibleLimit((limit) => limit + pageSize)}
+          >
+            显示更多（{shownItems.length}/{filteredItems.length}）
+          </Button>
+        </div>
+      ) : null}
+    </div>
+  )
+}
+
+function PaperTable(props: PaperTableProps) {
+  if (props.variant === "dossier" && props.items.length > 0) {
+    return <PaperDossier {...props} />
+  }
+  const {
+    items,
+    total,
+    filtered = false,
+    compact = false,
+    pageSize,
+    selectedId = null,
+    highlight = "",
+    fetchingId = null,
+    onSelect,
+    onOpenPdf,
+    onOpenArtifact,
+    onFetchFullText,
+    onJumpCitation,
+    onClearFilters,
+    className,
+  } = props
   const [sort, setSort] = React.useState<PaperTableSort | null>(null)
   const [visibleLimit, setVisibleLimit] = React.useState(pageSize ?? Number.POSITIVE_INFINITY)
   const selectTimer = React.useRef<number | null>(null)
