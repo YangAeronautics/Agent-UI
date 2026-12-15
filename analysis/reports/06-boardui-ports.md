@@ -39,7 +39,7 @@
 | `npx boardui@latest add breadcrumb` | `boardui` | `https://boardui.com/r/breadcrumb.json` |
 | `npx boardui@latest add tabs` | `boardui` | `https://boardui.com/r/tabs.json` |
 
-`tabs` 条目含两个文件：下划线页签与胶囊切换。库内已有 shadcn / Radix 的 `tabs`，保持不动；BoardUI 的两套视觉另册注册。
+`tabs` 条目含两个文件：下划线页签与胶囊切换。这两套仍单独注册。官方 `tabs` 另收 `@ss-components/tabs-01` 到 `tabs-29` 的外观，用 `TabsList` 的 `variant` 切换。
 
 > 注意：授权只用于**本地读取源码做移植研究**，本库分发的是改造后的自有实现，不含任何上游商业基础设施。
 
@@ -60,7 +60,7 @@
 | `agent-creator` | registry:block | `registry/blocks/agent-ui/agent-creator/*` | `block-agent-editor`（主组件，文件名为 agent-editor.tsx）等 | L2 |
 | `template-ai-profile` | registry:block | `registry/blocks/agent-ui/ai-profile/*`（9 文件） | `block-ai-profile-shell`（主入口）等 | L2 |
 | `breadcrumb` | registry:ui | `registry/ui/breadcrumb.tsx` | `breadcrumb` | L1-A |
-| `tabs`（underline） | registry:ui | `registry/ui/underline-tabs.tsx` | `underline-tabs`（不覆盖官方 `tabs`） | L1-A |
+| `tabs`（underline） | registry:ui | `registry/ui/underline-tabs.tsx` | `underline-tabs`（不覆盖官方 `tabs`；菜单变体收进同一安装项） | L1-A |
 | `tabs`（pill） | registry:ui | `registry/ui/pill-tab.tsx` | `pill-tab` | L1-A |
 
 ### 2.1 随行收编的依赖闭包
