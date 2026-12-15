@@ -53,7 +53,10 @@ import { StageStepper } from "@/registry/ui/stage-stepper"
 import { Steps, type StepItem } from "@/registry/ui/steps"
 import { TokenInput, type TokenInputValue } from "@/registry/ui/token-input"
 import { ConnectAppDialog } from "@/registry/ui/connect-app-dialog"
-import { DataTable } from "@/registry/ui/data-table"
+import {
+  DataTablePreview,
+  dataTablePreviewVariants,
+} from "@/app/_demos/data-table-variants"
 import { MemoryIndex } from "@/registry/ui/memory-index"
 import { ThemePanel } from "@/registry/ui/theme-panel"
 import { UserMenu } from "@/registry/ui/user-menu"
@@ -74,7 +77,6 @@ import { QuestionPanel } from "@/registry/ui/question-panel"
 import { QueueDock } from "@/registry/ui/queue-dock"
 import { ThreadNotice } from "@/registry/ui/thread-notice"
 import { TurnTrigger } from "@/registry/ui/turn-trigger"
-import { TodoStrip } from "@/registry/ui/todo-strip"
 import { TurnRail } from "@/registry/ui/turn-rail"
 import {
   ToolCallCard,
@@ -963,12 +965,6 @@ function MessageScrollerMicro() {
 /* ============================================================================
  * 单一组件走廊总表（43 项全量覆盖：3 项 fx-* 动效原语 + 40 项官方 v4 UI 原语）
  * ============================================================================ */
-const TABLE_ROWS = [
-  { id: "n1", name: "北岸实验室", owner: "Mina", seats: "38" },
-  { id: "n2", name: "南湾制造", owner: "Owen", seats: "12" },
-  { id: "n3", name: "海岸零售", owner: "Quinn", seats: "6" },
-]
-
 const MARKDOWN_SAMPLE = `前缘半径从 0.5 mm 增到 2.0 mm，驻点热流下降 ==41%==。
 
 # 阅读笔记
@@ -1675,25 +1671,20 @@ export const SINGLE_COMPONENT_ITEMS: SingleComponentItem[] = [
     category: "feedback-display",
     sourceOrigin: "custom-fx",
     sourcePath: "registry-web/registry/ui/data-table.tsx",
-    description: "一张通用表：筛选、排序、多选和合计。客户、合同、工单都用它，不再各做一张。",
-    keywords: "data table sort select filter 表格 筛选 排序",
+    description:
+      "十六种版式共用这一张表。右上角可换成外框、隔行、滚动、粘性表头、竖表、分页，以及带头像和操作的多选。",
+    keywords:
+      "data table variant striped sticky pagination record 表格 隔行 粘性 分页 竖表",
     usageSnippet: `import { DataTable } from "@/components/ui/data-table"
 
 <DataTable
+  variant="striped"
+  caption="客户"
   rows={rows}
-  columns={[{ key: "name", header: "客户", cell: (row) => row.name }]}
+  columns={[{ key: "name", header: "客户", value: (row) => row.name, cell: (row) => row.name }]}
 />`,
-    render: () => (
-      <DataTable
-        caption="客户"
-        rows={TABLE_ROWS}
-        columns={[
-          { key: "name", header: "客户", cell: (row) => row.name },
-          { key: "owner", header: "负责人", cell: (row) => row.owner },
-          { key: "seats", header: "席位", align: "right", cell: (row) => row.seats },
-        ]}
-      />
-    ),
+    render: () => <DataTablePreview />,
+    variants: dataTablePreviewVariants,
   },
   /* --------------------------------------------------------------------------
    * A00. 本轮新增与移植件（对话流任务树、多态 Tool-Call 卡片、BoardUI / React Bits）
@@ -1826,29 +1817,6 @@ export const SINGLE_COMPONENT_ITEMS: SingleComponentItem[] = [
         items={[
           { id: "q1", text: "稍后补一份超时降级说明", status: "queued" },
           { id: "q2", text: "正在发送的补充", status: "sending" },
-        ]}
-      />
-    ),
-  },
-  {
-    id: "single-todo-strip",
-    title: "待办条",
-    registryName: "todo-strip",
-    category: "agent",
-    sourceOrigin: "custom-fx",
-    sourcePath: "registry-web/registry/ui/todo-strip.tsx",
-    description: "贴在输入舱上方的静态待办，完成项使用删除线。",
-    keywords: "todo strip plan 待办",
-    usageSnippet: `import { TodoStrip } from "@/components/ui/todo-strip"
-
-<TodoStrip items={[{ id: "t1", label: "补超时", status: "active" }]} />`,
-    render: () => (
-      <TodoStrip
-        className="w-full max-w-full"
-        items={[
-          { id: "t1", label: "收紧空闲连接回收", status: "done" },
-          { id: "t2", label: "补上获取超时", status: "active" },
-          { id: "t3", label: "补监控告警", status: "pending" },
         ]}
       />
     ),
