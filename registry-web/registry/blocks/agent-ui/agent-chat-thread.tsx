@@ -975,6 +975,7 @@ function ProcessGroup({
               }
             : {}),
           steps: rows.map((part) => ({
+            id: partKey(part, parts.indexOf(part)),
             label: liveLabel(part),
             running: partIsLive(part),
             content: renderPart(part),
@@ -1332,7 +1333,7 @@ export function AgentChatThread({
                           }
                           if (part.type === "text") {
                             return (
-                              <Bubble key={idx} variant="default" className="max-w-[min(525px,82%)]">
+                              <Bubble key={idx} variant="secondary" className="max-w-[min(525px,82%)]">
                                 <BubbleContent>{part.text}</BubbleContent>
                               </Bubble>
                             )
