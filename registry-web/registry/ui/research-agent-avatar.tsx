@@ -87,7 +87,7 @@ export function ResearchAgentAvatar({
   status = "none",
   tone = "auto",
   assetBaseUrl,
-  loading = "lazy",
+  loading,
   decorative = false,
   className,
   style,
@@ -98,6 +98,7 @@ export function ResearchAgentAvatar({
   const resolved = getResearchAgentAvatar(agent)
   const displayName = name ?? resolved?.name ?? agent.trim() ?? "未知角色"
   const pixels = Number.isFinite(size) ? Math.max(16, Math.round(size)) : 64
+  const effectiveLoading = loading ?? (pixels <= 64 ? "eager" : "lazy")
   const src = resolved
     ? researchAgentAvatarUrl(resolved.id, 128, resolvedBaseUrl)
     : ""
@@ -149,7 +150,7 @@ export function ResearchAgentAvatar({
             width={pixels}
             height={pixels}
             alt=""
-            loading={loading}
+            loading={effectiveLoading}
             decoding="async"
             draggable="false"
             className="size-full object-contain"

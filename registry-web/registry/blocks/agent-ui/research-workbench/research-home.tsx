@@ -456,14 +456,14 @@ function ResearchHome({
 
       <div
         data-slot="research-home-corridor"
-        className="relative -mt-4 min-h-[24rem] w-full shrink-0"
+        className="relative mt-2 min-h-[24rem] w-full shrink-0 border-t border-border/50"
       >
         <div
           aria-hidden
           data-slot="research-home-glass"
-          className="pointer-events-none absolute inset-x-0 top-0 z-10 h-16 bg-linear-to-b from-background via-background/60 to-transparent backdrop-blur-sm [mask-image:linear-gradient(to_bottom,black,transparent)]"
+          className="pointer-events-none absolute inset-x-0 top-0 z-10 h-6 bg-linear-to-b from-background/80 to-transparent"
         />
-        <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 pt-12 pb-12">
+        <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 pt-8 pb-12">
           <div className="flex flex-col gap-1">
             <h2 className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground">
               <CompassIcon aria-hidden strokeWidth={1.5} className="size-3.5" />

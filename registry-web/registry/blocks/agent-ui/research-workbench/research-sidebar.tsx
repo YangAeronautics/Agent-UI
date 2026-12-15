@@ -117,6 +117,7 @@ function ResearchSidebar({
   workspaceHint,
   collapsed,
   hostSplit = false,
+  topicSearchSlot,
   onToggleSidebar,
   hideCollapseButton = false,
   topics,
@@ -140,6 +141,7 @@ function ResearchSidebar({
   className,
 }: ResearchSidebarProps) {
   const [menuOpen, setMenuOpen] = React.useState(false)
+  const displayUserName = userName.trim() || "研究者"
   // `system` has no toggle direction of its own; resolve it to the host's current palette.
   const effectiveMode = resolvedColorMode ?? (colorMode === "dark" ? "dark" : "light")
 
@@ -211,6 +213,9 @@ function ResearchSidebar({
               </li>
             )
           })}
+          {topicSearchSlot ? (
+            <li className="list-none border-t border-sidebar-border/70 pt-1.5">{topicSearchSlot}</li>
+          ) : null}
         </ul>
         <div className="flex shrink-0 flex-col items-center gap-1 px-1.5 pb-2">
           {onColorModeChange ? (
@@ -352,18 +357,21 @@ function ResearchSidebar({
                   课题
                 </span>
               )}
-              {onCreateTopic ? (
-                <button
-                  type="button"
-                  aria-label="新建课题"
-                  title="新建课题"
-                  data-slot="research-sidebar-create-topic"
-                  onClick={onCreateTopic}
-                  className="flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring/50"
-                >
-                  <PlusIcon aria-hidden strokeWidth={1.5} className="size-3.5" />
-                </button>
-              ) : null}
+              <div className="flex shrink-0 items-center gap-0.5">
+                {topicSearchSlot}
+                {onCreateTopic ? (
+                  <button
+                    type="button"
+                    aria-label="新建课题"
+                    title="新建课题"
+                    data-slot="research-sidebar-create-topic"
+                    onClick={onCreateTopic}
+                    className="flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring/50"
+                  >
+                    <PlusIcon aria-hidden strokeWidth={1.5} className="size-3.5" />
+                  </button>
+                ) : null}
+              </div>
             </div>
 
             {topics.length > 0 ? (
@@ -434,21 +442,21 @@ function ResearchSidebar({
             <button
               type="button"
               data-slot="research-sidebar-user-trigger"
-              aria-label={`${userName}，打开账户与工作台菜单`}
+              aria-label={`${displayUserName}，打开账户与工作台菜单`}
               className="flex h-10 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-md px-1.5 text-left text-sidebar-foreground outline-none transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring/50"
             >
               <span
                 aria-hidden
                 className="relative flex size-7 shrink-0 items-center justify-center rounded-full bg-sidebar-accent text-xs font-semibold text-sidebar-accent-foreground"
               >
-                {userName.slice(0, 1)}
+                {displayUserName.slice(0, 1)}
                 {diagnosticsDegraded ? (
                   <span className="absolute right-0 bottom-0 size-2 rounded-full bg-warning ring-2 ring-sidebar" />
                 ) : null}
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-xs font-medium text-sidebar-foreground">
-                  {userName}
+                  {displayUserName}
                 </span>
                 <span className="block truncate text-xs text-muted-foreground">
                   {account?.status === "authenticated"

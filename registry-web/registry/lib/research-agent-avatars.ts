@@ -116,7 +116,26 @@ const AVATAR_ROLE_ALIASES: Record<string, ResearchAgentAvatarId> = {
   translation: "academic-translation",
 }
 
-/** 将分身/预设 id（如 `werden-literature`、`auto`、`ppt`）映射到 16 套科研智能体头像 id。 */
+const AVATAR_KEYWORD_RULES: readonly (readonly [RegExp, ResearchAgentAvatarId])[] = [
+  [/critic|audit|referee|verifier|review|blind|盲审|审计|评审/, "peer-review"],
+  [/prover|math|proof|theorem|数学|证明|推导/, "math-reasoning"],
+  [/ideation|idea|hypothesis|构想|选题/, "ideation"],
+  [/patent|writing|manuscript|draft|写作|论文|专利/, "academic-writing"],
+  [/supervisor|coord|lead|总控|统筹/, "coordinator"],
+  [/analyst|data|stat|数据|分析/, "data-analysis"],
+  [/literature|survey|scout|文献|情报/, "literature-search"],
+  [/reader|reading|阅读/, "paper-reading"],
+  [/experiment|ablation|runner|实验/, "experiment-design"],
+  [/figure|chart|plot|visual|绘图|图表/, "chart-visualization"],
+  [/ppt|slide|present|deck|演示|汇报/, "presentation"],
+  [/code|coding|dev|代码/, "code-development"],
+  [/knowledge|curat|知识/, "knowledge-curation"],
+  [/evidence|verify|fact|证据|核验/, "evidence-verification"],
+  [/plan|project|规划/, "project-planning"],
+  [/translat|翻译/, "academic-translation"],
+]
+
+/** 将分身/预设 id（如 `werden-literature`、`werden-audit-referee`、`auto`、`ppt`）映射到 16 套科研智能体头像 id。 */
 export function resolveResearchAgentAvatarId(
   id?: string | null
 ): ResearchAgentAvatarId | undefined {
@@ -131,6 +150,9 @@ export function resolveResearchAgentAvatarId(
   if (AVATAR_BY_ID.has(stripped)) return stripped as ResearchAgentAvatarId
   if (Object.prototype.hasOwnProperty.call(AVATAR_ROLE_ALIASES, stripped)) {
     return AVATAR_ROLE_ALIASES[stripped]
+  }
+  for (const [pattern, target] of AVATAR_KEYWORD_RULES) {
+    if (pattern.test(stripped)) return target
   }
   return undefined
 }

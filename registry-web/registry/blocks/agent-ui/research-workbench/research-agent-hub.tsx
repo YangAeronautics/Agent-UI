@@ -255,7 +255,19 @@ function RosterMemberButton({
       )}
     >
       {(() => {
-        const avatarId = resolveResearchAgentAvatarId(agent.id)
+        if (agent.runtime && agent.runtime !== "dsh-native") {
+          return (
+            <span
+              aria-hidden="true"
+              className="grid size-7.5 place-items-center rounded-md border border-border/80 bg-card"
+            >
+              <AgentMark brand={agent.runtime} size="sm" decorative />
+            </span>
+          )
+        }
+        const avatarId =
+          resolveResearchAgentAvatarId(agent.id) ??
+          resolveResearchAgentAvatarId(`${agent.name} ${agent.role}`)
         if (avatarId) {
           return (
             <ResearchAgentAvatar
@@ -265,16 +277,6 @@ function RosterMemberButton({
               shape="rounded"
               decorative
             />
-          )
-        }
-        if (agent.runtime && agent.runtime !== "dsh-native") {
-          return (
-            <span
-              aria-hidden="true"
-              className="grid size-7.5 place-items-center rounded-md border border-border/80 bg-card"
-            >
-              <AgentMark brand={agent.runtime} size="sm" decorative />
-            </span>
           )
         }
         return (

@@ -357,6 +357,7 @@ export function ResearchWorkbench({
   account,
   accountActions,
   avatarBaseUrl,
+  topicSearchSlot,
   onOpenFirstRun,
   accountModalMode: accountModalModeProp,
   onAccountModalModeChange,
@@ -902,6 +903,7 @@ export function ResearchWorkbench({
       ingest={libraryData?.ingest}
       collapsed={sidebarCollapsed && (!narrow || (split && !!topicSessionLibrary))}
       hostSplit={split}
+      {...(topicSearchSlot !== undefined ? { topicSearchSlot } : {})}
       {...(topicSessionLibrary ? {
         topicSessionLibrary: {
           ...topicSessionLibrary,

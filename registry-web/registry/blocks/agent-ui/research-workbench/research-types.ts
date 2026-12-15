@@ -1219,6 +1219,8 @@ export interface ResearchSidebarProps extends ResearchTopicNavigation {
   hideCollapseButton?: boolean
   /** 真宿主双 Portal 分栏模式：展开态顶部显示品牌行，折叠态显示紧凑图标轨而不返回 null。 */
   hostSplit?: boolean
+  /** 课题栏头部附加检索/切换入口（宿主分栏模式下替代旧的顶部独立课题栏）。 */
+  topicSearchSlot?: ReactNode
   className?: string
 }
 
@@ -2026,6 +2028,8 @@ export interface ResearchWorkbenchProps extends ResearchCanvasActions, ResearchT
   accountActions?: ResearchAccountActions
   /** 外部注入科研角色头像 PNG 基础路径（如 DSH Bridge `/werden/api/research-agent-avatars`）。 */
   avatarBaseUrl?: string
+  /** 课题栏头部附加检索/切换入口（宿主分栏模式下内嵌到左侧栏「课题」区，避免压低顶栏）。 */
+  topicSearchSlot?: ReactNode
   /** 外部受控首启引导触发器（即使未传内联 `firstRun` 配置，侧栏底部仍显示「首启引导」）。 */
   onOpenFirstRun?: () => void
   /** 受控账号登录 / 充值弹窗模式（传 null 关闭）；缺省由工作台内部管理。 */
