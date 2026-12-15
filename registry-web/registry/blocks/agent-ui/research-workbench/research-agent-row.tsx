@@ -75,7 +75,7 @@ function ScreenGlyph({ screen }: { screen: ResearchScreen }) {
 /** 为不同垂直科研分身提供统一头像或语义线性图标；优先渲染 16 套原创科研角色头像。 */
 function ResearchAgentGlyph({
   agent,
-  tone,
+  tone: _tone,
   selected = false,
   size = 18,
   className,
