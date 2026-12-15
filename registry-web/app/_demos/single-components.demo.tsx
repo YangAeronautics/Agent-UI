@@ -46,10 +46,10 @@ import {
   ContextMenuTrigger,
 } from "@/registry/ui/context-menu"
 import { InputOtp } from "@/registry/ui/input-otp"
-import { TreeView, TreeViewItem } from "@/registry/ui/tree-view"
 import { AccountSwitcher } from "@/registry/ui/account-switcher"
 import { Masonry } from "@/registry/ui/masonry"
 import { Step, Stepper } from "@/registry/ui/stepper"
+import { StageStepper } from "@/registry/ui/stage-stepper"
 import { Steps, type StepItem } from "@/registry/ui/steps"
 import { TokenInput, type TokenInputValue } from "@/registry/ui/token-input"
 import { ConnectAppDialog } from "@/registry/ui/connect-app-dialog"
@@ -58,6 +58,8 @@ import { MemoryIndex } from "@/registry/ui/memory-index"
 import { ThemePanel } from "@/registry/ui/theme-panel"
 import { UserMenu } from "@/registry/ui/user-menu"
 import { Dither } from "@/registry/motion/backgrounds/dither"
+import { AsciiCloudSea } from "@/registry/motion/backgrounds/ascii-cloud-sea"
+import { SideRays } from "@/registry/motion/backgrounds/side-rays"
 import { SpotlightCard } from "@/registry/motion/surfaces/spotlight-card"
 import { StarBorder } from "@/registry/motion/surfaces/star-border"
 import { AgentTaskList } from "@/registry/motion/text/agent-task-list"
@@ -80,7 +82,6 @@ import {
 import {
   AttachmentPreviewFrame,
   CarouselFrame,
-  CitationHoverFrame,
   FileTreeFrame,
   ScrollFrame,
 } from "@/app/_demos/studio-ports.demo"
@@ -215,6 +216,12 @@ import { Separator } from "@/registry/ui/separator"
 import { Breadcrumb, BreadcrumbItem } from "@/registry/ui/breadcrumb"
 import { PillTab, PillTabList } from "@/registry/ui/pill-tab"
 import {
+  UnderlineMenu,
+  UnderlineMenuBar,
+  UnderlineMenuContent,
+  UnderlineMenuItem,
+  UnderlineMenuSeparator,
+  UnderlineMenuTrigger,
   UnderlineTab,
   UnderlineTabList,
   UnderlineTabPanel,
@@ -232,7 +239,7 @@ import { Skeleton } from "@/registry/ui/skeleton"
 import { Slider } from "@/registry/ui/slider"
 import { Spinner } from "@/registry/ui/spinner"
 import { Switch } from "@/registry/ui/switch"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/registry/ui/tabs"
+import { TabsPreviewStage, TABS_PREVIEWS } from "@/app/_demos/tabs-variants"
 import { Textarea } from "@/registry/ui/textarea"
 import {
   Tooltip,
@@ -764,6 +771,87 @@ function PillTabMicro() {
   )
 }
 
+function UnderlineTabsMicro() {
+  return (
+    <UnderlineTabs className="w-full max-w-[240px]">
+      <UnderlineTabList aria-label="面板">
+        <UnderlineTab id="changes" count={12}>
+          变更
+        </UnderlineTab>
+        <UnderlineTab id="logs" count={3}>
+          终端
+        </UnderlineTab>
+        <UnderlineTab id="meta">耗时</UnderlineTab>
+      </UnderlineTabList>
+      <UnderlineTabPanel id="changes" className="text-xs text-muted-foreground">
+        12 个文件通过审计
+      </UnderlineTabPanel>
+      <UnderlineTabPanel id="logs" className="text-xs text-muted-foreground">
+        终端空闲
+      </UnderlineTabPanel>
+      <UnderlineTabPanel id="meta" className="text-xs tabular-nums">
+        首字延迟 290ms
+      </UnderlineTabPanel>
+    </UnderlineTabs>
+  )
+}
+
+function UnderlineMenuMicro() {
+  const [notice, setNotice] = React.useState("点开一条菜单")
+  return (
+    <div className="flex w-full max-w-[280px] flex-col gap-3">
+      <UnderlineMenuBar aria-label="笔记菜单">
+        <UnderlineMenu>
+          <UnderlineMenuTrigger>笔记</UnderlineMenuTrigger>
+          <UnderlineMenuContent>
+            <UnderlineMenuItem shortcut="⌘N" onSelect={() => setNotice("已新建笔记")}>
+              新建笔记
+            </UnderlineMenuItem>
+            <UnderlineMenuItem shortcut="⌘O" onSelect={() => setNotice("已打开笔记")}>
+              打开笔记
+            </UnderlineMenuItem>
+            <UnderlineMenuItem disabled>最近笔记</UnderlineMenuItem>
+            <UnderlineMenuSeparator />
+            <UnderlineMenuItem shortcut="⌘S" onSelect={() => setNotice("已保存")}>
+              保存
+            </UnderlineMenuItem>
+            <UnderlineMenuItem shortcut="⌘E" onSelect={() => setNotice("已导出")}>
+              导出
+            </UnderlineMenuItem>
+          </UnderlineMenuContent>
+        </UnderlineMenu>
+        <UnderlineMenu>
+          <UnderlineMenuTrigger>编辑</UnderlineMenuTrigger>
+          <UnderlineMenuContent>
+            <UnderlineMenuItem shortcut="⌘Z" onSelect={() => setNotice("已撤销")}>
+              撤销
+            </UnderlineMenuItem>
+            <UnderlineMenuItem shortcut="⇧⌘Z" onSelect={() => setNotice("已重做")}>
+              重做
+            </UnderlineMenuItem>
+            <UnderlineMenuSeparator />
+            <UnderlineMenuItem onSelect={() => setNotice("已剪切")}>剪切</UnderlineMenuItem>
+            <UnderlineMenuItem onSelect={() => setNotice("已复制")}>复制</UnderlineMenuItem>
+            <UnderlineMenuItem onSelect={() => setNotice("已粘贴")}>粘贴</UnderlineMenuItem>
+            <UnderlineMenuSeparator />
+            <UnderlineMenuItem onSelect={() => setNotice("查找")}>查找</UnderlineMenuItem>
+          </UnderlineMenuContent>
+        </UnderlineMenu>
+        <UnderlineMenu>
+          <UnderlineMenuTrigger>查看</UnderlineMenuTrigger>
+          <UnderlineMenuContent>
+            <UnderlineMenuItem onSelect={() => setNotice("已放大")}>放大</UnderlineMenuItem>
+            <UnderlineMenuItem onSelect={() => setNotice("已缩小")}>缩小</UnderlineMenuItem>
+            <UnderlineMenuSeparator />
+            <UnderlineMenuItem onSelect={() => setNotice("已进入全屏")}>全屏</UnderlineMenuItem>
+          </UnderlineMenuContent>
+        </UnderlineMenu>
+      </UnderlineMenuBar>
+      <p className="text-xs text-muted-foreground">{notice}</p>
+    </div>
+  )
+}
+
 function CollapsibleMicro() {
   const [open, setOpen] = React.useState(true)
   return (
@@ -1064,27 +1152,6 @@ function InputOtpMicro() {
   )
 }
 
-function TreeViewMicro() {
-  return (
-    <TreeView
-      aria-label="工作区"
-      className="max-h-44 w-full max-w-[240px] overflow-y-auto"
-      defaultExpandedKeys={["src", "ui"]}
-    >
-      <TreeViewItem id="src" label="src">
-        <TreeViewItem id="app" label="app">
-          <TreeViewItem id="page" label="page.tsx" />
-        </TreeViewItem>
-        <TreeViewItem id="ui" label="ui">
-          <TreeViewItem id="chip" label="chip.tsx" />
-          <TreeViewItem id="tree" label="tree-view.tsx" />
-        </TreeViewItem>
-      </TreeViewItem>
-      <TreeViewItem id="readme" label="README.md" />
-    </TreeView>
-  )
-}
-
 const MASONRY_IMAGES = [
   "https://images.unsplash.com/photo-1510001618818-4b4e3d86bf0f",
   "https://images.unsplash.com/photo-1507513319174-e556268bb244",
@@ -1236,46 +1303,18 @@ export const SINGLE_COMPONENT_ITEMS: SingleComponentItem[] = [
   ...LITERATURE_CITATION_ITEMS,
   ...RESEARCH_CANVAS_SINGLE_ITEMS,
   {
-    id: "single-citation-badge",
-    title: "四态证据引文角标",
-    registryName: "citation-badge",
-    category: "agent",
-    sourceOrigin: "custom-fx",
-    sourcePath: "registry-web/registry/ui/citation-badge.tsx",
-    description: "角标是正文引用，篇名是论文题录。两张悬浮卡同一套版式：出处、摘录或摘要、复制引用。",
-    keywords: "citation badge provenance anchor quote 引文 角标 证据 出处 核验",
-    usageSnippet: `import { CitationBadge } from "@/components/ui/citation-badge"
-
-<CitationBadge citation={anchor} onOpenDetail={openDetail} />`,
-    render: () => <CitationHoverFrame />,
-  },
-  {
     id: "single-deliverable-card",
     title: "回合末尾交付物卡",
     registryName: "deliverable-card",
     category: "agent",
     sourceOrigin: "custom-fx",
     sourcePath: "registry-web/registry/ui/deliverable-card.tsx",
-    description: "回合末尾的 60px 文件卡：图标、文件名和一行说明，悬停改成 Preview。",
-    keywords: "deliverable artifact card survey paper 交付物 产物 综述 卡片",
+    description: "回合末尾的文件芯片。悬停展开文稿预览、页数和版本，点击或「打开」进入详情。",
+    keywords: "deliverable artifact card hover preview survey paper 交付物 产物 综述 预览",
     usageSnippet: `import { TurnDeliverableCard } from "@/components/ui/deliverable-card"
 
 <TurnDeliverableCard item={deliverable} onOpen={openDetail} />`,
-    render: () => (
-      <div className="w-full max-w-[300px]">
-        <TurnDeliverableCard
-          item={{
-            id: "demo-deliv",
-            kind: "survey",
-            title: "乘波体前缘热流与升阻比权衡综述",
-            summary: "已对齐 3 篇文献无量纲基准，附原文对照表",
-            version: 2,
-            verifiedCount: 3,
-          }}
-          onOpen={() => undefined}
-        />
-      </div>
-    ),
+    render: () => <DeliverableCardFrame />,
   },
   {
     id: "single-token-input",
@@ -1352,6 +1391,42 @@ export const SINGLE_COMPONENT_ITEMS: SingleComponentItem[] = [
   <Step title="研究问题">{questionCard}</Step>
 </Stepper>`,
     render: () => <StepperStage />,
+  },
+  {
+    id: "single-stage-stepper",
+    title: "圆角方标步骤条",
+    registryName: "stage-stepper",
+    category: "form-glue",
+    sourceOrigin: "custom-fx",
+    sourcePath: "registry-web/registry/ui/stage-stepper.tsx",
+    description: "圆角数字方标配水平连线与当前步双环描边（stepper-11 风格），用于四阶段引导顶栏。",
+    keywords: "stage-stepper stepper-11 progress stages 阶段 步骤条 向导",
+    usageSnippet: `import { StageStepper } from "@/components/ui/stage-stepper"
+
+<StageStepper
+  activeIndex={1}
+  completedIndices={new Set([0])}
+  steps={[
+    { id: "showcase", title: "认识工作台" },
+    { id: "setup", title: "账号与环境" },
+    { id: "profile", title: "研究者画像" },
+    { id: "topic", title: "新建课题" },
+  ]}
+/>`,
+    render: () => (
+      <div className="w-full px-1 py-4">
+        <StageStepper
+          activeIndex={1}
+          completedIndices={new Set([0])}
+          steps={[
+            { id: "showcase", title: "认识工作台" },
+            { id: "setup", title: "账号与环境" },
+            { id: "profile", title: "研究者画像" },
+            { id: "topic", title: "新建课题" },
+          ]}
+        />
+      </div>
+    ),
   },
   {
     id: "single-masonry",
@@ -1464,43 +1539,27 @@ export const SINGLE_COMPONENT_ITEMS: SingleComponentItem[] = [
     render: () => <InputOtpMicro />,
   },
   {
-    id: "single-tree-view",
-    title: "层级树",
-    registryName: "tree-view",
-    category: "nav-overlay",
-    sourceOrigin: "custom-fx",
-    sourcePath: "registry-web/registry/ui/tree-view.tsx",
-    description: "文件夹树，方向键展开并跳到子项，带连通的树枝引导线。",
-    keywords: "tree view folder file nav 树 文件夹 层级",
-    usageSnippet: `import { TreeView, TreeViewItem } from "@/components/ui/tree-view"
-
-<TreeView aria-label="工作区" defaultExpandedKeys={["src"]}>
-  <TreeViewItem id="src" label="src">
-    <TreeViewItem id="page" label="page.tsx" />
-  </TreeViewItem>
-</TreeView>`,
-    render: () => <TreeViewMicro />,
-  },
-  {
     id: "single-file-tree",
     title: "文件树",
     registryName: "file-tree",
     category: "nav-overlay",
     sourceOrigin: "custom-fx",
     sourcePath: "registry-web/registry/ui/file-tree.tsx",
-    description: "右上角在改动清单和吸顶目录之间切换。改动可以暂存，目录可以右键。",
-    keywords: "file tree git changes sticky context 文件树 暂存 吸顶 右键",
+    description: "改动可以暂存，用量按体积排列，吸顶目录可以右键，导引线标出层级。",
+    keywords: "file tree git changes sticky usage guides context 文件树 暂存 用量 吸顶 导引 右键",
     usageSnippet: `import { FileTree, FileTreeFolder, FileTreeFile } from "@/components/ui/file-tree"
 
-<FileTree stickyFolders aria-label="工作区">
-  <FileTreeFolder id="papers" name="papers">
-    <FileTreeFile id="waverider" name="waverider.md" />
+<FileTree stickyFolders guides aria-label="工作区">
+  <FileTreeFolder id="notes" name="notes">
+    <FileTreeFile id="outline" name="outline.md" />
   </FileTreeFolder>
 </FileTree>`,
-    render: () => <FileTreeFrame mode="changes" />,
+    render: () => <FileTreeFrame mode="sticky" />,
     variants: [
       { id: "changes", label: "改动", render: () => <FileTreeFrame mode="changes" /> },
+      { id: "usage", label: "用量", render: () => <FileTreeFrame mode="usage" /> },
       { id: "sticky", label: "吸顶", render: () => <FileTreeFrame mode="sticky" /> },
+      { id: "guides", label: "导引", render: () => <FileTreeFrame mode="guides" /> },
     ],
   },
   {
@@ -2003,12 +2062,44 @@ export const SINGLE_COMPONENT_ITEMS: SingleComponentItem[] = [
     category: "feedback-display",
     sourceOrigin: "official-v4",
     sourcePath: "registry-web/registry/ui/progress.tsx",
-    description: "确定百分比进度条与加载环组合（点击卡片可切换进度）。",
-    keywords: "progress bar uploading percent 进度 进度条 上传",
+    description: "水平与纵向多档进度条（含 progress-12 的 Default / Medium / Large / XL 与自上而下填充）。",
+    keywords: "progress bar vertical uploading percent 进度 进度条 纵向 上传",
     usageSnippet: `import { Progress } from "@/components/ui/progress"
 
-<Progress value={64} />`,
+<Progress orientation="vertical" fillDirection="top-to-bottom" size="large" value={64} />`,
     render: () => <ProgressMicro />,
+    variants: [
+      { id: "horizontal", label: "水平 · 默认", render: () => <ProgressMicro /> },
+      {
+        id: "vertical",
+        label: "纵向 · progress-12",
+        render: () => (
+          <div className="flex h-36 w-full items-end justify-around gap-3 py-1">
+            {(
+              [
+                { size: "default", value: 80, label: "Default" },
+                { size: "medium", value: 70, label: "Medium" },
+                { size: "large", value: 50, label: "Large" },
+                { size: "xl", value: 30, label: "XL" },
+              ] as const
+            ).map((col) => (
+              <div key={col.size} className="flex h-full flex-col items-center gap-1.5">
+                <span className="font-mono text-xs tabular-nums text-foreground">{col.value}%</span>
+                <div className="min-h-0 flex-1 py-0.5">
+                  <Progress
+                    orientation="vertical"
+                    fillDirection="top-to-bottom"
+                    size={col.size}
+                    value={col.value}
+                  />
+                </div>
+                <span className="text-xs text-muted-foreground">{col.label}</span>
+              </div>
+            ))}
+          </div>
+        ),
+      },
+    ],
   },
   {
     id: "single-radio-group",
@@ -2207,6 +2298,49 @@ export const SINGLE_COMPONENT_ITEMS: SingleComponentItem[] = [
         render: () => <DitherFrame mode="bayer" effect="ripple" />,
       },
     ],
+  },
+  {
+    id: "single-fx-ascii-cloud-sea",
+    title: "ASCII 日落云海",
+    registryName: "fx-ascii-cloud-sea",
+    category: "motion",
+    sourceOrigin: "custom-fx",
+    sourcePath: "registry-web/registry/motion/backgrounds/ascii-cloud-sea.tsx",
+    description: "固定暗色黄昏日落 ASCII 云海画布（单主题），纯 OKLCH 色阶，减弱动效时渲染静态帧。",
+    keywords: "ascii cloud sea sunset canvas motion background 云海 字符 背景",
+    usageSnippet: `import { AsciiCloudSea } from "@/components/motion/backgrounds/ascii-cloud-sea"
+
+<div className="relative h-64 overflow-hidden rounded-xl">
+  <AsciiCloudSea />
+</div>`,
+    render: () => (
+      <div className="relative h-40 w-full overflow-hidden rounded-lg border">
+        <AsciiCloudSea />
+      </div>
+    ),
+  },
+  {
+    id: "single-fx-side-rays",
+    title: "侧射体积光束",
+    registryName: "fx-side-rays",
+    category: "motion",
+    sourceOrigin: "custom-fx",
+    sourcePath: "registry-web/registry/motion/backgrounds/side-rays.tsx",
+    description: "WebGL2 侧向丁达尔光束背景，源自 React Bits SideRays，支持指针轻倾与减弱动效回退。",
+    keywords: "side rays light sunbeam webgl2 background motion 光束 丁达尔 背景",
+    usageSnippet: `import { SideRays } from "@/components/motion/backgrounds/side-rays"
+
+<div className="relative h-64 overflow-hidden rounded-xl bg-background">
+  <SideRays origin="top-right" dust={0.22} />
+</div>`,
+    render: () => (
+      <div
+        data-theme="carbon"
+        className="dark relative h-40 w-full overflow-hidden rounded-lg border bg-background"
+      >
+        <SideRays origin="top-right" dust={0.22} />
+      </div>
+    ),
   },
   {
     id: "single-fx-star-border",
@@ -2875,40 +3009,26 @@ export const SINGLE_COMPONENT_ITEMS: SingleComponentItem[] = [
     category: "nav-overlay",
     sourceOrigin: "custom-fx",
     sourcePath: "registry-web/registry/ui/underline-tabs.tsx",
-    description: "下划线页签可带图标和计数，选中条滑到当前项，方向键可切换。",
-    keywords: "underline tabs tablist count icon boardui 下划线 页签 标签 计数",
-    usageSnippet: `import { UnderlineTabs, UnderlineTabList, UnderlineTab, UnderlineTabPanel } from "@/components/ui/underline-tabs"
+    description: "下划线页签可带图标和计数。菜单变体在同一条下划线上打开笔记、编辑和查看。",
+    keywords: "underline tabs menubar shortcut disabled 下划线 页签 菜单 快捷键",
+    usageSnippet: `import { UnderlineMenuBar, UnderlineMenu, UnderlineMenuTrigger, UnderlineMenuContent, UnderlineMenuItem, UnderlineMenuSeparator } from "@/components/ui/underline-tabs"
 
-<UnderlineTabs>
-  <UnderlineTabList aria-label="面板">
-    <UnderlineTab id="changes" count={12}>变更</UnderlineTab>
-    <UnderlineTab id="logs" count={3}>终端</UnderlineTab>
-  </UnderlineTabList>
-  <UnderlineTabPanel id="changes">12 个文件通过审计</UnderlineTabPanel>
-  <UnderlineTabPanel id="logs">终端空闲</UnderlineTabPanel>
-</UnderlineTabs>`,
-    render: () => (
-      <UnderlineTabs className="w-full max-w-[240px]">
-        <UnderlineTabList aria-label="面板">
-          <UnderlineTab id="changes" count={12}>
-            变更
-          </UnderlineTab>
-          <UnderlineTab id="logs" count={3}>
-            终端
-          </UnderlineTab>
-          <UnderlineTab id="meta">耗时</UnderlineTab>
-        </UnderlineTabList>
-        <UnderlineTabPanel id="changes" className="text-xs text-muted-foreground">
-          12 个文件通过审计
-        </UnderlineTabPanel>
-        <UnderlineTabPanel id="logs" className="text-xs text-muted-foreground">
-          终端空闲
-        </UnderlineTabPanel>
-        <UnderlineTabPanel id="meta" className="text-xs tabular-nums">
-          首字延迟 290ms
-        </UnderlineTabPanel>
-      </UnderlineTabs>
-    ),
+<UnderlineMenuBar aria-label="笔记菜单">
+  <UnderlineMenu>
+    <UnderlineMenuTrigger>笔记</UnderlineMenuTrigger>
+    <UnderlineMenuContent>
+      <UnderlineMenuItem shortcut="⌘N">新建笔记</UnderlineMenuItem>
+      <UnderlineMenuItem disabled>最近笔记</UnderlineMenuItem>
+      <UnderlineMenuSeparator />
+      <UnderlineMenuItem shortcut="⌘S">保存</UnderlineMenuItem>
+    </UnderlineMenuContent>
+  </UnderlineMenu>
+</UnderlineMenuBar>`,
+    render: () => <UnderlineTabsMicro />,
+    variants: [
+      { id: "tabs", label: "页签", render: () => <UnderlineTabsMicro /> },
+      { id: "menu", label: "菜单", render: () => <UnderlineMenuMicro /> },
+    ],
   },
   {
     id: "single-pill-tab",
@@ -2938,42 +3058,23 @@ export const SINGLE_COMPONENT_ITEMS: SingleComponentItem[] = [
     category: "nav-overlay",
     sourceOrigin: "official-v4",
     sourcePath: "registry-web/registry/ui/tabs.tsx",
-    description: "在产物预览、源码差异与终端输出之间无缝切换子面板。",
-    keywords: "tabs switch view 标签页 选项卡 切换",
-    usageSnippet: `import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs"`,
-    render: () => (
-      <Tabs defaultValue="diff" className="w-full max-w-[250px]">
-        <TabsList className="grid w-full grid-cols-3">
-          <TabsTrigger value="diff" className="text-xs">
-            变更
-          </TabsTrigger>
-          <TabsTrigger value="logs" className="text-xs">
-            终端
-          </TabsTrigger>
-          <TabsTrigger value="meta" className="text-xs">
-            耗时
-          </TabsTrigger>
-        </TabsList>
-        <TabsContent
-          value="diff"
-          className="mt-2 rounded-xl border bg-background p-2.5 font-mono text-[11px] text-success"
-        >
-          +38 files passed audit
-        </TabsContent>
-        <TabsContent
-          value="logs"
-          className="mt-2 rounded-xl border bg-background p-2.5 font-mono text-[11px] text-muted-foreground"
-        >
-          $ pnpm registry:build
-        </TabsContent>
-        <TabsContent
-          value="meta"
-          className="mt-2 rounded-xl border bg-background p-2.5 text-xs tabular-nums"
-        >
-          首字延迟 290ms
-        </TabsContent>
-      </Tabs>
-    ),
+    description: "同一套页签收进 29 种外观：描边、胶囊、下划线、纵向、滚动、展开和滑动指示。",
+    keywords: "tabs switch view tabs-01 solid underline vertical 标签页 选项卡 变体",
+    usageSnippet: `import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs"
+
+<Tabs defaultValue="explore">
+  <TabsList variant="solid">
+    <TabsTrigger value="explore">探索</TabsTrigger>
+    <TabsTrigger value="favorites">收藏</TabsTrigger>
+  </TabsList>
+  <TabsContent value="explore">发现新的想法和还没看过的材料。</TabsContent>
+</Tabs>`,
+    render: () => <TabsPreviewStage preview={TABS_PREVIEWS[0]} />,
+    variants: TABS_PREVIEWS.map((preview) => ({
+      id: preview.id,
+      label: preview.label,
+      render: () => <TabsPreviewStage preview={preview} />,
+    })),
   },
   {
     id: "single-dropdown-menu",
@@ -3165,3 +3266,31 @@ export const SINGLE_COMPONENT_ITEMS: SingleComponentItem[] = [
     ),
   },
 ]
+
+function DeliverableCardFrame() {
+  const [opened, setOpened] = React.useState("悬停查看预览")
+  return (
+    <div className="flex w-full max-w-[300px] flex-col gap-2">
+      <TurnDeliverableCard
+        item={{
+          id: "demo-deliv",
+          kind: "survey",
+          title: "乘波体前缘热流与升阻比权衡综述",
+          summary: "已对齐 3 篇文献无量纲基准",
+          version: 2,
+          verifiedCount: 3,
+          pages: "12",
+          size: "1.8 MB",
+          modified: "今天",
+          versions: [
+            { id: "v2", label: "v2", note: "补了升阻比对照", author: "文献情报", time: "今天" },
+            { id: "v1", label: "v1", note: "初稿", author: "文献情报", time: "昨天" },
+          ],
+        }}
+        onOpen={() => setOpened("已打开详情")}
+        onDownload={() => setOpened("已开始下载")}
+      />
+      <p className="truncate text-xs text-muted-foreground">{opened}</p>
+    </div>
+  )
+}

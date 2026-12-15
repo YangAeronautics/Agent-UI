@@ -9,6 +9,7 @@ import {
   type CitationResolution,
 } from "@/registry/lib/citation-marks"
 import { CitationPassage } from "@/registry/ui/citation-mark"
+import { CitationHoverFrame } from "./studio-ports.demo"
 import {
   PaperHoverCard,
   usePaperHoverDisclosure,
@@ -241,13 +242,19 @@ export const LITERATURE_CITATION_ITEMS: SingleComponentItem[] = [
     category: "agent",
     sourceOrigin: "custom-fx",
     sourcePath: "registry-web/registry/ui/citation-mark.tsx",
-    description: "正文里的 [[paper:]] 与 [@doi:] 按出现顺序编成 [n]。悬停看题录，来源失效单独标出。",
-    keywords: "citation mark reference hover 引用 文献 题录 上标",
-    usageSnippet: `import { CitationPassage } from "@/components/ui/citation-mark"
+    description: "有页码的段落写成 [n · P.页]，卡片给摘录。只有篇目时胶囊是 [n]，卡片给题录。",
+    keywords: "citation mark badge reference hover 引用 角标 文献 题录 核验",
+    usageSnippet: `import { Citation, CitationPassage } from "@/components/ui/citation-mark"
 import { numberingOf } from "@/lib/citation-marks"
 
-<CitationPassage text={answer} numbering={numberingOf([answer])} resolutions={resolved} onOpen={openPaper} />`,
-    render: () => <CitationMarkStage />,
+<CitationPassage text={answer} numbering={numberingOf([answer])} resolutions={resolved} onOpen={openPaper} />
+<Citation index={1} title={paper.title} passage={{ page: 4, quote: excerpt }} tone="ready" onOpen={openDetail} />`,
+    render: () => (
+      <div className="flex w-full flex-col gap-3">
+        <CitationMarkStage />
+        <CitationHoverFrame />
+      </div>
+    ),
   },
   {
     id: "single-reference-list",
@@ -270,7 +277,7 @@ import { numberingOf } from "@/lib/citation-marks"
     category: "agent",
     sourceOrigin: "custom-fx",
     sourcePath: "registry-web/registry/ui/paper-hover-card.tsx",
-    description: "悬停引用约 180ms 后展开题录、摘要，可打开详情或复制已格式化的引用。",
+    description: "悬停约 180ms 后展开和角标同一张卡：在库徽章、题录、摘要、复制和打开。",
     keywords: "paper hover card abstract 论文 悬浮 题录 摘要",
     usageSnippet: `import { PaperHoverCard, usePaperHoverDisclosure } from "@/components/ui/paper-hover-card"
 

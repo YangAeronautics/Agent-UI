@@ -4,6 +4,7 @@ import * as React from "react"
 
 import { cn } from "@/registry/lib/utils"
 import {
+  formatReference,
   splitCitationMarks,
   type CitationDetail,
   type CitationKind,
@@ -11,27 +12,362 @@ import {
   type CitationResolution,
   type CitationSourceState,
 } from "@/registry/lib/citation-marks"
-import { Button } from "@/registry/ui/button"
 import { Popover, PopoverContent, PopoverTrigger } from "@/registry/ui/popover"
+import {
+  citationIndexClass,
+  ReferenceHoverPanel,
+  type ReferenceHoverModel,
+} from "@/registry/ui/reference-hover-card"
 
 const UNRESOLVABLE_HINT = "这条引用暂时查不到题录"
 const INVALID_LABEL = "来源已失效"
+
+export type CitationTone = "ready" | "warning" | "muted"
+
+export type CitationVerificationState =
+  | "located"
+  | "verified"
+  | "stale"
+  | "abstract_only"
+  | "unverified"
+
+/** 具体段落。有这段时卡片展示摘录，没有时展示题录。 */
+export interface CitationPassageAnchor {
+  quote?: string
+  page?: number
+  line?: number
+  lineEnd?: number
+  /** 出现在卡片位置栏，例如「Zhang 2021」。 */
+  label?: string
+  /** 没有摘录时的说明。 */
+  fallback?: string
+}
+
+export interface CitationProps {
+  index: number
+  /** 不传时胶囊写成 `[index]`。对不上编号时用来显示原始标记。 */
+  label?: string
+  title: string
+  authors?: string
+  year?: string
+  venue?: string
+  note?: string
+  badge?: string
+  /** 没有段落时的摘要或说明。 */
+  summary?: string
+  tone?: CitationTone
+  passage?: CitationPassageAnchor
+  copyText?: string
+  openLabel?: string
+  /** 灰色胶囊上的提示。 */
+  hint?: string
+  onOpen?: () => void
+  /** 按下胶囊本身就执行动作。证据锚点会跳到原文；文献编号只从卡片里打开。 */
+  onActivate?: () => void
+  /** 读屏名称。可见文字仍是 `[n]`，这里补上核验状态和位置。 */
+  ariaLabel?: string
+  highlighted?: boolean
+  /** 正文自己展开原文时，胶囊只负责切换，不再叠一张悬浮卡。 */
+  disclosure?: { id: string; expanded: boolean }
+  citationKey?: string
+  sourceState?: string
+  verification?: CitationVerificationState
+  className?: string
+}
 
 function nodeInside(node: EventTarget | null, root: HTMLElement | null): boolean {
   return node instanceof Node && root !== null && (root === node || root.contains(node))
 }
 
-export interface CitationMarkProps {
-  index: number
-  kind?: CitationKind
-  citationKey?: string
-  /** 论文 id 或 DOI。查不到题录时用作提示。 */
-  value?: string
-  state?: CitationSourceState | "loading"
-  detail?: CitationDetail | null
-  onOpen?: () => void
-  highlighted?: boolean
-  className?: string
+function citationPillLabel(index: number, passage?: CitationPassageAnchor, label?: string): string {
+  if (label !== undefined) return label
+  if (passage?.page !== undefined) return `[${index} · P.${passage.page}]`
+  return `[${index}]`
+}
+
+function passagePlace(passage: CitationPassageAnchor): string | undefined {
+  const line =
+    passage.line === undefined
+      ? undefined
+      : passage.lineEnd !== undefined && passage.lineEnd !== passage.line
+        ? `第 ${passage.line}–${passage.lineEnd} 行`
+        : `第 ${passage.line} 行`
+  const page = passage.page !== undefined ? `第 ${passage.page} 页` : undefined
+  const place = [page, line].filter(Boolean).join(" · ")
+  const named = [passage.label, place].filter(Boolean).join(" · ")
+  return named === "" ? undefined : named
+}
+
+function citationModel(props: CitationProps): ReferenceHoverModel {
+  const passage = props.passage
+  if (passage) {
+    const quote = passage.quote?.trim() ?? ""
+    return {
+      kind: "quote",
+      title: props.title,
+      authors: props.authors,
+      year: props.year,
+      venue: props.venue,
+      note: props.note,
+      badge: props.badge ?? "摘录",
+      location: passagePlace(passage),
+      body: quote !== "" ? quote : passage.fallback,
+    }
+  }
+  return {
+    kind: "paper",
+    title: props.title,
+    authors: props.authors,
+    year: props.year,
+    venue: props.venue,
+    note: props.note,
+    badge: props.badge ?? "论文",
+    body: props.summary,
+  }
+}
+
+function useCitationHover(active: boolean) {
+  const [open, setOpenState] = React.useState(false)
+  const [copied, setCopied] = React.useState(false)
+  const openTimer = React.useRef<number | null>(null)
+  const closeTimer = React.useRef<number | null>(null)
+  const blockOpen = React.useRef(false)
+  const releaseOpen = React.useRef<((event: PointerEvent) => void) | null>(null)
+  const triggerRef = React.useRef<HTMLButtonElement | null>(null)
+  const contentRef = React.useRef<HTMLDivElement | null>(null)
+  const activeRef = React.useRef(active)
+  activeRef.current = active
+
+  const clearHoverTimers = () => {
+    if (openTimer.current !== null) window.clearTimeout(openTimer.current)
+    if (closeTimer.current !== null) window.clearTimeout(closeTimer.current)
+    openTimer.current = null
+    closeTimer.current = null
+  }
+  const reveal = (mode: "pointer" | "keyboard" = "pointer") => {
+    if (!activeRef.current || blockOpen.current) return
+    if (closeTimer.current !== null) window.clearTimeout(closeTimer.current)
+    closeTimer.current = null
+    if (mode === "keyboard" || open) {
+      if (openTimer.current !== null) window.clearTimeout(openTimer.current)
+      openTimer.current = null
+      if (!open) setOpenState(true)
+      return
+    }
+    if (openTimer.current !== null) window.clearTimeout(openTimer.current)
+    openTimer.current = window.setTimeout(() => {
+      openTimer.current = null
+      if (!activeRef.current) return
+      setOpenState(true)
+    }, 150)
+  }
+  const conceal = (next?: EventTarget | null) => {
+    if (nodeInside(next ?? null, contentRef.current) || nodeInside(next ?? null, triggerRef.current)) return
+    clearHoverTimers()
+    closeTimer.current = window.setTimeout(() => {
+      closeTimer.current = null
+      setOpenState(false)
+    }, 200)
+  }
+  const releaseBlock = () => {
+    blockOpen.current = false
+    if (releaseOpen.current) window.removeEventListener("pointermove", releaseOpen.current)
+    releaseOpen.current = null
+  }
+  const dismiss = () => {
+    clearHoverTimers()
+    blockOpen.current = true
+    setOpenState(false)
+    if (releaseOpen.current) window.removeEventListener("pointermove", releaseOpen.current)
+    const release = (event: PointerEvent) => {
+      const target = event.target
+      if (nodeInside(target, triggerRef.current) || nodeInside(target, contentRef.current)) return
+      blockOpen.current = false
+      window.removeEventListener("pointermove", release)
+      if (releaseOpen.current === release) releaseOpen.current = null
+    }
+    releaseOpen.current = release
+    window.addEventListener("pointermove", release)
+  }
+  React.useEffect(() => () => {
+    if (openTimer.current !== null) window.clearTimeout(openTimer.current)
+    if (closeTimer.current !== null) window.clearTimeout(closeTimer.current)
+    if (releaseOpen.current) window.removeEventListener("pointermove", releaseOpen.current)
+  }, [])
+  React.useEffect(() => {
+    if (active) return
+    clearHoverTimers()
+    setOpenState(false)
+  }, [active])
+
+  return {
+    open,
+    setOpen: setOpenState,
+    copied,
+    setCopied,
+    reveal,
+    conceal,
+    dismiss,
+    releaseBlock,
+    triggerRef,
+    contentRef,
+    blockOpen,
+    clearHoverTimers,
+  }
+}
+
+/** 一颗引用。有页码时写成 `[n · P.页]`，摘录在卡片里；没有段落时写成 `[n]`，卡片给题录。 */
+function Citation({
+  index,
+  label,
+  title,
+  tone = "ready",
+  passage,
+  copyText,
+  openLabel,
+  hint,
+  onOpen,
+  onActivate,
+  ariaLabel,
+  highlighted = false,
+  disclosure,
+  citationKey,
+  sourceState,
+  verification,
+  className,
+  ...modelProps
+}: CitationProps) {
+  const interactive = tone !== "muted"
+  const hover = useCitationHover(interactive && disclosure === undefined)
+  const visible = citationPillLabel(index, passage, label)
+  const model = citationModel({ index, label, title, tone, passage, ...modelProps })
+  const pillClass = cn("mx-0.5", citationIndexClass(tone), highlighted && "ring-2 ring-primary/50", className)
+  const passageFlag = passage ? "true" : "false"
+  const shared = {
+    "data-slot": "citation",
+    "data-tone": tone,
+    "data-passage": passageFlag,
+    "data-citation-key": citationKey,
+    "data-citation-state": sourceState,
+    "data-state-verification": verification,
+    "data-line": passage?.line,
+  }
+
+  if (!interactive) {
+    return (
+      <span {...shared} title={hint ?? title} className={pillClass}>
+        {visible}
+      </span>
+    )
+  }
+
+  const button = (
+    <button
+      ref={hover.triggerRef}
+      type="button"
+      {...shared}
+      aria-label={ariaLabel ?? `文献引用 ${visible}：${title}`}
+      aria-expanded={disclosure?.expanded}
+      aria-controls={disclosure?.expanded ? disclosure.id : undefined}
+      className={pillClass}
+      onMouseEnter={disclosure ? undefined : () => hover.reveal()}
+      onMouseLeave={disclosure ? undefined : (event) => hover.conceal(event.relatedTarget)}
+      onFocus={disclosure ? undefined : () => hover.reveal("keyboard")}
+      onBlur={
+        disclosure
+          ? undefined
+          : (event) => {
+              const next = event.relatedTarget
+              if (nodeInside(next, hover.contentRef.current) || next === hover.triggerRef.current) return
+              hover.releaseBlock()
+              hover.conceal(next)
+            }
+      }
+      onKeyDown={(event) => {
+        if (event.key === "Escape") {
+          event.preventDefault()
+          hover.dismiss()
+          return
+        }
+        if (disclosure || event.key !== "Tab" || event.shiftKey || !hover.open) return
+        const action = hover.contentRef.current?.querySelector("button")
+        if (!(action instanceof HTMLElement)) return
+        event.preventDefault()
+        action.focus()
+      }}
+      onClick={(event) => {
+        if (!disclosure) event.preventDefault()
+        if (!disclosure && !onActivate) return
+        if (!disclosure) hover.dismiss()
+        onActivate?.()
+      }}
+    >
+      {visible}
+    </button>
+  )
+
+  if (disclosure) return button
+
+  const resolvedOpenLabel = openLabel ?? (passage ? "对照原文" : "打开")
+  return (
+    <Popover
+      open={hover.open}
+      onOpenChange={(next) => {
+        if (next && hover.blockOpen.current) return
+        if (!next) hover.clearHoverTimers()
+        hover.setOpen(next)
+      }}
+    >
+      <PopoverTrigger asChild>{button}</PopoverTrigger>
+      <PopoverContent
+        side="top"
+        align="start"
+        sideOffset={6}
+        collisionPadding={16}
+        data-slot="citation-popover"
+        className="pointer-events-auto w-auto overflow-hidden p-0"
+        onMouseEnter={() => hover.reveal()}
+        onMouseLeave={(event) => hover.conceal(event.relatedTarget)}
+        onOpenAutoFocus={(event) => event.preventDefault()}
+      >
+        <div
+          ref={hover.contentRef}
+          data-slot="citation-card"
+          onKeyDown={(event) => {
+            if (event.key !== "Escape") return
+            hover.dismiss()
+            hover.triggerRef.current?.focus()
+          }}
+        >
+          <ReferenceHoverPanel
+            model={model}
+            copied={hover.copied}
+            openLabel={resolvedOpenLabel}
+            onOpen={
+              onOpen
+                ? () => {
+                    hover.dismiss()
+                    onOpen()
+                  }
+                : undefined
+            }
+            onCopy={
+              copyText
+                ? () => {
+                    const clipboard = typeof navigator === "undefined" ? undefined : navigator.clipboard
+                    if (!clipboard) return
+                    void clipboard.writeText(copyText).then(() => {
+                      hover.setCopied(true)
+                      window.setTimeout(() => hover.setCopied(false), 1600)
+                    })
+                  }
+                : undefined
+            }
+          />
+        </div>
+      </PopoverContent>
+    </Popover>
+  )
 }
 
 function authorLine(detail: CitationDetail | null | undefined): string {
@@ -40,182 +376,95 @@ function authorLine(detail: CitationDetail | null | undefined): string {
   return typeof detail.creators === "string" ? detail.creators : ""
 }
 
-function metaLine(detail: CitationDetail | null | undefined, yearFallback?: string): string {
-  if (!detail) return ""
-  const venue = detail.journal ?? detail.venue
-  const year = detail.year ?? yearFallback
-  return [venue, year].filter((value) => value !== undefined && String(value).trim() !== "").join(" · ")
-}
-
-function CitationCard({
-  index,
-  kind,
-  value,
-  detail,
-  onOpen,
-}: {
-  index: number
-  kind: CitationKind
-  value?: string
-  detail: CitationDetail | null
-  onOpen?: () => void
-}) {
-  if (!detail) {
-    const missing = kind === "paper" ? (value ?? "") : `DOI ${value ?? ""}`
-    return <p className="text-xs text-muted-foreground">查无此文：{missing}</p>
+function sourceTone(state: CitationSourceState | "loading"): CitationTone {
+  switch (state) {
+    case "ready":
+      return "ready"
+    case "invalid-source":
+      return "warning"
+    case "unresolvable":
+    case "loading":
+      return "muted"
+    default: {
+      const unreachable: never = state
+      return unreachable
+    }
   }
-  const authors = authorLine(detail)
-  const meta = metaLine(detail)
-  const doi = detail.doi ?? (kind === "doi" ? value : "")
-  return (
-    <div data-slot="citation-card" className="flex flex-col gap-1 text-xs leading-relaxed">
-      <p className="font-semibold break-words text-popover-foreground">{detail.title || "（无标题）"}</p>
-      {authors !== "" ? <p className="text-muted-foreground">{authors}</p> : null}
-      {meta !== "" ? <p className="text-muted-foreground">{meta}</p> : null}
-      {doi !== undefined && doi !== "" ? <p className="break-all text-muted-foreground">DOI: {doi}</p> : null}
-      {kind === "paper" && onOpen ? (
-        <Button type="button" variant="outline" size="xs" className="mt-1 w-fit" onClick={onOpen}>
-          打开
-        </Button>
-      ) : null}
-    </div>
-  )
 }
 
-function InvalidSourceCard({ index }: { index: number }) {
-  return (
-    <div data-slot="citation-card" className="flex flex-col gap-1 text-xs leading-relaxed">
-      <p className="font-semibold text-warning">{INVALID_LABEL}</p>
-      <p className="text-muted-foreground">
-        这篇论文已不在课题文献库中，引用编号 [{index}] 保留供对照。
-      </p>
-    </div>
-  )
+export interface CitationMarkProps {
+  index: number
+  kind?: CitationKind
+  citationKey?: string
+  /** 论文 id 或 DOI。查不到题录时用作提示。 */
+  value?: string
+  /** 标记里写的年份。题录没有年份时，卡片和复制都用它。 */
+  year?: string
+  state?: CitationSourceState | "loading"
+  detail?: CitationDetail | null
+  onOpen?: () => void
+  highlighted?: boolean
+  className?: string
 }
 
+/** 文献标记上的 `[n]`。没有具体段落，卡片给题录。 */
 function CitationMark({
   index,
   kind = "paper",
   citationKey,
   value,
+  year,
   state = "loading",
   detail = null,
   onOpen,
   highlighted = false,
   className,
 }: CitationMarkProps) {
-  const [open, setOpen] = React.useState(false)
-  const closeTimer = React.useRef<number | null>(null)
-  const triggerRef = React.useRef<HTMLButtonElement | null>(null)
-  const contentRef = React.useRef<HTMLDivElement | null>(null)
-  const label = `[${index}]`
-  const reveal = () => {
-    if (closeTimer.current !== null) window.clearTimeout(closeTimer.current)
-    setOpen(true)
-  }
-  const conceal = (next?: EventTarget | null) => {
-    if (nodeInside(next ?? null, contentRef.current) || nodeInside(next ?? null, triggerRef.current)) return
-    if (closeTimer.current !== null) window.clearTimeout(closeTimer.current)
-    closeTimer.current = window.setTimeout(() => setOpen(false), 80)
-  }
-  const focusAction = () => {
-    const action = contentRef.current?.querySelector("button")
-    if (!(action instanceof HTMLElement)) return false
-    action.focus()
-    return true
-  }
-  React.useEffect(() => () => {
-    if (closeTimer.current !== null) window.clearTimeout(closeTimer.current)
-  }, [])
-  const interactive = state === "ready" || state === "invalid-source"
-  const markClass = cn(
-    "mx-0.5 inline-flex h-5 items-center rounded-md border-0 px-1 align-baseline text-xs font-medium tabular-nums outline-none",
-    state === "invalid-source"
-      ? "bg-warning/15 text-warning"
-      : state === "ready"
-        ? "bg-primary/15 text-primary"
-        : "bg-muted text-muted-foreground",
-    interactive && "cursor-pointer",
-    highlighted && "ring-2 ring-primary/50",
-    className,
-  )
-
-  if (!interactive) {
-    const title = state === "unresolvable" && kind === "paper" ? UNRESOLVABLE_HINT : value
-    return (
-      <span
-        data-slot="citation-mark"
-        data-citation-key={citationKey}
-        data-citation-state={kind === "doi" ? "doi" : state}
-        title={title}
-        className={markClass}
-      >
-        {label}
-      </span>
-    )
-  }
-
+  const tone = sourceTone(state)
+  const invalid = state === "invalid-source"
+  const authors = authorLine(detail)
+  const venue = detail?.journal ?? detail?.venue
+  const fromDetail = detail?.year !== undefined && String(detail.year).trim() !== "" ? String(detail.year) : undefined
+  const fromMarker = year !== undefined && year.trim() !== "" ? year.trim() : undefined
+  const resolvedYear = fromDetail ?? fromMarker
+  const doi = detail?.doi ?? (kind === "doi" ? value : "")
+  const title = invalid
+    ? INVALID_LABEL
+    : detail
+      ? detail.title || "（无标题）"
+      : "查无此文"
+  const summary = invalid
+    ? `这篇论文已不在课题文献库中，引用编号 [${index}] 保留供对照。`
+    : !detail
+      ? kind === "paper"
+        ? (value ?? "")
+        : `DOI ${value ?? ""}`
+      : undefined
+  const badge = invalid ? "失效" : !detail ? "查无" : kind === "doi" ? "DOI" : "论文"
+  const citationText = detail
+    ? formatReference({ key: citationKey ?? "", index, kind, value: value ?? "", year }, detail)
+    : ""
+  const hint = state === "unresolvable" && kind === "paper" ? UNRESOLVABLE_HINT : value
+  const known = !invalid && detail !== null
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <button
-          ref={triggerRef}
-          type="button"
-          data-slot="citation-mark"
-          data-citation-key={citationKey}
-          data-citation-state={state}
-          tabIndex={0}
-          aria-label={`引用 ${label}`}
-          className={markClass}
-          onMouseEnter={reveal}
-          onMouseLeave={(event) => conceal(event.relatedTarget)}
-          onFocus={reveal}
-          onBlur={(event) => conceal(event.relatedTarget)}
-          onKeyDown={(event) => {
-            if (event.key === "Escape") {
-              setOpen(false)
-              return
-            }
-            if (event.key === "Tab" && !event.shiftKey && open && focusAction()) event.preventDefault()
-          }}
-          onClick={(event) => event.preventDefault()}
-        >
-          {label}
-        </button>
-      </PopoverTrigger>
-      <PopoverContent
-        side="top"
-        align="start"
-        sideOffset={6}
-        data-slot="citation-popover"
-        className="pointer-events-auto w-80 max-w-[min(20rem,calc(100vw-1.5rem))] p-3"
-        onMouseEnter={reveal}
-        onMouseLeave={(event) => conceal(event.relatedTarget)}
-        onOpenAutoFocus={(event) => event.preventDefault()}
-      >
-        <div
-          ref={contentRef}
-          onBlur={(event) => {
-            if (nodeInside(event.relatedTarget, contentRef.current)) return
-            if (event.relatedTarget === triggerRef.current) return
-            conceal(event.relatedTarget)
-          }}
-          onKeyDown={(event) => {
-            if (event.key !== "Tab" || !event.shiftKey) return
-            const action = contentRef.current?.querySelector("button")
-            if (event.target !== action) return
-            event.preventDefault()
-            triggerRef.current?.focus()
-          }}
-        >
-          {state === "invalid-source" ? (
-            <InvalidSourceCard index={index} />
-          ) : (
-            <CitationCard index={index} kind={kind} value={value} detail={detail} onOpen={onOpen} />
-          )}
-        </div>
-      </PopoverContent>
-    </Popover>
+    <Citation
+      index={index}
+      title={title}
+      authors={known && authors !== "" ? authors : undefined}
+      year={known ? resolvedYear : undefined}
+      venue={known && venue !== undefined && venue.trim() !== "" ? venue : undefined}
+      note={known && doi !== undefined && doi !== "" ? `DOI ${doi}` : undefined}
+      badge={badge}
+      summary={summary}
+      tone={tone}
+      copyText={citationText === "" ? undefined : citationText}
+      hint={hint}
+      highlighted={highlighted}
+      citationKey={citationKey}
+      sourceState={kind === "doi" && state !== "ready" && state !== "invalid-source" ? "doi" : state}
+      className={className}
+      onOpen={state === "ready" && kind === "paper" && onOpen ? onOpen : undefined}
+    />
   )
 }
 
@@ -251,6 +500,7 @@ function CitationPassage({
             kind={part.kind}
             citationKey={part.key}
             value={part.value}
+            year={part.year}
             state={state}
             detail={resolution?.detail ?? null}
             highlighted={highlightedKey === part.key}
@@ -262,4 +512,135 @@ function CitationPassage({
   )
 }
 
-export { CitationMark, CitationPassage }
+export interface CitationAnchorItem {
+  /** 锚点唯一标识，对应正文中的 `[[cite:anchorId]]` */
+  id: string
+  /** 正文展示序号（如 1、2） */
+  index: number
+  /** 论文或来源短标题 */
+  paperTitle: string
+  /** 作者与年份摘要，如 "Anderson et al., 2024" */
+  authorsYear?: string
+  /** 页码（页级或块级锚点具备） */
+  page?: number
+  /** 原文摘录片段 */
+  quote?: string
+  /** 核验状态 */
+  state: CitationVerificationState
+  /** 解析引擎来源 */
+  parseEngine?: "mineru" | "pdfjs" | "abstract"
+  /** 定位精度 */
+  precision?: "block" | "page" | "text-only"
+  /** 点击跳转详情栏的资源地址。带行号时写成 `werden:paper/<id>#L86`。 */
+  address?: string
+  /** 短名出现在悬浮卡的位置栏。 */
+  shortName?: string
+  /** 解析稿行号，从 1 起。 */
+  line?: number
+  lineEnd?: number
+}
+
+export interface CitationBadgeProps {
+  citation: CitationAnchorItem
+  onOpenDetail?: (citation: CitationAnchorItem) => void
+  /** 由正文承载原文时仅作可展开按钮，不额外叠加悬浮卡。 */
+  disclosure?: { id: string; expanded: boolean }
+  className?: string
+}
+
+const VERIFICATION_BADGE: Record<CitationVerificationState, string> = {
+  located: "原文已定位",
+  verified: "结论已核实",
+  stale: "解析版次已更新",
+  abstract_only: "仅题录摘要",
+  unverified: "待核实原文",
+}
+
+function verificationTone(state: CitationVerificationState): CitationTone {
+  switch (state) {
+    case "located":
+    case "verified":
+    case "stale":
+      return "ready"
+    case "abstract_only":
+    case "unverified":
+      return "warning"
+    default: {
+      const unreachable: never = state
+      return unreachable
+    }
+  }
+}
+
+const ENGINE_LABEL: Record<NonNullable<CitationAnchorItem["parseEngine"]>, string> = {
+  mineru: "MinerU 坐标级解析",
+  pdfjs: "PDF.js 页级提取",
+  abstract: "公开题录摘要",
+}
+
+function anchorNote(citation: CitationAnchorItem): string {
+  if (citation.parseEngine) return ENGINE_LABEL[citation.parseEngine]
+  switch (citation.precision) {
+    case "block":
+      return "块级坐标锚点"
+    case "page":
+      return "页级锚点"
+    case "text-only":
+    case undefined:
+      return "文本锚点"
+    default: {
+      const unreachable: never = citation.precision
+      return unreachable
+    }
+  }
+}
+
+function anchorPassage(citation: CitationAnchorItem): CitationPassageAnchor | undefined {
+  const quote = citation.quote?.trim() ?? ""
+  const label = citation.shortName?.trim() ?? ""
+  const hasPlace = citation.page !== undefined || citation.line !== undefined || quote !== ""
+  if (!hasPlace) return undefined
+  return {
+    quote: quote === "" ? undefined : quote,
+    page: citation.page,
+    line: citation.line,
+    lineEnd: citation.lineEnd,
+    label: label === "" ? undefined : label,
+    fallback:
+      citation.state === "abstract_only"
+        ? "未获取开放 PDF 全文，当前仅能核对公开摘要，不可作为全文实验细节定论。"
+        : "暂无原文片段摘录，请前往右侧详情栏复核。",
+  }
+}
+
+function badgeName(citation: CitationAnchorItem, passage: CitationPassageAnchor | undefined): string {
+  const place = passage === undefined ? undefined : passagePlace(passage)
+  const detail = [VERIFICATION_BADGE[citation.state], place].filter((part) => part !== undefined && part !== "").join("，")
+  return `文献引用 ${citationPillLabel(citation.index, passage)}：${citation.paperTitle}（${detail}）`
+}
+
+/** 证据锚点。有页码时胶囊写成 `[n · P.页]`，摘录仍在卡片里。 */
+function CitationBadge({ citation, onOpenDetail, disclosure, className }: CitationBadgeProps) {
+  const passage = anchorPassage(citation)
+  const copyText = [citation.authorsYear, citation.paperTitle].filter(Boolean).join(". ")
+  return (
+    <Citation
+      index={citation.index}
+      title={citation.paperTitle}
+      authors={citation.authorsYear}
+      badge={VERIFICATION_BADGE[citation.state]}
+      note={anchorNote(citation)}
+      tone={verificationTone(citation.state)}
+      passage={passage}
+      copyText={copyText === "" ? undefined : copyText}
+      verification={citation.state}
+      ariaLabel={badgeName(citation, passage)}
+      disclosure={disclosure}
+      className={className}
+      onActivate={onOpenDetail ? () => onOpenDetail(citation) : undefined}
+      onOpen={disclosure || !onOpenDetail ? undefined : () => onOpenDetail(citation)}
+    />
+  )
+}
+
+export { Citation, CitationBadge, CitationMark, CitationPassage }

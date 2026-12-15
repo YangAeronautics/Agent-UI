@@ -1831,33 +1831,14 @@
       ]
     },
     {
-      "name": "citation-badge",
-      "type": "registry:ui",
-      "title": "citation-badge",
-      "dependencies": [
-        "lucide-react"
-      ],
-      "registryDependencies": [
-        "popover",
-        "reference-hover-card",
-        "utils"
-      ],
-      "files": [
-        {
-          "path": "registry/ui/citation-badge.tsx",
-          "type": "registry:ui"
-        }
-      ]
-    },
-    {
       "name": "citation-mark",
       "type": "registry:ui",
       "title": "citation-mark",
       "dependencies": [],
       "registryDependencies": [
-        "button",
         "citation-marks",
         "popover",
+        "reference-hover-card",
         "utils"
       ],
       "files": [
@@ -2025,6 +2006,7 @@
         "lucide-react"
       ],
       "registryDependencies": [
+        "document-hover-card",
         "utils"
       ],
       "files": [
@@ -2356,7 +2338,7 @@
       ],
       "registryDependencies": [
         "button",
-        "citation-badge",
+        "citation-mark",
         "code-block",
         "markdown-source",
         "math-tex",
@@ -2526,6 +2508,7 @@
       "registryDependencies": [
         "button",
         "paper-hover-placement",
+        "reference-hover-card",
         "use-layer-host",
         "use-motion-config",
         "utils"
@@ -3015,6 +2998,23 @@
       ]
     },
     {
+      "name": "stage-stepper",
+      "type": "registry:ui",
+      "title": "stage-stepper",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/stage-stepper.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "stepper",
       "type": "registry:ui",
       "title": "stepper",
@@ -3145,6 +3145,7 @@
         "radix-ui"
       ],
       "registryDependencies": [
+        "use-motion-config",
         "utils"
       ],
       "files": [
@@ -3284,26 +3285,6 @@
       ]
     },
     {
-      "name": "tree-view",
-      "type": "registry:ui",
-      "title": "tree-view",
-      "dependencies": [
-        "lucide-react",
-        "react-aria-components"
-      ],
-      "registryDependencies": [
-        "direction",
-        "menu-styles",
-        "utils"
-      ],
-      "files": [
-        {
-          "path": "registry/ui/tree-view.tsx",
-          "type": "registry:ui"
-        }
-      ]
-    },
-    {
       "name": "turn-rail",
       "type": "registry:ui",
       "title": "turn-rail",
@@ -3340,10 +3321,12 @@
       "type": "registry:ui",
       "title": "underline-tabs",
       "dependencies": [
+        "radix-ui",
         "react-aria-components"
       ],
       "registryDependencies": [
         "direction",
+        "portal-container",
         "use-motion-config",
         "utils"
       ],
@@ -3373,6 +3356,23 @@
       ]
     },
     {
+      "name": "fx-ascii-cloud-sea",
+      "type": "registry:ui",
+      "title": "fx-ascii-cloud-sea",
+      "dependencies": [],
+      "registryDependencies": [
+        "use-motion-config",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/motion/backgrounds/ascii-cloud-sea.tsx",
+          "type": "registry:ui",
+          "target": "components/motion/backgrounds/ascii-cloud-sea.tsx"
+        }
+      ]
+    },
+    {
       "name": "fx-dither",
       "type": "registry:ui",
       "title": "fx-dither",
@@ -3387,6 +3387,24 @@
           "path": "registry/motion/backgrounds/dither.tsx",
           "type": "registry:ui",
           "target": "components/motion/backgrounds/dither.tsx"
+        }
+      ]
+    },
+    {
+      "name": "fx-side-rays",
+      "type": "registry:ui",
+      "title": "fx-side-rays",
+      "dependencies": [],
+      "registryDependencies": [
+        "use-motion-config",
+        "use-token-rgb",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/motion/backgrounds/side-rays.tsx",
+          "type": "registry:ui",
+          "target": "components/motion/backgrounds/side-rays.tsx"
         }
       ]
     },
@@ -3688,7 +3706,7 @@
         "attachment",
         "bubble",
         "button",
-        "citation-badge",
+        "citation-mark",
         "collapsible",
         "deliverable-card",
         "fx-agent-task-list",
@@ -4976,7 +4994,7 @@
         "block-research-survey-detail",
         "block-research-types",
         "button",
-        "citation-badge",
+        "citation-mark",
         "context-menu",
         "empty",
         "markdown-view",
@@ -5049,6 +5067,53 @@
           "path": "registry/blocks/agent-ui/research-workbench/research-experiment-detail.tsx",
           "type": "registry:block",
           "target": "components/blocks/agent-ui/research-workbench/research-experiment-detail.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-research-first-run-data",
+      "type": "registry:block",
+      "title": "block-research-first-run-data",
+      "dependencies": [],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/research-workbench/research-first-run-data.ts",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/research-workbench/research-first-run-data.ts"
+        }
+      ]
+    },
+    {
+      "name": "block-research-first-run-flow",
+      "type": "registry:block",
+      "title": "block-research-first-run-flow",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "badge",
+        "block-auth-card",
+        "block-research-account-dialog",
+        "block-research-first-run-data",
+        "block-research-onboarding",
+        "block-research-types",
+        "button",
+        "carousel",
+        "fx-side-rays",
+        "icon-button",
+        "input",
+        "progress",
+        "stage-stepper",
+        "textarea",
+        "use-motion-config",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/research-workbench/research-first-run-flow.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/research-workbench/research-first-run-flow.tsx"
         }
       ]
     },
@@ -5298,7 +5363,7 @@
       "dependencies": [],
       "registryDependencies": [
         "block-research-types",
-        "citation-badge",
+        "citation-mark",
         "utils"
       ],
       "files": [
@@ -5894,10 +5959,10 @@
         "button",
         "collapsible",
         "empty",
+        "file-tree",
         "input",
         "skeleton",
         "spinner",
-        "tree-view",
         "utils"
       ],
       "files": [
