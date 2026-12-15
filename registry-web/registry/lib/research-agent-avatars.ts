@@ -53,10 +53,93 @@ const AVATAR_BY_ID = new Map<string, ResearchAgentAvatarDefinition>(
   RESEARCH_AGENT_AVATARS.map((avatar) => [avatar.id, avatar])
 )
 
+const AVATAR_ROLE_ALIASES: Record<string, ResearchAgentAvatarId> = {
+  auto: "coordinator",
+  supervisor: "coordinator",
+  "werden-supervisor": "coordinator",
+  "research-coordinator": "coordinator",
+  literature: "literature-search",
+  "werden-literature": "literature-search",
+  survey: "literature-search",
+  scout: "literature-search",
+  reading: "paper-reading",
+  reader: "paper-reading",
+  "werden-reader": "paper-reading",
+  ideation: "ideation",
+  "werden-ideation": "ideation",
+  idea: "ideation",
+  hypothesis: "ideation",
+  experiment: "experiment-design",
+  "werden-experiment": "experiment-design",
+  lab: "experiment-design",
+  runner: "experiment-design",
+  analysis: "data-analysis",
+  data: "data-analysis",
+  "werden-data": "data-analysis",
+  stats: "data-analysis",
+  writing: "academic-writing",
+  manuscript: "academic-writing",
+  "werden-manuscript": "academic-writing",
+  "werden-writing": "academic-writing",
+  patent: "academic-writing",
+  writer: "academic-writing",
+  review: "peer-review",
+  audit: "peer-review",
+  referee: "peer-review",
+  "werden-review": "peer-review",
+  "werden-audit-referee": "peer-review",
+  math: "math-reasoning",
+  "werden-math": "math-reasoning",
+  proof: "math-reasoning",
+  code: "code-development",
+  coding: "code-development",
+  dev: "code-development",
+  "werden-code": "code-development",
+  evidence: "evidence-verification",
+  verify: "evidence-verification",
+  "fact-check": "evidence-verification",
+  knowledge: "knowledge-curation",
+  curation: "knowledge-curation",
+  "werden-knowledge": "knowledge-curation",
+  figure: "chart-visualization",
+  figures: "chart-visualization",
+  "werden-figures": "chart-visualization",
+  chart: "chart-visualization",
+  plot: "chart-visualization",
+  planning: "project-planning",
+  plan: "project-planning",
+  project: "project-planning",
+  ppt: "presentation",
+  slides: "presentation",
+  "werden-presentation": "presentation",
+  translate: "academic-translation",
+  translation: "academic-translation",
+}
+
+/** 将分身/预设 id（如 `werden-literature`、`auto`、`ppt`）映射到 16 套科研智能体头像 id。 */
+export function resolveResearchAgentAvatarId(
+  id?: string | null
+): ResearchAgentAvatarId | undefined {
+  if (!id) return undefined
+  const key = id.trim().toLowerCase()
+  if (!key) return undefined
+  if (AVATAR_BY_ID.has(key)) return key as ResearchAgentAvatarId
+  if (Object.prototype.hasOwnProperty.call(AVATAR_ROLE_ALIASES, key)) {
+    return AVATAR_ROLE_ALIASES[key]
+  }
+  const stripped = key.replace(/^werden[-_]/, "")
+  if (AVATAR_BY_ID.has(stripped)) return stripped as ResearchAgentAvatarId
+  if (Object.prototype.hasOwnProperty.call(AVATAR_ROLE_ALIASES, stripped)) {
+    return AVATAR_ROLE_ALIASES[stripped]
+  }
+  return undefined
+}
+
 export function getResearchAgentAvatar(
   id: string
 ): ResearchAgentAvatarDefinition | undefined {
-  return AVATAR_BY_ID.get(id.trim().toLowerCase())
+  const resolved = resolveResearchAgentAvatarId(id)
+  return resolved ? AVATAR_BY_ID.get(resolved) : undefined
 }
 
 export function researchAgentAvatarUrl(
