@@ -86,18 +86,22 @@ function ResearchMiniComposer({
           data-slot="research-mini-input"
           className="min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground/80"
         />
-        {canSend ? (
-          <button
-            type="button"
-            aria-label="发送消息"
-            title="发送"
-            data-slot="research-mini-send"
-            onClick={submit}
-            className="inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-full bg-primary text-primary-foreground outline-none transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring/50 motion-reduce:transition-none"
-          >
-            <ArrowUpIcon aria-hidden className="size-3.5" />
-          </button>
-        ) : null}
+        <button
+          type="button"
+          aria-label="发送消息"
+          title="发送"
+          data-slot="research-mini-send"
+          disabled={!canSend}
+          onClick={submit}
+          className={cn(
+            "inline-flex size-6 shrink-0 items-center justify-center rounded-full outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 motion-reduce:transition-none",
+            canSend
+              ? "cursor-pointer bg-primary text-primary-foreground hover:opacity-90"
+              : "cursor-not-allowed bg-muted text-muted-foreground/60"
+          )}
+        >
+          <ArrowUpIcon aria-hidden className="size-3.5" />
+        </button>
       </div>
     </div>
   )

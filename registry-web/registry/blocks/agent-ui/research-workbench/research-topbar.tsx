@@ -114,7 +114,7 @@ function ResearchTopbar({
           </Button>
         ) : null}
 
-        {sidebarCollapsed ? (
+        {sidebarCollapsed && showSidebarToggle ? (
           <Button
             type="button"
             variant="ghost"

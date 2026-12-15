@@ -75,10 +75,10 @@ export function SettingsRow({
       data-slot="settings-row"
       className={cn(
         "flex gap-4 border-b border-border/80 py-3 pe-5 last:border-b-0",
-        stacked ? "flex-col" : "min-h-12 flex-wrap items-center justify-between"
+        stacked ? "flex-col" : "min-h-12 flex-nowrap items-center justify-between"
       )}
     >
-      <div className="min-w-0">
+      <div className="min-w-0 flex-1">
         <p className="text-sm text-foreground">{label}</p>
         {description ? (
           <p className="mt-0.5 text-xs/relaxed text-muted-foreground">{description}</p>

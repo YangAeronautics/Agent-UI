@@ -284,6 +284,7 @@ export function Carousel({
           ref={trackRef}
           data-slot="carousel-track"
           data-orientation={orientation}
+          data-hide-scrollbar=""
           tabIndex={0}
           className={cn(
             "relative flex w-full outline-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",

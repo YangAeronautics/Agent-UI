@@ -76,7 +76,7 @@ function WorkspaceBrand({
 }: Pick<ResearchSidebarProps, "collapsed" | "onOpenTopics" | "workspaceHint">) {
   const content = (
     <>
-      <span aria-hidden className="flex size-7 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-2xs">
+      <span aria-hidden className="flex size-7 shrink-0 items-center justify-center rounded-xl bg-sidebar-accent text-sidebar-foreground ring-1 ring-sidebar-border/80 shadow-2xs">
         <FlaskConicalIcon className="size-3.5" />
       </span>
       {!collapsed && <span className="truncate">科研工作台</span>}
@@ -241,7 +241,345 @@ function ResearchSidebar({
     </ul>
   )
 
-  // 折叠态（宿主 56px 窄轨）：顶部 48px 与 L 形外框顶栏同基线对齐，左下角常驻返回出口。
+  const renderUserMenu = (compact: boolean) => (
+    <Popover open={menuOpen} onOpenChange={setMenuOpen}>
+      <PopoverTrigger asChild>
+        {compact ? (
+          <button
+            type="button"
+            aria-label="打开用户菜单"
+            title={`${userName} · 设置与账号`}
+            data-slot="research-sidebar-user-trigger"
+            className="relative flex size-8 cursor-pointer items-center justify-center rounded-full text-xs font-semibold text-primary-foreground ring-1 ring-sidebar-border/70 outline-none transition-transform hover:scale-105 focus-visible:ring-2 focus-visible:ring-sidebar-ring/50 motion-reduce:transition-none"
+            style={{
+              background:
+                "linear-gradient(135deg, var(--chart-1), var(--chart-2), var(--chart-4))",
+            }}
+          >
+            {userName.slice(0, 1)}
+            <span
+              className={cn(
+                "absolute right-0 bottom-0 size-2 rounded-full ring-2 ring-sidebar",
+                currentStatus.dot
+              )}
+            />
+          </button>
+        ) : (
+          <button
+            type="button"
+            aria-label="打开用户菜单"
+            data-slot="research-sidebar-user-trigger"
+            className="flex h-11 w-full min-w-0 cursor-pointer items-center gap-2.5 rounded-2xl bg-sidebar-accent/55 px-2.5 text-left text-sidebar-foreground ring-1 ring-sidebar-border/65 outline-none transition-colors hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring/50 motion-reduce:transition-none"
+          >
+            <span
+              aria-hidden
+              className="relative flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold text-primary-foreground"
+              style={{
+                background:
+                  "linear-gradient(135deg, var(--chart-1), var(--chart-2), var(--chart-4))",
+              }}
+            >
+              {userName.slice(0, 1)}
+              <span
+                className={cn(
+                  "absolute right-0 bottom-0 size-2 rounded-full ring-2 ring-sidebar",
+                  currentStatus.dot
+                )}
+              />
+            </span>
+            <span className="min-w-0 flex-1 truncate text-sm font-medium">
+              {userName}
+            </span>
+            {account !== undefined && account !== null ? (
+              <span
+                data-slot="research-sidebar-account-badge"
+                className={cn(
+                  "max-w-24 shrink-0 truncate rounded-md px-1.5 py-0.5 text-xs font-medium ring-1 tabular-nums",
+                  account.status === "authenticated"
+                    ? (account.wallet?.totalMicroCny ?? 0) <= 0
+                      ? "bg-destructive/12 text-destructive ring-destructive/30"
+                      : (account.wallet?.totalMicroCny ?? 0) < 5_000_000
+                        ? "bg-warning/15 text-warning ring-warning/35"
+                        : "bg-card/85 text-foreground ring-sidebar-border/70 dark:bg-background/60"
+                    : account.status === "offline_degraded"
+                      ? "bg-warning/15 text-warning ring-warning/35"
+                      : "bg-primary/12 text-primary ring-primary/25"
+                )}
+              >
+                {account.status === "authenticated"
+                  ? formatSidebarYuan(account.wallet?.totalMicroCny)
+                  : account.status === "offline_degraded"
+                    ? "云离线"
+                    : "登录云账号"}
+              </span>
+            ) : (
+              <span className="hidden max-w-20 shrink-0 truncate rounded-md bg-card/75 px-1.5 py-0.5 text-xs text-muted-foreground ring-1 ring-sidebar-border/60 dark:bg-background/60">
+                {userRole}
+              </span>
+            )}
+            <MoreHorizontalIcon
+              aria-hidden
+              className="size-4 shrink-0 text-muted-foreground"
+            />
+          </button>
+        )}
+      </PopoverTrigger>
+      <PopoverContent
+        side={compact ? "right" : "top"}
+        align={compact ? "end" : "start"}
+        sideOffset={8}
+        {...(!compact && menuContainer ? { container: menuContainer } : {})}
+        data-slot="research-user-menu"
+        className="pointer-events-auto w-60 rounded-2xl border bg-card p-2 text-card-foreground shadow-lg"
+      >
+        <div className="flex items-center gap-2.5 px-2 py-1.5">
+          <span
+            aria-hidden
+            className="relative flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold text-primary-foreground"
+            style={{
+              background:
+                "linear-gradient(135deg, var(--chart-1), var(--chart-2), var(--chart-4))",
+            }}
+          >
+            {userName.slice(0, 1)}
+            <span
+              className={cn(
+                "absolute right-0 bottom-0 size-2 rounded-full ring-2 ring-card",
+                currentStatus.dot
+              )}
+            />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-sm font-medium">{userName}</span>
+            <span className="block truncate text-xs text-muted-foreground">
+              {userRole}
+            </span>
+          </span>
+        </div>
+
+        <div className="flex flex-wrap gap-1 px-1 py-1.5">
+          {USER_STATUSES.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              aria-pressed={status === item.id}
+              onClick={() => setStatus(item.id)}
+              className={cn(
+                "inline-flex cursor-pointer items-center gap-1.5 rounded-full px-2 py-1 text-xs outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50",
+                status === item.id
+                  ? "bg-accent font-medium text-accent-foreground"
+                  : "text-muted-foreground hover:bg-muted hover:text-foreground"
+              )}
+            >
+              <span className={cn("size-1.5 rounded-full", item.dot)} />
+              {item.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="my-1 h-px bg-border/60" />
+
+        {account !== undefined && account !== null ? (
+          <>
+            <div
+              data-slot="research-user-menu-account"
+              className="flex flex-col gap-2 rounded-xl border border-border/70 bg-muted/40 p-2.5 text-xs"
+            >
+              {account.status === "authenticated" ? (
+                <>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="truncate font-medium text-foreground">
+                      {account.user?.email ?? "Werden 云账号"}
+                    </span>
+                    <span
+                      className={cn(
+                        "shrink-0 font-semibold tabular-nums",
+                        (account.wallet?.totalMicroCny ?? 0) <= 0
+                          ? "text-destructive"
+                          : (account.wallet?.totalMicroCny ?? 0) < 5_000_000
+                            ? "text-warning"
+                            : "text-foreground"
+                      )}
+                    >
+                      {formatSidebarYuan(account.wallet?.totalMicroCny)}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground tabular-nums">
+                    <span>实充 {formatSidebarYuan(account.wallet?.cashMicroCny)}</span>
+                    <span>赠金 {formatSidebarYuan(account.wallet?.promoMicroCny)}</span>
+                  </div>
+                  {account.orgs && account.orgs.length > 1 ? (
+                    <div className="flex flex-wrap gap-1">
+                      {account.orgs.map((org) => {
+                        const activeOrg = org.id === account.activeOrg?.id
+                        return (
+                          <button
+                            key={org.id}
+                            type="button"
+                            onClick={() => void accountActions?.onSwitchOrg?.(org.id)}
+                            className={cn(
+                              "cursor-pointer rounded-full px-2 py-0.5 text-xs font-medium transition-colors",
+                              activeOrg
+                                ? "bg-primary text-primary-foreground"
+                                : "bg-card text-muted-foreground hover:text-foreground"
+                            )}
+                          >
+                            {org.name}
+                          </button>
+                        )
+                      })}
+                    </div>
+                  ) : null}
+                  <button
+                    type="button"
+                    data-slot="research-user-menu-recharge"
+                    onClick={() => {
+                      setMenuOpen(false)
+                      if (onOpenAccountModal) onOpenAccountModal("recharge")
+                      else openSettingsTab("account")
+                    }}
+                    className="mt-0.5 flex h-7 w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-primary px-2 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+                  >
+                    <WalletIcon className="size-3.5" aria-hidden />
+                    <span>充值 / 兑换码</span>
+                  </button>
+                </>
+              ) : (
+                <>
+                  <p className="text-muted-foreground">
+                    {account.status === "offline_degraded"
+                      ? "云账号服务暂不可达，仍可使用 DSH 与自配模型。"
+                      : "登录后即可按人民币余额使用 Werden 云聚合大模型。"}
+                  </p>
+                  <button
+                    type="button"
+                    data-slot="research-user-menu-login"
+                    onClick={() => {
+                      setMenuOpen(false)
+                      if (onOpenAccountModal) onOpenAccountModal("auth")
+                      else openSettingsTab("account")
+                    }}
+                    className="flex h-7 w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-primary px-2 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+                  >
+                    <WalletIcon className="size-3.5" aria-hidden />
+                    <span>{account.status === "offline_degraded" ? "查看云账号状态" : "登录 / 注册云账号"}</span>
+                  </button>
+                </>
+              )}
+            </div>
+            <div className="my-1 h-px bg-border/60" />
+          </>
+        ) : null}
+
+        <ul className="flex flex-col gap-0.5">
+          {account !== undefined && account !== null ? (
+            <li className="list-none">
+              <button
+                type="button"
+                data-slot="research-user-menu-account-settings"
+                onClick={() => openSettingsTab("account")}
+                className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50"
+              >
+                <WalletIcon className="size-4 text-muted-foreground" />
+                <span>云账号与充值</span>
+              </button>
+            </li>
+          ) : null}
+          <li className="list-none">
+            <button
+              type="button"
+              data-slot="research-user-menu-profile"
+              onClick={() => openSettingsTab("profile")}
+              className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50"
+            >
+              <UserRoundIcon className="size-4 text-muted-foreground" />
+              <span>AI 贡献档案</span>
+            </button>
+          </li>
+          <li className="list-none">
+            <button
+              type="button"
+              data-slot="research-user-menu-settings"
+              onClick={() => openSettingsTab("workflow")}
+              className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50"
+            >
+              <SettingsIcon className="size-4 text-muted-foreground" />
+              <span>设置</span>
+            </button>
+          </li>
+          <li className="list-none">
+            <button
+              type="button"
+              data-slot="research-user-menu-environment"
+              onClick={() => openSettingsTab("storage")}
+              className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50"
+            >
+              <CompassIcon className="size-4 text-muted-foreground" />
+              <span className="flex-1">环境就绪检查</span>
+              {diagnosticsDegraded ? (
+                <span aria-hidden className="size-1.5 rounded-full bg-warning" />
+              ) : null}
+            </button>
+          </li>
+          {onColorModeChange ? (
+            <li className="list-none">
+              <button
+                type="button"
+                data-slot="research-user-menu-mode"
+                onClick={() => {
+                  onColorModeChange(effectiveMode === "dark" ? "light" : "dark")
+                  setMenuOpen(false)
+                }}
+                className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50"
+              >
+                {effectiveMode === "dark" ? (
+                  <SunIcon className="size-4 text-muted-foreground" />
+                ) : (
+                  <MoonIcon className="size-4 text-muted-foreground" />
+                )}
+                <span>
+                  {effectiveMode === "dark" ? "切换浅色模式" : "切换深色模式"}
+                  {colorMode === "system" ? "（当前跟随宿主）" : ""}
+                </span>
+              </button>
+            </li>
+          ) : null}
+        </ul>
+
+        <div className="my-1 h-px bg-border/60" />
+
+        {account?.status === "authenticated" && accountActions?.onLogout ? (
+          <button
+            type="button"
+            data-slot="research-user-menu-cloud-logout"
+            onClick={() => {
+              setMenuOpen(false)
+              void accountActions.onLogout?.()
+            }}
+            className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
+          >
+            <LogOutIcon className="size-4" />
+            <span>退出云账号</span>
+          </button>
+        ) : null}
+
+        <button
+          type="button"
+          data-slot="research-user-menu-exit"
+          onClick={() => {
+            setMenuOpen(false)
+            onExit()
+          }}
+          className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm text-destructive outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50"
+        >
+          <LogOutIcon className="size-4" />
+          <span>返回 DSH 对话</span>
+        </button>
+      </PopoverContent>
+    </Popover>
+  )
+
+  // 折叠态（宿主 56px 窄轨）：顶部 48px 与 L 形外框顶栏同基线对齐，保留主入口、用户/设置菜单与返回出口。
   if (collapsed) {
     return (
       <nav
@@ -254,7 +592,7 @@ function ResearchSidebar({
         )}
       >
         <div className="flex h-12 shrink-0 items-center justify-center">
-          {onToggleSidebar ? (
+          {onToggleSidebar && !hideCollapseButton ? (
             <button
               type="button"
               aria-label="展开左栏"
@@ -267,22 +605,23 @@ function ResearchSidebar({
             </button>
           ) : null}
         </div>
-        {(topicSessionLibrary || onOpenTopics || workspaceHint) && (
-          <div className="flex min-h-0 w-full flex-1 flex-col items-center gap-3 overflow-y-auto py-2">
-            {(onOpenTopics || workspaceHint) && brand}
-            {topicSessionLibrary && navigation}
-          </div>
-        )}
-        <button
-          type="button"
-          aria-label="返回 DSH"
-          title="返回 DSH 对话"
-          data-slot="research-sidebar-exit"
-          onClick={onExit}
-          className="flex size-8 cursor-pointer items-center justify-center rounded-xl text-muted-foreground outline-none transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring/50 motion-reduce:transition-none"
-        >
-          <CornerUpLeftIcon aria-hidden className="size-4" />
-        </button>
+        <div className="flex min-h-0 w-full flex-1 flex-col items-center gap-3 overflow-y-auto py-2">
+          {(onOpenTopics || workspaceHint) && brand}
+          {navigation}
+        </div>
+        <div className="flex shrink-0 flex-col items-center gap-2 pt-2">
+          {renderUserMenu(true)}
+          <button
+            type="button"
+            aria-label="返回 DSH"
+            title="返回 DSH 对话"
+            data-slot="research-sidebar-exit"
+            onClick={onExit}
+            className="flex size-8 cursor-pointer items-center justify-center rounded-xl text-muted-foreground outline-none transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring/50 motion-reduce:transition-none"
+          >
+            <CornerUpLeftIcon aria-hidden className="size-4" />
+          </button>
+        </div>
       </nav>
     )
   }
@@ -334,319 +673,7 @@ function ResearchSidebar({
           <span className="truncate">返回 DSH 对话</span>
         </button>
 
-        <Popover open={menuOpen} onOpenChange={setMenuOpen}>
-          <PopoverTrigger asChild>
-            <button
-              type="button"
-              aria-label="打开用户菜单"
-              data-slot="research-sidebar-user-trigger"
-              className="flex h-11 w-full min-w-0 cursor-pointer items-center gap-2.5 rounded-2xl bg-sidebar-accent/55 px-2.5 text-left text-sidebar-foreground ring-1 ring-sidebar-border/65 outline-none transition-colors hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring/50 motion-reduce:transition-none"
-            >
-              <span
-                aria-hidden
-                className="relative flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold text-primary-foreground"
-                style={{
-                  background:
-                    "linear-gradient(135deg, var(--chart-1), var(--chart-2), var(--chart-4))",
-                }}
-              >
-                {userName.slice(0, 1)}
-                <span
-                  className={cn(
-                    "absolute right-0 bottom-0 size-2 rounded-full ring-2 ring-sidebar",
-                    currentStatus.dot
-                  )}
-                />
-              </span>
-              <span className="min-w-0 flex-1 truncate text-sm font-medium">
-                {userName}
-              </span>
-              {account !== undefined && account !== null ? (
-                <span
-                  data-slot="research-sidebar-account-badge"
-                  className={cn(
-                    "max-w-24 shrink-0 truncate rounded-md px-1.5 py-0.5 text-xs font-medium ring-1 tabular-nums",
-                    account.status === "authenticated"
-                      ? (account.wallet?.totalMicroCny ?? 0) <= 0
-                        ? "bg-destructive/12 text-destructive ring-destructive/30"
-                        : (account.wallet?.totalMicroCny ?? 0) < 5_000_000
-                          ? "bg-warning/15 text-warning ring-warning/35"
-                          : "bg-card/85 text-foreground ring-sidebar-border/70 dark:bg-background/60"
-                      : account.status === "offline_degraded"
-                        ? "bg-warning/15 text-warning ring-warning/35"
-                        : "bg-primary/12 text-primary ring-primary/25"
-                  )}
-                >
-                  {account.status === "authenticated"
-                    ? formatSidebarYuan(account.wallet?.totalMicroCny)
-                    : account.status === "offline_degraded"
-                      ? "云离线"
-                      : "登录云账号"}
-                </span>
-              ) : (
-                <span className="hidden max-w-20 shrink-0 truncate rounded-md bg-card/75 px-1.5 py-0.5 text-xs text-muted-foreground ring-1 ring-sidebar-border/60 dark:bg-background/60">
-                  {userRole}
-                </span>
-              )}
-              <MoreHorizontalIcon
-                aria-hidden
-                className="size-4 shrink-0 text-muted-foreground"
-              />
-            </button>
-          </PopoverTrigger>
-          <PopoverContent
-            side="top"
-            align="start"
-            sideOffset={8}
-            container={menuContainer}
-            data-slot="research-user-menu"
-            className="pointer-events-auto w-60 rounded-2xl border bg-card p-2 text-card-foreground shadow-lg"
-          >
-            <div className="flex items-center gap-2.5 px-2 py-1.5">
-              <span
-                aria-hidden
-                className="relative flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold text-primary-foreground"
-                style={{
-                  background:
-                    "linear-gradient(135deg, var(--chart-1), var(--chart-2), var(--chart-4))",
-                }}
-              >
-                {userName.slice(0, 1)}
-                <span
-                  className={cn(
-                    "absolute right-0 bottom-0 size-2 rounded-full ring-2 ring-card",
-                    currentStatus.dot
-                  )}
-                />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-medium">{userName}</span>
-                <span className="block truncate text-xs text-muted-foreground">
-                  {userRole}
-                </span>
-              </span>
-            </div>
-
-            <div className="flex flex-wrap gap-1 px-1 py-1.5">
-              {USER_STATUSES.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  aria-pressed={status === item.id}
-                  onClick={() => setStatus(item.id)}
-                  className={cn(
-                    "inline-flex cursor-pointer items-center gap-1.5 rounded-full px-2 py-1 text-xs outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50",
-                    status === item.id
-                      ? "bg-accent font-medium text-accent-foreground"
-                      : "text-muted-foreground hover:bg-muted hover:text-foreground"
-                  )}
-                >
-                  <span className={cn("size-1.5 rounded-full", item.dot)} />
-                  {item.label}
-                </button>
-              ))}
-            </div>
-
-            <div className="my-1 h-px bg-border/60" />
-
-            {account !== undefined && account !== null ? (
-              <>
-                <div
-                  data-slot="research-user-menu-account"
-                  className="flex flex-col gap-2 rounded-xl border border-border/70 bg-muted/40 p-2.5 text-xs"
-                >
-                  {account.status === "authenticated" ? (
-                    <>
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="truncate font-medium text-foreground">
-                          {account.user?.email ?? "Werden 云账号"}
-                        </span>
-                        <span
-                          className={cn(
-                            "shrink-0 font-semibold tabular-nums",
-                            (account.wallet?.totalMicroCny ?? 0) <= 0
-                              ? "text-destructive"
-                              : (account.wallet?.totalMicroCny ?? 0) < 5_000_000
-                                ? "text-warning"
-                                : "text-foreground"
-                          )}
-                        >
-                          {formatSidebarYuan(account.wallet?.totalMicroCny)}
-                        </span>
-                      </div>
-                      <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground tabular-nums">
-                        <span>实充 {formatSidebarYuan(account.wallet?.cashMicroCny)}</span>
-                        <span>赠金 {formatSidebarYuan(account.wallet?.promoMicroCny)}</span>
-                      </div>
-                      {account.orgs && account.orgs.length > 1 ? (
-                        <div className="flex flex-wrap gap-1">
-                          {account.orgs.map((org) => {
-                            const activeOrg = org.id === account.activeOrg?.id
-                            return (
-                              <button
-                                key={org.id}
-                                type="button"
-                                onClick={() => void accountActions?.onSwitchOrg?.(org.id)}
-                                className={cn(
-                                  "cursor-pointer rounded-full px-2 py-0.5 text-xs font-medium transition-colors",
-                                  activeOrg
-                                    ? "bg-primary text-primary-foreground"
-                                    : "bg-card text-muted-foreground hover:text-foreground"
-                                )}
-                              >
-                                {org.name}
-                              </button>
-                            )
-                          })}
-                        </div>
-                      ) : null}
-                      <button
-                        type="button"
-                        data-slot="research-user-menu-recharge"
-                        onClick={() => {
-                          setMenuOpen(false)
-                          if (onOpenAccountModal) onOpenAccountModal("recharge")
-                          else openSettingsTab("account")
-                        }}
-                        className="mt-0.5 flex h-7 w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-primary px-2 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-                      >
-                        <WalletIcon className="size-3.5" aria-hidden />
-                        <span>充值 / 兑换码</span>
-                      </button>
-                    </>
-                  ) : (
-                    <>
-                      <p className="text-muted-foreground">
-                        {account.status === "offline_degraded"
-                          ? "云账号服务暂不可达，仍可使用 DSH 与自配模型。"
-                          : "登录后即可按人民币余额使用 Werden 云聚合大模型。"}
-                      </p>
-                      <button
-                        type="button"
-                        data-slot="research-user-menu-login"
-                        onClick={() => {
-                          setMenuOpen(false)
-                          if (onOpenAccountModal) onOpenAccountModal("auth")
-                          else openSettingsTab("account")
-                        }}
-                        className="flex h-7 w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-primary px-2 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-                      >
-                        <WalletIcon className="size-3.5" aria-hidden />
-                        <span>{account.status === "offline_degraded" ? "查看云账号状态" : "登录 / 注册云账号"}</span>
-                      </button>
-                    </>
-                  )}
-                </div>
-                <div className="my-1 h-px bg-border/60" />
-              </>
-            ) : null}
-
-            <ul className="flex flex-col gap-0.5">
-              {account !== undefined && account !== null ? (
-                <li className="list-none">
-                  <button
-                    type="button"
-                    data-slot="research-user-menu-account-settings"
-                    onClick={() => openSettingsTab("account")}
-                    className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50"
-                  >
-                    <WalletIcon className="size-4 text-muted-foreground" />
-                    <span>云账号与充值</span>
-                  </button>
-                </li>
-              ) : null}
-              <li className="list-none">
-                <button
-                  type="button"
-                  data-slot="research-user-menu-profile"
-                  onClick={() => openSettingsTab("profile")}
-                  className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50"
-                >
-                  <UserRoundIcon className="size-4 text-muted-foreground" />
-                  <span>AI 贡献档案</span>
-                </button>
-              </li>
-              <li className="list-none">
-                <button
-                  type="button"
-                  data-slot="research-user-menu-settings"
-                  onClick={() => openSettingsTab("workflow")}
-                  className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50"
-                >
-                  <SettingsIcon className="size-4 text-muted-foreground" />
-                  <span>设置</span>
-                </button>
-              </li>
-              <li className="list-none">
-                <button
-                  type="button"
-                  data-slot="research-user-menu-environment"
-                  onClick={() => openSettingsTab("storage")}
-                  className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50"
-                >
-                  <CompassIcon className="size-4 text-muted-foreground" />
-                  <span className="flex-1">环境就绪检查</span>
-                  {diagnosticsDegraded ? (
-                    <span aria-hidden className="size-1.5 rounded-full bg-warning" />
-                  ) : null}
-                </button>
-              </li>
-              {onColorModeChange ? (
-                <li className="list-none">
-                  <button
-                    type="button"
-                    data-slot="research-user-menu-mode"
-                    onClick={() => {
-                      onColorModeChange(effectiveMode === "dark" ? "light" : "dark")
-                      setMenuOpen(false)
-                    }}
-                    className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50"
-                  >
-                    {effectiveMode === "dark" ? (
-                      <SunIcon className="size-4 text-muted-foreground" />
-                    ) : (
-                      <MoonIcon className="size-4 text-muted-foreground" />
-                    )}
-                    <span>
-                      {effectiveMode === "dark" ? "切换浅色模式" : "切换深色模式"}
-                      {colorMode === "system" ? "（当前跟随宿主）" : ""}
-                    </span>
-                  </button>
-                </li>
-              ) : null}
-            </ul>
-
-            <div className="my-1 h-px bg-border/60" />
-
-            {account?.status === "authenticated" && accountActions?.onLogout ? (
-              <button
-                type="button"
-                data-slot="research-user-menu-cloud-logout"
-                onClick={() => {
-                  setMenuOpen(false)
-                  void accountActions.onLogout?.()
-                }}
-                className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
-              >
-                <LogOutIcon className="size-4" />
-                <span>退出云账号</span>
-              </button>
-            ) : null}
-
-            <button
-              type="button"
-              data-slot="research-user-menu-exit"
-              onClick={() => {
-                setMenuOpen(false)
-                onExit()
-              }}
-              className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm text-destructive outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50"
-            >
-              <LogOutIcon className="size-4" />
-              <span>返回 DSH 对话</span>
-            </button>
-          </PopoverContent>
-        </Popover>
+        {renderUserMenu(false)}
       </div>
     </nav>
   )

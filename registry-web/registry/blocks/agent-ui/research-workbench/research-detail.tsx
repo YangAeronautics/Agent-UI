@@ -971,7 +971,7 @@ export function ResearchDetail({
                     {tab.kind === "guide" ? (
                       <CompassIcon aria-hidden className="size-3.5 shrink-0" />
                     ) : null}
-                    <span className="min-w-0 truncate [mask-image:linear-gradient(to_left,transparent,black_12px)]">{tab.title}</span>
+                    <span className="min-w-0 truncate">{tab.title}</span>
                   </button>
                   {soleGuide ? null : (
                     <button

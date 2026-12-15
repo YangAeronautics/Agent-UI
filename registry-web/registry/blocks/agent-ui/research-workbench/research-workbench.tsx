@@ -1431,7 +1431,7 @@ export function ResearchWorkbench({
     <ResearchTopbar
       demo={demo}
       sidebarCollapsed={sidebarCollapsed}
-      showSidebarToggle={sidebarCollapsed && !narrow && !inWindowsCaption}
+      showSidebarToggle={sidebarCollapsed && !split && !narrow && !inWindowsCaption}
       detailOpen={detailVisible}
       showDetailToggle={detailAvailable}
       screen={screen}

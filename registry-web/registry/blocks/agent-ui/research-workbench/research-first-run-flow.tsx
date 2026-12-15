@@ -424,6 +424,8 @@ export function ResearchFirstRunModal({
   })
   const [organizing, setOrganizing] = React.useState(false)
   const [organizeProgress, setOrganizeProgress] = React.useState(0)
+  const [organizeError, setOrganizeError] = React.useState("")
+  const [savingLocalStrategy, setSavingLocalStrategy] = React.useState(false)
   const [creatingTopic, setCreatingTopic] = React.useState(false)
 
   const stageIndex = STAGES.findIndex((item) => item.id === stage)
@@ -573,6 +575,12 @@ export function ResearchFirstRunModal({
         }))
         setEditingTools((prev) => ({ ...prev, scansci: false }))
       }
+    } catch (err) {
+      setItemStatus((prev) => ({ ...prev, scansci: "error" }))
+      setProbeNotes((prev) => ({
+        ...prev,
+        scansci: { label: err instanceof Error ? err.message : "启动机构浏览器登录失败，请稍后重试。" },
+      }))
     } finally {
       setInstLoginRunning(false)
     }
@@ -653,6 +661,12 @@ export function ResearchFirstRunModal({
         setProbeNotes((prev) => ({ ...prev, [item.id]: note }))
         setEditingTools((prev) => ({ ...prev, [item.id]: false }))
       }
+    } catch (err) {
+      setItemStatus((prev) => ({ ...prev, [item.id]: "error" }))
+      setProbeNotes((prev) => ({
+        ...prev,
+        [item.id]: { label: err instanceof Error ? err.message : "环境探测或保存失败，请检查后重试。" },
+      }))
     } finally {
       setProbingId(null)
     }
@@ -693,6 +707,7 @@ export function ResearchFirstRunModal({
 
   async function handleOrganizeTopic() {
     setOrganizing(true)
+    setOrganizeError("")
     setOrganizeProgress(25)
     try {
       if (onOrganizeTopic) {
@@ -712,6 +727,8 @@ export function ResearchFirstRunModal({
       }
       setOrganizeProgress(100)
       setTopicStep("confirm")
+    } catch (err) {
+      setOrganizeError(err instanceof Error ? err.message : "AI 整理课题草稿失败，请检查模型配置或手动填写。")
     } finally {
       setOrganizing(false)
     }
@@ -895,12 +912,67 @@ export function ResearchFirstRunModal({
         <SideRays origin="top-right" dust={0.22} />
       </div>
 
-      {/* Subtle top-right safety escape bar over the dusk cloud sea */}
-      {onExitToHost ? (
-        <div className="absolute top-3 right-4 z-20 flex items-center gap-2">
-          <Button type="button" variant="secondary" size="sm" onClick={onExitToHost}>
-            返回 DSH 会话
-          </Button>
+      {/* Top-right utility bar (background progress + defer + exit), strictly clear of the centered Stepper */}
+      {allBackgroundTasks.length > 0 || onDefer || onExitToHost ? (
+        <div className="dark absolute top-3 right-4 z-20 flex items-center gap-2 text-foreground">
+          {allBackgroundTasks.length > 0 ? (
+            <div className="relative">
+              <Button
+                type="button"
+                variant="outline"
+                size="xs"
+                onClick={() => setShowBgPopover((v) => !v)}
+              >
+                {runningTasks.length > 0 ? (
+                  <Loader2Icon className="animate-spin" />
+                ) : (
+                  <CheckCircle2Icon />
+                )}
+                {runningTasks.length > 0
+                  ? `后台 ${runningTasks.length} · ${runningTasks[0]!.progress}%`
+                  : `已安装 (${allBackgroundTasks.length})`}
+              </Button>
+              {showBgPopover ? (
+                <div className="absolute top-9 right-0 z-30 w-80 rounded-xl border bg-popover p-3 text-popover-foreground shadow-lg">
+                  <div className="mb-2 flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold">后台模型与组件下载进度</span>
+                    {onOpenSettingsProgress ? (
+                      <Button type="button" variant="ghost" size="xs" onClick={onOpenSettingsProgress}>
+                        <Settings2Icon />
+                        在设置页查看
+                      </Button>
+                    ) : null}
+                  </div>
+                  <ul className="space-y-2.5">
+                    {allBackgroundTasks.map((task) => (
+                      <li key={task.id} className="space-y-1 text-xs">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="truncate font-medium">{task.label}</span>
+                          <span className="shrink-0 tabular-nums text-muted-foreground">
+                            {task.progress}%
+                          </span>
+                        </div>
+                        <Progress value={task.progress} />
+                        {task.detail ? (
+                          <p className="text-muted-foreground">{task.detail}</p>
+                        ) : null}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+          {onDefer ? (
+            <Button type="button" variant="ghost" size="xs" onClick={onDefer}>
+              稍后继续
+            </Button>
+          ) : null}
+          {onExitToHost ? (
+            <Button type="button" variant="secondary" size="sm" onClick={onExitToHost}>
+              返回 DSH 会话
+            </Button>
+          ) : null}
         </div>
       ) : null}
 
@@ -927,65 +999,6 @@ export function ResearchFirstRunModal({
             }}
             className="w-full max-w-xl"
           />
-
-          {allBackgroundTasks.length > 0 || onDefer ? (
-            <div className="absolute top-1 right-0 flex items-center gap-2">
-              {allBackgroundTasks.length > 0 ? (
-                <div className="relative">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="xs"
-                    onClick={() => setShowBgPopover((v) => !v)}
-                  >
-                    {runningTasks.length > 0 ? (
-                      <Loader2Icon className="animate-spin" />
-                    ) : (
-                      <CheckCircle2Icon />
-                    )}
-                    {runningTasks.length > 0
-                      ? `后台 ${runningTasks.length} · ${runningTasks[0]!.progress}%`
-                      : `已安装 (${allBackgroundTasks.length})`}
-                  </Button>
-                  {showBgPopover ? (
-                    <div className="absolute top-10 right-0 z-30 w-80 rounded-xl border bg-popover p-3 text-popover-foreground shadow-lg">
-                      <div className="mb-2 flex items-center justify-between gap-2">
-                        <span className="text-xs font-semibold">后台模型与组件下载进度</span>
-                        {onOpenSettingsProgress ? (
-                          <Button type="button" variant="ghost" size="xs" onClick={onOpenSettingsProgress}>
-                            <Settings2Icon />
-                            在设置页查看
-                          </Button>
-                        ) : null}
-                      </div>
-                      <ul className="space-y-2.5">
-                        {allBackgroundTasks.map((task) => (
-                          <li key={task.id} className="space-y-1 text-xs">
-                            <div className="flex items-center justify-between gap-2">
-                              <span className="truncate font-medium">{task.label}</span>
-                              <span className="shrink-0 tabular-nums text-muted-foreground">
-                                {task.progress}%
-                              </span>
-                            </div>
-                            <Progress value={task.progress} />
-                            {task.detail ? (
-                              <p className="text-muted-foreground">{task.detail}</p>
-                            ) : null}
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  ) : null}
-                </div>
-              ) : null}
-
-              {onDefer ? (
-                <Button type="button" variant="ghost" size="xs" onClick={onDefer}>
-                  稍后继续
-                </Button>
-              ) : null}
-            </div>
-          ) : null}
         </header>
 
         {/* Unboxed Floating Left Vertical Progress + Fixed-Dimension Main Content Area */}
@@ -1134,7 +1147,14 @@ export function ResearchFirstRunModal({
                                 : (clipMedia.posterUrl ?? clipMedia.mediaUrl)
                             return (
                               <CarouselItem key={clip.id}>
-                                <div className="relative flex h-98 w-full items-center justify-center overflow-hidden rounded-2xl border border-border/55 bg-background">
+                                <div
+                                  className="relative flex h-98 w-full items-center justify-center overflow-hidden rounded-2xl border border-border/55 bg-background bg-contain bg-center bg-no-repeat"
+                                  style={
+                                    clipMedia.posterUrl
+                                      ? { backgroundImage: `url("${clipMedia.posterUrl}")` }
+                                      : undefined
+                                  }
+                                >
                                   {resolvedSrc ? (
                                     <img
                                       src={resolvedSrc}
@@ -1535,6 +1555,49 @@ export function ResearchFirstRunModal({
                                   </div>
                                 )
                               })() : null}
+
+                              {pickedOpt?.id === "local-text" ? (
+                                itemStatus[item.id] === "degraded" ? (
+                                  <div className="flex items-center justify-between gap-3 rounded-xl border border-warning/40 bg-warning/10 px-4 py-3">
+                                    <div className="flex min-w-0 items-center gap-2.5">
+                                      <CheckCircle2Icon className="size-4 shrink-0 text-warning" />
+                                      <p className="truncate text-xs font-medium text-foreground">
+                                        已保存本机纯文本模式（图表与公式 OCR 未启用，后续可在设置中升级 MinerU）
+                                      </p>
+                                    </div>
+                                  </div>
+                                ) : (
+                                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-warning/35 bg-warning/5 px-3.5 py-2.5">
+                                    <p className="text-xs text-muted-foreground">
+                                      本机纯文本模式免密钥即可使用，但不包含图表裁切与公式版面 OCR。
+                                    </p>
+                                    <Button
+                                      type="button"
+                                      size="sm"
+                                      variant="secondary"
+                                      disabled={savingLocalStrategy}
+                                      onClick={async () => {
+                                        setSavingLocalStrategy(true)
+                                        setSecretErrors((prev) => ({ ...prev, [item.id]: "" }))
+                                        try {
+                                          await onSaveStrategy?.(item.id, "local-text")
+                                          setItemStatus((prev) => ({ ...prev, [item.id]: "degraded" }))
+                                        } catch (err) {
+                                          setSecretErrors((prev) => ({
+                                            ...prev,
+                                            [item.id]: err instanceof Error ? err.message : "保存本机模式失败，请稍后重试。",
+                                          }))
+                                        } finally {
+                                          setSavingLocalStrategy(false)
+                                        }
+                                      }}
+                                    >
+                                      {savingLocalStrategy ? <Loader2Icon className="animate-spin" /> : null}
+                                      {savingLocalStrategy ? "保存中…" : "确认并保存本机模式"}
+                                    </Button>
+                                  </div>
+                                )
+                              ) : null}
 
                               {pickedOpt?.supportsBackgroundInstall ? (
                                 activeTask?.status === "done" ? (
@@ -2123,6 +2186,12 @@ export function ResearchFirstRunModal({
                             }
                           />
                         </div>
+                        <div className="flex justify-end pt-1">
+                          <Button type="button" size="sm" onClick={() => setTopicStep("sources")}>
+                            下一步：关联资料
+                            <ChevronRightIcon />
+                          </Button>
+                        </div>
                       </div>
                     </div>
                   ) : null}
@@ -2241,6 +2310,10 @@ export function ResearchFirstRunModal({
                         ) : null}
                       </div>
 
+                      {organizeError ? (
+                        <p className="text-xs text-destructive" role="alert">{organizeError}</p>
+                      ) : null}
+
                       {organizing ? (
                         <div className="space-y-1.5 rounded-xl border bg-muted/25 p-3">
                           <div className="flex items-center justify-between text-xs">
@@ -2250,7 +2323,7 @@ export function ResearchFirstRunModal({
                           <Progress value={organizeProgress} />
                         </div>
                       ) : (
-                        <div className="flex justify-end">
+                        <div className="flex flex-wrap items-center justify-end gap-2">
                           <Button
                             type="button"
                             size="sm"
@@ -2259,6 +2332,14 @@ export function ResearchFirstRunModal({
                           >
                             <SparklesIcon />
                             用 AI 整理为课题草稿
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            onClick={() => setTopicStep("confirm")}
+                          >
+                            下一步：核对并创建
+                            <ChevronRightIcon />
                           </Button>
                         </div>
                       )}
@@ -2302,6 +2383,17 @@ export function ResearchFirstRunModal({
                             已填画像 {profileAnsweredCount} / {PROFILE_CARDS.length}
                           </Badge>
                         </div>
+                      </div>
+                      <div className="flex items-center justify-end gap-2 pt-1">
+                        <Button
+                          type="button"
+                          size="sm"
+                          disabled={creatingTopic}
+                          onClick={() => void handleNext()}
+                        >
+                          {creatingTopic ? <Loader2Icon className="animate-spin" /> : <CheckIcon />}
+                          {creatingTopic ? "正在创建课题…" : "创建并进入工作台"}
+                        </Button>
                       </div>
                     </div>
                   ) : null}
