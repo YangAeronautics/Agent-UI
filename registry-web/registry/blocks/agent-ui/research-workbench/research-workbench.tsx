@@ -32,7 +32,7 @@ import { ResearchDetail } from "./research-detail"
 import { ResearchDock } from "./research-dock"
 import { ResearchDossier } from "./research-dossier"
 import { ResearchHome } from "./research-home"
-import { buildCompareAiPrompt } from "./figure-library-helpers"
+import { buildCompareAiPrompt, formatMaterialCardTitle } from "./figure-library-helpers"
 import { libraryViews, type LibraryView } from "./library-contract"
 import { ResearchLibrary } from "./research-library"
 import { ResearchFirstRunModal } from "./research-first-run-flow"
@@ -54,6 +54,7 @@ import type {
   ResearchScreen,
   ResearchSettingsTab,
   ResearchWorkbenchProps,
+  ResearchMaterial,
 } from "./research-types"
 
 /** 内置的「开始」入口。插件经 `detailGuides` 追加，按 `order` 混排。 */
@@ -1122,28 +1123,22 @@ export function ResearchWorkbench({
             {...(autoOrganize ? { autoOrganize } : {})}
             {...(onTriggerAutoOrganize ? { onTriggerAutoOrganize } : {})}
             onOpenWritingPanel={openWritingPanel}
-            onCompareWithAi={(selectedItems) => {
-              onQuickPrompt?.(buildCompareAiPrompt(selectedItems))
+            {...(activeTopic && onQuickPrompt ? { onCompareWithAi: (selectedItems: ResearchMaterial[]) => {
+              onQuickPrompt(buildCompareAiPrompt(selectedItems))
               setScreen(topicId !== undefined ? "stream" : "home")
-            }}
-            onImitate={(materialId) => {
+            } } : {})}
+            {...(activeTopic && (onImitateMaterial || onQuickPrompt) ? { onImitate: (materialId: string) => {
               if (onImitateMaterial) {
                 onImitateMaterial(materialId)
                 return
               }
               const material = materials.find((item) => item.id === materialId)
               if (material) {
-                onQuickPrompt?.(`参考「${material.title}」的设计思路，为当前课题绘制类似图表或方法方案。`)
+                onQuickPrompt?.(`参考「${formatMaterialCardTitle(material)}」的设计思路，为当前课题绘制类似图表或方法方案。`)
               }
               setScreen(topicId !== undefined ? "stream" : "home")
-            }}
-            onPin={(materialId) => {
-              if (onPinMaterial) {
-                onPinMaterial(materialId)
-                return
-              }
-              openMaterial(materialId)
-            }}
+            } } : {})}
+            {...(activeTopic && onPinMaterial ? { onPin: onPinMaterial } : {})}
             onImport={() => {
               if (onImportPaper) {
                 onImportPaper()
