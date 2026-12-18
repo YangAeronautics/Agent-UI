@@ -12,6 +12,7 @@ export type ResearchScreen =
   | "library"
   | "capabilities"
   | "skills"
+  | "workshop"
   | "settings"
   | "profile"
   | "dossier"
@@ -1872,8 +1873,10 @@ export interface ResearchWorkbenchProps extends ResearchCanvasActions, ResearchT
   agentHubView?: "team" | "office"
   onAgentHubViewChange?: (view: "team" | "office") => void
   agentHubCount?: number
-  /** Controlled catalog import/preview panel in the skills library. */
+  /** Controlled capability market panel in the skills library. */
   catalogImport?: ReactNode
+  /** Host-owned DIY Agent & Pack Workshop screen opened from the left sidebar. */
+  workshopView?: ReactNode
   /** Additional views in the skills library, in caller order after the built-in views. */
   capabilityModules?: readonly ResearchCapabilityModule[] | undefined
   /** Additional sections shared by embedded settings and the settings modal. */
