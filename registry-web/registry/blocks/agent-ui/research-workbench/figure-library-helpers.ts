@@ -111,6 +111,7 @@ const OVERVIEW_TAXONOMIES: ReadonlySet<ResearchFigureTaxonomy> = new Set([
   "evolution_timeline",
   "taxonomy_tree",
   "hardware_setup",
+  "method_table",
 ])
 
 const BENCHMARK_TAXONOMIES: ReadonlySet<ResearchFigureTaxonomy> = new Set([
@@ -133,9 +134,11 @@ export function matchesMaterialViewMode(
 ): boolean {
   const taxonomy = inferMaterialTaxonomy(material)
   const primaryL1 = material.purposePrimary?.l1
+  if (mode === "compare" && !includeSurveyFigures && material.paperType === "survey") return false
   if (mode === "overview") {
     if (!includeSurveyFigures && material.paperType === "survey") return false
     return (
+      material.kind === "method" ||
       OVERVIEW_TAXONOMIES.has(taxonomy) ||
       primaryL1 === "method_system" ||
       primaryL1 === "background_problem"
@@ -323,13 +326,19 @@ export function buildFallbackGlossaryTerm(
 }
 
 export function buildCompareAiPrompt(materials: readonly ResearchMaterial[]): string {
-  const header = `请横向对比以下 ${materials.length} 幅科研图表，梳理方法机制差异、指标升降得失与潜在研究空白：`
-  const rows = materials.map((item, index) => {
-    const label = item.summaryTagZh ?? item.title
-    const cap = item.captionZh ?? item.caption
-    return `${index + 1}. 【${label}】(${item.paperTitle ?? "未命名论文"}${item.page !== undefined ? ` P.${item.page}` : ""})：${cap}`
+  const header = `请对比以下 ${materials.length} 幅图表，分析方法差异、指标得失与研究空白。`
+  const sources = materials.map((item, index) => {
+    const label = formatMaterialCardTitle(item)
+    const paper = item.paperTitle?.trim()
+    const reference = paper && !label.includes(paper) ? label + " · " + paper : label
+    const page = item.page ? " · P." + item.page : ""
+    return `${index + 1}. ${reference.replace(/ +/g, " ")}${page}`
   })
-  return [header, ...rows].join("\n")
+  const captions = materials.map((item, index) => {
+    const caption = item.captionZh?.trim() || item.caption.trim() || "暂无图注"
+    return `图注 ${index + 1}：${caption}`
+  })
+  return [header, ...sources, "", ...captions].join("\n")
 }
 
 function splitOutsideParens(block: string, delimiter: "。" | "；"): string[] {
@@ -406,7 +415,7 @@ export function getExplanationSectionHeadings(
   takeawaysHeading: string
   metricsHeading: string
 } {
-  const isFlowStructure = OVERVIEW_TAXONOMIES.has(taxonomy)
+  const isFlowStructure = kind !== "table" && OVERVIEW_TAXONOMIES.has(taxonomy)
   return {
     summaryHeading: isFlowStructure
       ? "视觉动线与流程拆解"
@@ -453,6 +462,10 @@ export function splitCaptionParagraphs(raw: string): string[] {
       })
       if (buf) out.push(buf)
     } else {
+      if (/[(]1[)].*[(]2[)]/.test(block)) {
+        out.push(...block.split(/ +(?=[(][0-9]+[)] +)/u))
+        continue
+      }
       if (block.length <= 155) {
         out.push(block)
         continue
@@ -463,13 +476,9 @@ export function splitCaptionParagraphs(raw: string): string[] {
         .map((s) => s.replace(/\u0000/g, ".").trim())
         .filter(Boolean)
       let buf = ""
-      enSents.forEach((sent, idx) => {
+      enSents.forEach((sent) => {
         if (!buf) {
           buf = sent
-          if (idx === 0 && enSents.length >= 2 && /^(?:Fig|Figure|Tab|Table)\b/i.test(sent)) {
-            out.push(buf)
-            buf = ""
-          }
           return
         }
         if (buf.length >= 160) {

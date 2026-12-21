@@ -376,6 +376,7 @@ export function FigureMetaHeader({
   onReEnrich,
   onOpenFavoriteModal,
   onOpenPptModal,
+  onEditingChange,
   onOpenOrigin,
 }: {
   material: ResearchMaterial
@@ -392,6 +393,7 @@ export function FigureMetaHeader({
   onReEnrich: () => void
   onOpenFavoriteModal: () => void
   onOpenPptModal: () => void
+  onEditingChange?: (editing: boolean) => void
   onOpenOrigin: () => void
 }) {
   const [openPanel, setOpenPanel] = React.useState<"purpose" | "domains" | "tag" | "actions" | null>(null)
@@ -411,8 +413,37 @@ export function FigureMetaHeader({
     setCustomL2Draft("")
     setDomainDraft("")
     setTagDraft("")
+  }, [material.id])
+  React.useEffect(() => {
     setSelectedL1(material.purposePrimary?.l1 ?? "method_system")
   }, [material.id, material.purposePrimary?.l1])
+
+  React.useLayoutEffect(() => {
+    onEditingChange?.(editingTitle || Boolean(openPanel))
+  }, [editingTitle, openPanel, onEditingChange])
+  React.useEffect(() => {
+    if (!openPanel && !editingTitle) return
+    const dismiss = (event: KeyboardEvent) => {
+      if (event.isComposing || event.defaultPrevented) return
+      const dialog = barRef.current?.closest('[role="dialog"]')
+      if (event.target instanceof Element && event.target !== document.body && !dialog?.contains(event.target)) return
+      if (dialog?.querySelector('[data-slot="figure-tag-modal"], [data-slot="figure-word-popover"]')) return
+      if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+        if (!event.target || !(event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement)) event.stopPropagation()
+        return
+      }
+      if (event.key !== "Escape" || event.repeat) return
+      if (editingTitle && !openPanel && event.target instanceof Element && !barRef.current?.contains(event.target)) return
+      event.stopPropagation()
+      event.preventDefault()
+      if (openPanel) setOpenPanel(null)
+      else setEditingTitle(false)
+      dialog?.querySelector<HTMLElement>('[data-slot="figure-meta-header"] [aria-expanded="true"]')?.focus()
+      if (!openPanel && dialog instanceof HTMLElement) dialog.focus()
+    }
+    document.addEventListener("keydown", dismiss, true)
+    return () => document.removeEventListener("keydown", dismiss, true)
+  }, [openPanel, editingTitle])
 
   React.useEffect(() => {
     if (!openPanel) return
@@ -493,11 +524,9 @@ export function FigureMetaHeader({
                 value={titleDraft}
                 onChange={(e) => setTitleDraft(e.target.value)}
                 onKeyDown={(e) => {
-                  if (e.key === "Enter" && !e.shiftKey) {
+                  if (!e.nativeEvent.isComposing && e.key === "Enter" && !e.shiftKey) {
                     e.preventDefault()
                     saveTitle()
-                  } else if (e.key === "Escape") {
-                    setEditingTitle(false)
                   }
                 }}
                 className="w-full rounded-lg border border-border bg-background px-2.5 py-1.5 text-sm/6 font-semibold text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
@@ -571,7 +600,7 @@ export function FigureMetaHeader({
               ? `${purposeL1Label(material.purposePrimary.l1)} · ${material.purposePrimary.l2}`
               : "研究用途：待确认"}
           </span>
-          {material.purposeStatus === "pending" ? <span className="text-muted-foreground">(待确认)</span> : null}
+          {material.purposePrimary && material.purposeStatus === "pending" ? <span className="text-muted-foreground">(待确认)</span> : null}
           {material.purposeLocked ? <LockIcon className="size-2.5 text-muted-foreground" aria-hidden /> : null}
         </button>
         {secondaryPurposes.map((sec) => (
@@ -607,16 +636,14 @@ export function FigureMetaHeader({
 
       <div data-slot="figure-source-meta" className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
         <span className="truncate">{metaLine}{material.paperTitle ? ` · ${material.paperTitle}` : ""}</span>
-        {material.page !== undefined ? (
           <button
             type="button"
             data-slot="figure-header-open-origin"
             onClick={onOpenOrigin}
             className="shrink-0 cursor-pointer text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
           >
-            原论文 P.{material.page} ↗
+            查看来源{material.page ? ` · P.${material.page}` : ""} ↗
           </button>
-        ) : null}
       </div>
 
       {openPanel === "purpose" ? (
@@ -679,7 +706,7 @@ export function FigureMetaHeader({
               type="text"
               value={customL2Draft}
               onChange={(e) => setCustomL2Draft(e.target.value)}
-              onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); submitCustomPurpose() } }}
+              onKeyDown={(e) => { if (!e.nativeEvent.isComposing && e.key === "Enter") { e.preventDefault(); submitCustomPurpose() } }}
               placeholder="新增自定义二级用途…"
               aria-label="新增自定义二级用途"
               data-slot="figure-custom-purpose-input"
@@ -711,7 +738,7 @@ export function FigureMetaHeader({
               type="text"
               value={domainDraft}
               onChange={(e) => setDomainDraft(e.target.value)}
-              onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); submitDomain() } }}
+              onKeyDown={(e) => { if (!e.nativeEvent.isComposing && e.key === "Enter") { e.preventDefault(); submitDomain() } }}
               placeholder="输入领域如 3D Vision…"
               aria-label="新增单图领域"
               data-slot="figure-domain-input"
@@ -739,7 +766,7 @@ export function FigureMetaHeader({
               type="text"
               value={tagDraft}
               onChange={(e) => setTagDraft(e.target.value)}
-              onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); submitTag() } }}
+              onKeyDown={(e) => { if (!e.nativeEvent.isComposing && e.key === "Enter") { e.preventDefault(); submitTag() } }}
               placeholder="+ 自定义标签"
               aria-label="添加自定义标签"
               data-slot="figure-tag-input"
@@ -788,7 +815,7 @@ export function FigureMetaHeader({
             className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-left font-normal text-foreground transition-colors hover:bg-accent"
           >
             <ExternalLinkIcon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
-            <span>跳回原论文页</span>
+            <span>查看论文来源</span>
           </button>
         </div>
       ) : null}
@@ -868,6 +895,9 @@ export function OcrImageStage({
   onClose,
   onPrev,
   onNext,
+  position,
+  total,
+  onDerive,
   renderFallbackPreview,
   onSelectTextWithRect,
   onSelectTerm,
@@ -878,17 +908,21 @@ export function OcrImageStage({
   showTermUnderlines?: boolean
   onToggleTermUnderlines?: () => void
   onClose?: () => void
+  position?: number
+  total?: number
+  onDerive?: () => void
   onPrev?: () => void
   onNext?: () => void
-  renderFallbackPreview: (item: ResearchMaterial) => React.ReactNode
+  renderFallbackPreview: (item: ResearchMaterial, failed?: boolean) => React.ReactNode
   onSelectTextWithRect: (text: string, anchorRect: DOMRect) => void
   onSelectTerm: (term: ResearchGlossaryTerm, anchorRect: DOMRect) => void
 }) {
-  const [tableImage, setTableImage] = React.useState<{ src: string; failed: boolean }>()
-  const currentTable = tableImage?.src === material.imageSrc ? tableImage : undefined
+  const [imageState, setImageState] = React.useState<{ src: string; failed: boolean }>()
+  const currentImage = imageState?.src === material.imageSrc ? imageState : undefined
   const [boxSize, setBoxSize] = React.useState({ width: 640, height: 400 })
+  const hasImage = Boolean(material.imageSrc?.trim() && !currentImage?.failed)
   const [zoom, setZoom] = React.useState(1)
-  const [pan, setPan] = React.useState({ x: 0, y: 0 })
+  const pan = React.useRef({ x: 0, y: 0 })
   const [spacePanning, setSpacePanning] = React.useState(false)
   const [isDragging, setIsDragging] = React.useState(false)
   const spacePressedRef = React.useRef(false)
@@ -897,20 +931,30 @@ export function OcrImageStage({
   const viewportRef = React.useRef<HTMLDivElement | null>(null)
   const wrapperRef = React.useRef<HTMLDivElement | null>(null)
 
+  const moveImage = (x: number, y: number) => {
+    pan.current = { x, y }
+    wrapperRef.current?.style.setProperty("--pan-x", x + "px")
+    wrapperRef.current?.style.setProperty("--pan-y", y + "px")
+  }
+
   React.useEffect(() => {
     setZoom(1)
-    setPan({ x: 0, y: 0 })
+    moveImage(0, 0)
     setIsDragging(false)
     dragPanRef.current = null
   }, [material.id])
 
   React.useEffect(() => {
-    if (typeof window === "undefined") return
+    if (!hasImage || typeof window === "undefined") return
     const isEditable = (target: EventTarget | null) =>
       target instanceof HTMLElement &&
-      (target.isContentEditable || Boolean(target.closest("input, textarea, select")))
+      (target.isContentEditable || Boolean(target.closest("input, textarea, select, button, summary, a, [role=button]")))
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.code !== "Space" || isEditable(e.target)) return
+      if (e.defaultPrevented || e.isComposing || e.code !== "Space" || isEditable(e.target)) return
+      const dialog = wrapperRef.current?.closest('[role="dialog"]')
+      if (e.target instanceof Element && e.target !== document.body && !dialog?.contains(e.target)) return
+      if (dialog?.querySelector('[data-slot="figure-tag-modal"], [data-slot="figure-word-popover"]')) return
+      if (e.target instanceof Element && e.target.closest('[data-slot="figure-reader-sidebar"]')) return
       if (!spacePressedRef.current) {
         spacePressedRef.current = true
         setSpacePanning(true)
@@ -940,7 +984,7 @@ export function OcrImageStage({
       window.removeEventListener("keyup", onKeyUp)
       window.removeEventListener("blur", onBlur)
     }
-  }, [])
+  }, [hasImage])
 
   React.useEffect(() => {
     const el = wrapperRef.current
@@ -981,10 +1025,10 @@ export function OcrImageStage({
         const cx = e.clientX - (vp.left + vp.width / 2)
         const cy = e.clientY - (vp.top + vp.height / 2)
         const ratio = nextZoom / zoom
-        setPan((prev) => ({
-          x: Math.round(cx - (cx - prev.x) * ratio),
-          y: Math.round(cy - (cy - prev.y) * ratio),
-        }))
+        moveImage(
+          Math.round(cx - (cx - pan.current.x) * ratio),
+          Math.round(cy - (cy - pan.current.y) * ratio)
+        )
       }
       setZoom(nextZoom)
       return
@@ -1006,13 +1050,20 @@ export function OcrImageStage({
   }
 
   const topbar = (
-    <div data-slot="figure-stage-topbar" className="flex shrink-0 items-center justify-between gap-2 border-b border-border/50 bg-muted/20 px-3 py-1.5 text-xs">
-      <div className="flex items-center gap-1.5">
+    <div data-slot="figure-stage-topbar" className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border/50 bg-muted/20 px-3 py-1.5 text-xs">
+      <div className="flex flex-wrap items-center gap-1.5">
         {onClose ? (
-          <Button type="button" variant="ghost" size="xs" aria-label="关闭图表详情" data-slot="figure-lightbox-close" onClick={onClose}>
+          <Button type="button" variant="ghost" size="xs" aria-label="返回，关闭图表详情" data-slot="figure-lightbox-close" onClick={onClose}>
             <ArrowLeftIcon className="size-3.5" aria-hidden />
             返回
           </Button>
+        ) : null}
+        {position && total && total > 1 ? (
+          <div className="flex items-center gap-1 tabular-nums">
+            <Button type="button" size="xs" variant="ghost" data-slot="figure-prev" disabled={!onPrev} onClick={onPrev}>上一幅</Button>
+            <span aria-live="polite">{position} / {total}</span>
+            <Button type="button" size="xs" variant="ghost" data-slot="figure-next" disabled={!onNext} onClick={onNext}>下一幅</Button>
+          </div>
         ) : null}
         {onToggleTermUnderlines ? (
           <button
@@ -1033,10 +1084,13 @@ export function OcrImageStage({
         ) : null}
       </div>
       <div className="flex items-center gap-2">
-        <span data-slot="figure-zoom-badge" className="rounded-full border border-border/70 bg-card px-2 py-0.5 font-mono text-[11px] text-muted-foreground tabular-nums">
+        {hasImage && onDerive && <Button type="button" variant="outline" size="xs" data-slot="figure-derive-new" onClick={onDerive}>参考构图开新图</Button>}
+        {hasImage && <Button type="button" size="xs" variant="ghost" aria-label="缩小原图" disabled={zoom <= 0.5} onClick={() => setZoom(value => Math.max(0.5, value - 0.25))}>−</Button>}
+        {hasImage && <span data-slot="figure-zoom-badge" className="rounded-full border border-border/70 bg-card px-2 py-0.5 font-mono text-[11px] text-muted-foreground tabular-nums">
           {Math.round(zoom * 100)}%
-        </span>
-        {material.imageSrc ? (
+        </span>}
+        {hasImage && <Button type="button" size="xs" variant="ghost" aria-label="放大原图" disabled={zoom >= 4} onClick={() => setZoom(value => Math.min(4, value + 0.25))}>+</Button>}
+        {hasImage ? (
           <a
             href={material.imageSrc}
             target="_blank"
@@ -1053,17 +1107,20 @@ export function OcrImageStage({
     </div>
   )
 
-  if (material.kind === "table" && (!material.imageSrc || currentTable?.failed)) {
+  if (!hasImage) {
     return (
       <div className="flex min-h-48 flex-1 flex-col overflow-hidden rounded-xl border border-border bg-card">
         {topbar}
         <div
           data-slot="figure-canvas-viewport"
           onWheel={handleCanvasWheel}
-          className="flex min-h-0 flex-1 items-center justify-center p-4"
+          className="flex min-h-0 flex-1 flex-col items-center justify-center overflow-y-auto p-4"
         >
-          {renderFallbackPreview({ ...material, imageSrc: "" })}
+          {renderFallbackPreview(material, Boolean(currentImage?.failed))}
         </div>
+        {currentImage?.failed && material.kind !== "table" && ocrBlocks.length > 0 && (
+          <OcrAccessibleFallback ocrBlocks={ocrBlocks} onSelectBlock={onSelectTextWithRect} />
+        )}
       </div>
     )
   }
@@ -1083,19 +1140,19 @@ export function OcrImageStage({
         onDoubleClick={(e) => {
           if (e.target instanceof Element && e.target.closest('[data-slot="figure-ocr-block"]')) return
           setZoom(1)
-          setPan({ x: 0, y: 0 })
+          moveImage(0, 0)
         }}
         onMouseDown={(e) => {
           const startPan = e.button === 1 || (e.button === 0 && spacePressedRef.current)
           if (!startPan) return
           e.preventDefault()
           setIsDragging(true)
-          dragPanRef.current = { startX: e.clientX, startY: e.clientY, origX: pan.x, origY: pan.y }
+          dragPanRef.current = { startX: e.clientX, startY: e.clientY, origX: pan.current.x, origY: pan.current.y }
         }}
         onMouseMove={(e) => {
           const drag = dragPanRef.current
           if (!drag) return
-          setPan({ x: drag.origX + (e.clientX - drag.startX), y: drag.origY + (e.clientY - drag.startY) })
+          moveImage(drag.origX + e.clientX - drag.startX, drag.origY + e.clientY - drag.startY)
         }}
         onMouseUp={() => {
           if (!dragPanRef.current) return
@@ -1113,7 +1170,7 @@ export function OcrImageStage({
           data-slot="figure-ocr-stage"
           onMouseUp={captureSelection}
           style={{
-            transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
+            transform: `translate(var(--pan-x, 0px), var(--pan-y, 0px)) scale(${zoom})`,
             transformOrigin: "center center",
             ...(material.imageSrc ? { width: "min(100cqw, var(--fit-width, 100cqw))" } : {}),
           }}
@@ -1123,7 +1180,7 @@ export function OcrImageStage({
             material.imageSrc ? "inline-block max-w-full" : "w-full max-w-xl"
           )}
         >
-          {material.imageSrc ? (
+          {material.imageSrc && (
             // eslint-disable-next-line @next/next/no-img-element
             <img
               key={material.imageSrc}
@@ -1131,26 +1188,22 @@ export function OcrImageStage({
               alt={material.title}
               draggable={false}
               onError={() => {
-                if (material.kind === "table") setTableImage({ src: material.imageSrc!, failed: true })
+                setImageState({ src: material.imageSrc!, failed: true })
               }}
               onLoad={(e) => {
-                if (material.kind === "table") setTableImage({ src: material.imageSrc!, failed: false })
+                setImageState({ src: material.imageSrc!, failed: false })
                 const el = e.currentTarget
-                if (el.clientWidth > 10 && el.clientHeight > 10) {
+                if (el.naturalHeight > 0 && el.naturalWidth > 0 && el.clientWidth > 10 && el.clientHeight > 10) {
                   wrapperRef.current?.style.setProperty("--fit-width", `${100 * el.naturalWidth / el.naturalHeight}cqh`)
                   setBoxSize({ width: el.clientWidth, height: el.clientHeight })
                 }
               }}
               className="pointer-events-none block h-auto w-full rounded-lg object-contain shadow-xs select-none"
             />
-          ) : (
-            <div className="pointer-events-none h-72 w-full rounded-xl border border-border/60 bg-card p-3 select-none">
-              {renderFallbackPreview(material)}
-            </div>
           )}
 
           <OcrSelectableOverlay
-            ocrBlocks={material.kind === "table" && !currentTable ? [] : ocrBlocks}
+            ocrBlocks={material.kind === "table" && !currentImage ? [] : ocrBlocks}
             terms={terms}
             interactionMode={spacePanning || isDragging ? "pan" : "select"}
             showBoxes={false}
@@ -1161,13 +1214,7 @@ export function OcrImageStage({
           />
         </div>
       </div>
-
-      {!material.imageSrc && ocrBlocks.length > 0 ? (
-        <OcrAccessibleFallback
-          ocrBlocks={ocrBlocks}
-          onSelectBlock={onSelectTextWithRect}
-        />
-      ) : null}
+      {zoom > 1 && <span data-slot="figure-pan-hint" className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 rounded-md bg-card/95 px-2 py-1 text-xs text-muted-foreground shadow-sm">按住鼠标中键拖动平移</span>}
     </div>
   )
 }
@@ -1176,6 +1223,7 @@ export function FigureQaSection({
   qaInsights,
   qaMessages,
   dialogueTurns,
+  draftKey,
   currentMaterialId,
   activeModel,
   fallbackUsed = false,
@@ -1186,6 +1234,7 @@ export function FigureQaSection({
   qaInsights: readonly ResearchQaInsight[]
   qaMessages: readonly { role: "user" | "assistant"; content: string }[]
   dialogueTurns?: readonly ResearchPaperFigureDialogueTurn[]
+  draftKey?: string
   currentMaterialId?: string
   activeModel?: string
   fallbackUsed?: boolean
@@ -1193,7 +1242,10 @@ export function FigureQaSection({
   onSendQuestion: (question: string) => void
   onDistillQa: () => void
 }) {
-  const [question, setQuestion] = React.useState("")
+  const [drafts, setDrafts] = React.useState<Record<string, string>>({})
+  const key = draftKey ?? currentMaterialId ?? ""
+  const question = drafts[key] ?? ""
+  const setQuestion = (value: string) => setDrafts(previous => ({ ...previous, [key]: value }))
   const endRef = React.useRef<HTMLDivElement | null>(null)
 
   const displayTurns: readonly ResearchPaperFigureDialogueTurn[] = React.useMemo(() => {
@@ -1321,7 +1373,7 @@ export function FigureQaSection({
           disabled={qaPending}
           onChange={(e) => setQuestion(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === "Enter") {
+            if (!e.nativeEvent.isComposing && e.key === "Enter") {
               e.preventDefault()
               submitQuestion()
             }
