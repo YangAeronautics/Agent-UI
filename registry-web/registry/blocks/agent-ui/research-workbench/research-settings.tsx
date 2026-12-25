@@ -26,7 +26,7 @@ import {
   type LucideIcon,
 } from "lucide-react"
 
-import { OidcAccountCard } from "../auth-card.tsx"
+import { OidcAccountCard } from "../auth-card"
 import { EngineSettings, ModelRoutingSettings } from "./model-settings"
 import { cn } from "@/registry/lib/utils"
 import { Alert, AlertDescription, AlertTitle } from "@/registry/ui/alert"

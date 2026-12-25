@@ -13,17 +13,17 @@ import {
   XIcon,
 } from "lucide-react"
 
-import { cn } from "../../../lib/utils.ts"
-import { Badge } from "../../../ui/badge.tsx"
-import { Button } from "../../../ui/button.tsx"
-import { Input } from "../../../ui/input.tsx"
-import { OidcAccountCard, type OidcAccountCardActions } from "../auth-card.tsx"
+import { cn } from "../../../lib/utils"
+import { Badge } from "../../../ui/badge"
+import { Button } from "../../../ui/button"
+import { Input } from "../../../ui/input"
+import { OidcAccountCard, type OidcAccountCardActions } from "../auth-card"
 
 import type {
   ResearchAccountActions,
   ResearchAccountModalMode,
   ResearchAccountState,
-} from "./research-types.ts"
+} from "./research-types"
 
 const MICRO_CNY_PER_YUAN = 1_000_000
 

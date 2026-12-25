@@ -274,6 +274,7 @@ export function ResearchWorkbench({
   onMinimizeWindow,
   onMaximizeWindow,
   onCloseWindow,
+  announcements,
   topicSessionLibrary,
   onOpenTopics,
   workspaceHint,
@@ -1509,6 +1510,7 @@ export function ResearchWorkbench({
           }
         : {})}
       {...(!topicLibraryOpen && headerActions !== undefined ? { headerActions } : {})}
+      {...(announcements !== undefined ? { announcements } : {})}
       onToggleSidebar={toggleSidebar}
       onDetailOpenChange={handleDetailToggle}
       onExit={() => onExit?.()}
