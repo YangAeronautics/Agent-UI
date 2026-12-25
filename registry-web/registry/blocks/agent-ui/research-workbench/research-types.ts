@@ -86,6 +86,36 @@ export interface ResearchAccountUser {
   emailVerified: boolean
 }
 
+export type ResearchOidcPhase = "unauthenticated" | "pending" | "authenticated" | "error"
+
+export interface ResearchOidcUser {
+  displayName: string
+  email: string
+  emailVerified: boolean
+  username?: string | null
+}
+
+export interface ResearchOidcError {
+  code: string
+  message: string
+  cancelled?: boolean
+}
+
+/** Four-state standard OIDC account snapshot. Never carries tokens. */
+export interface ResearchOidcState {
+  phase: ResearchOidcPhase
+  user?: ResearchOidcUser
+  error?: ResearchOidcError
+  /** Present while pending so 「重新打开浏览器」 can reopen the same authorization request. */
+  authorizationUrl?: string | null
+  /** Host capability: public registration is only promised when this is explicitly true. Defaults to false. */
+  registrationEnabled?: boolean
+  accountConsoleUrl?: string
+  issuer?: string
+  startedAt?: string | null
+  expiresAt?: string | null
+}
+
 export interface ResearchAccountState {
   status: "unauthenticated" | "authenticated" | "offline_degraded"
   apiConfigured: boolean
@@ -97,6 +127,8 @@ export interface ResearchAccountState {
   usageSyncedAt?: string | null
   paymentCapabilities?: ResearchAccountPaymentCapabilities
   degradedReason?: string | null
+  /** DSH standard OIDC account state; absent when the host ran an older account plugin. */
+  oidc?: ResearchOidcState
 }
 
 export interface ResearchAccountRedeemResult {
@@ -108,13 +140,11 @@ export interface ResearchAccountRedeemResult {
 }
 
 export interface ResearchAccountActions {
-  onLogin?: (payload: { email: string; password: string }) => Promise<void>
-  onRegister?: (payload: {
-    email: string
-    username: string
-    password: string
-    inviteCode?: string
-  }) => Promise<void>
+  /** Starts (or joins) the host-side OIDC login (Authorization Code + PKCE through the system browser). */
+  onOidcLogin?: () => Promise<void>
+  /** Cancels a pending browser login; the snapshot moves to the failed/cancelled state. */
+  onOidcCancel?: () => Promise<void>
+  /** Logs out of the research account (clears host credentials and ends the browser login where possible). */
   onLogout?: () => Promise<void>
   onRedeem?: (code: string) => Promise<ResearchAccountRedeemResult>
   onSwitchOrg?: (orgId: string) => Promise<void>
