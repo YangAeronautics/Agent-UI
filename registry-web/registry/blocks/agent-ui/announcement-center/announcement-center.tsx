@@ -7,7 +7,7 @@
  * 但未直接引入其源码：上游只是静态侧栏卡片，且依赖 `motion`、`@remixicon/react`
  * 与 BoardUI 私有令牌（`text-body-medium`、`bg-background-primary-default` 等）。
  * 这里改用 Agent-UI 的 Popover / Button / OKLCH 语义令牌重写，并补齐未读、已读、
- * 空态、加载/失败态、置顶、外链与键盘/移动端行为。
+ * 空态、加载/失败态、置顶、Next / Stable 通道标识、外链与键盘/移动端行为。
  *
  * 无障碍：
  * - 触发器是带 `aria-label` 的按钮，未读条数写进 aria-label；面板为 Radix Popover 对话框，
@@ -33,6 +33,7 @@ import type { LucideIcon } from "lucide-react"
 
 import { cn } from "@/registry/lib/utils"
 import {
+  RESEARCH_ANNOUNCEMENT_CHANNEL_LABELS,
   RESEARCH_ANNOUNCEMENT_STORAGE_KEY,
   RESEARCH_ANNOUNCEMENT_TITLE,
   RESEARCH_ANNOUNCEMENT_TYPE_LABELS,
@@ -40,11 +41,13 @@ import {
   formatAnnouncementDate,
   localResearchAnnouncementSource,
   normalizeResearchAnnouncements,
+  parseResearchAnnouncementFeed,
   readAnnouncementReadIds,
   safeAnnouncementUrl,
   writeAnnouncementReadIds,
   type AnnouncementStorageLike,
   type ResearchAnnouncement,
+  type ResearchAnnouncementChannel,
   type ResearchAnnouncementFeedOptions,
   type ResearchAnnouncementType,
 } from "@/registry/lib/research-announcement"
@@ -67,6 +70,15 @@ const TYPE_META: Record<
     icon: LinkIcon,
     chipClassName: "bg-info/12 text-info ring-info/25",
   },
+}
+
+/**
+ * 发布通道标识。使用实色语义底 + 对应前景色，保证亮/暗皮肤下的对比度；
+ * 不依赖具体色相类或硬编码颜色。
+ */
+const CHANNEL_CHIP_CLASS: Record<ResearchAnnouncementChannel, string> = {
+  stable: "bg-success text-success-foreground ring-success/30",
+  next: "bg-warning text-warning-foreground ring-warning/30",
 }
 
 function getBrowserStorage(): AnnouncementStorageLike | null {
@@ -234,25 +246,29 @@ function ResearchAnnouncementCenter({
   React.useEffect(() => {
     if (controlled) return
     let active = true
+    const controller = new AbortController()
     setLoading(true)
     setLoadError(null)
+    // 切换数据源 / 重试时先丢掉旧列表：失败后不能继续用旧公告计算未读数。
+    setLoaded(null)
     Promise.resolve()
-      .then(() => sourceLoad())
+      .then(() => sourceLoad(controller.signal))
       .then((result) => {
         if (!active) return
-        if (!Array.isArray(result)) throw new Error("invalid announcement payload")
-        setLoaded(normalizeResearchAnnouncements(result))
+        // 数据源可返回裸数组或 `{ items }` 静态 JSON 文稿；结构不合法按加载失败处理。
+        setLoaded(parseResearchAnnouncementFeed(result))
         setLoading(false)
       })
       .catch(() => {
-        if (!active) return
+        if (!active || controller.signal.aborted) return
         setLoadError("请检查网络或数据源后重试。")
         setLoading(false)
       })
     return () => {
       active = false
+      // 卸载 / 切换数据源 / 刷新时中止慢请求，避免旧结果覆盖新数据源。
+      controller.abort()
     }
-    // sourceLoad / sourceId 作为依赖：宿主传入内联 source 对象时不会无限重载。
   }, [controlled, sourceLoad, sourceId, reloadTick])
 
   const all = React.useMemo(
@@ -389,6 +405,7 @@ function ResearchAnnouncementCenter({
             </h2>
             <p
               data-slot="announcement-summary"
+              aria-live="polite"
               className="truncate text-xs leading-4 text-muted-foreground tabular-nums"
             >
               {summaryLine}
@@ -402,6 +419,7 @@ function ResearchAnnouncementCenter({
               aria-label="刷新公告"
               title="刷新公告"
               data-slot="announcement-refresh"
+              className="shrink-0"
               disabled={isLoading}
               onClick={() => setReloadTick((tick) => tick + 1)}
             >
@@ -416,6 +434,7 @@ function ResearchAnnouncementCenter({
             variant="ghost"
             size="xs"
             data-slot="announcement-mark-all-read"
+            className="shrink-0"
             disabled={unreadCount === 0}
             onClick={markAllRead}
           >
@@ -428,6 +447,7 @@ function ResearchAnnouncementCenter({
             aria-label="关闭公告"
             title="关闭公告"
             data-slot="announcement-close"
+            className="shrink-0"
             onClick={() => handleOpenChange(false)}
           >
             <XIcon aria-hidden className="size-3.5" />
@@ -490,6 +510,18 @@ function ResearchAnnouncementCenter({
                           <TypeIcon aria-hidden className="size-3" strokeWidth={1.75} />
                           {RESEARCH_ANNOUNCEMENT_TYPE_LABELS[item.type]}
                         </span>
+                        {item.channel ? (
+                          <span
+                            data-slot="announcement-item-channel"
+                            data-channel={item.channel}
+                            className={cn(
+                              "inline-flex h-5 shrink-0 items-center rounded-md px-1.5 text-xs font-semibold ring-1 ring-inset",
+                              CHANNEL_CHIP_CLASS[item.channel]
+                            )}
+                          >
+                            {RESEARCH_ANNOUNCEMENT_CHANNEL_LABELS[item.channel]}
+                          </span>
+                        ) : null}
                         {item.pinned ? (
                           <span
                             data-slot="announcement-item-pinned"

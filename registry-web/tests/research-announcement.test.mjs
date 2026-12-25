@@ -55,14 +55,17 @@ let ResearchAnnouncementCenter
 let ResearchTopbar
 
 const {
+  RESEARCH_ANNOUNCEMENT_CHANNEL_LABELS,
   RESEARCH_ANNOUNCEMENT_STORAGE_KEY,
   countUnreadAnnouncements,
+  createStaticResearchAnnouncementSource,
   formatAnnouncementDate,
   getUnreadAnnouncementIds,
   localResearchAnnouncementSource,
   localResearchAnnouncements,
   normalizeResearchAnnouncements,
   parseReadAnnouncementIds,
+  parseResearchAnnouncementFeed,
   readAnnouncementReadIds,
   safeAnnouncementUrl,
   sampleResearchAnnouncements,
@@ -259,6 +262,60 @@ test('local announcement source stays empty (no fabricated launch content) and s
   )
   assert.equal(normalizeResearchAnnouncements(sampleResearchAnnouncements).length, sampleResearchAnnouncements.length)
   assert.equal(sampleResearchAnnouncements[0].pinned, true)
+})
+
+test('channel labels, channel normalization and parseResearchAnnouncementFeed', () => {
+  assert.deepEqual(RESEARCH_ANNOUNCEMENT_CHANNEL_LABELS, { stable: 'Stable', next: 'Next' })
+  const normalized = normalizeResearchAnnouncements([
+    { id: 'stable', type: 'release', channel: 'stable', title: 'Stable', publishedAt: '2026-12-22' },
+    { id: 'next', type: 'release', channel: 'next', title: 'Next', publishedAt: '2026-12-21' },
+    { id: 'unknown', type: 'release', channel: 'beta', title: '未知通道', publishedAt: '2026-12-20' },
+    { id: 'none', type: 'announcement', title: '普通公告', publishedAt: '2026-12-19' },
+  ])
+  assert.equal(normalized.find((item) => item.id === 'stable').channel, 'stable')
+  assert.equal(normalized.find((item) => item.id === 'next').channel, 'next')
+  // Unknown channels are dropped from the item, but the announcement itself is kept.
+  assert.equal(Object.hasOwn(normalized.find((item) => item.id === 'unknown'), 'channel'), false)
+  assert.equal(Object.hasOwn(normalized.find((item) => item.id === 'none'), 'channel'), false)
+
+  assert.equal(parseResearchAnnouncementFeed([]).length, 0)
+  assert.equal(parseResearchAnnouncementFeed({ version: 1, items: [] }).length, 0)
+  assert.deepEqual(
+    parseResearchAnnouncementFeed({ items: makeItems() }).map((item) => item.id),
+    ['r-pinned', 'l-link', 'a-recent']
+  )
+  assert.deepEqual(
+    parseResearchAnnouncementFeed(makeItems()).map((item) => item.id),
+    ['r-pinned', 'l-link', 'a-recent']
+  )
+  for (const bad of [null, undefined, 'items', 42, {}, { items: 'not-an-array' }, { items: null }]) {
+    assert.throws(() => parseResearchAnnouncementFeed(bad), /invalid announcement feed/)
+  }
+})
+
+test('channel badges render Stable / Next and rows without a channel stay unchanged', async (t) => {
+  const { root, document } = mount(t)
+  const items = [
+    { id: 'rel-stable', type: 'release', channel: 'stable', title: '稳定版', publishedAt: '2026-12-22' },
+    { id: 'rel-next', type: 'release', channel: 'next', title: '预览版', publishedAt: '2026-12-21' },
+    { id: 'rel-bad', type: 'release', channel: 'beta', title: '未知通道', publishedAt: '2026-12-20' },
+    { id: 'ann-plain', type: 'announcement', title: '普通公告', publishedAt: '2026-12-19' },
+  ]
+  await act(async () => root.render(React.createElement(ResearchAnnouncementCenter, { items, storageKey: null })))
+  await flush()
+  await act(async () => document.querySelector('[data-slot="announcement-trigger"]').click())
+  const rows = [...document.querySelectorAll('[data-slot="announcement-item"]')]
+  assert.deepEqual(rows.map((row) => row.getAttribute('data-type')), ['release', 'release', 'release', 'announcement'])
+  const stable = rows[0].querySelector('[data-slot="announcement-item-channel"]')
+  assert.equal(stable.textContent, 'Stable')
+  assert.equal(stable.getAttribute('data-channel'), 'stable')
+  assert.match(stable.className, /bg-success/)
+  const next = rows[1].querySelector('[data-slot="announcement-item-channel"]')
+  assert.equal(next.textContent, 'Next')
+  assert.equal(next.getAttribute('data-channel'), 'next')
+  assert.match(next.className, /bg-warning/)
+  assert.equal(rows[2].querySelector('[data-slot="announcement-item-channel"]'), null)
+  assert.equal(rows[3].querySelector('[data-slot="announcement-item-channel"]'), null)
 })
 
 // ------------------------------------------------------------- component (DOM)
@@ -532,6 +589,127 @@ test('invalid loader payload is treated as an error, and controlled items skip l
   )
 })
 
+test('static JSON source fetches same-origin with an AbortSignal, parses a manifest and surfaces failures', async () => {
+  const calls = []
+  const source = createStaticResearchAnnouncementSource({
+    url: '/werden/api/announcements',
+    id: 'werden-static',
+    fetchImpl: async (url, init) => {
+      calls.push({ url, init })
+      return Response.json({
+        version: 1,
+        items: [
+          { id: 's-next', type: 'release', channel: 'next', title: '预览版', publishedAt: '2026-12-24' },
+          { id: 's-link', type: 'link', title: '文档', publishedAt: '2026-12-23', url: 'https://example.com/docs' },
+        ],
+      })
+    },
+  })
+  assert.equal(source.id, 'werden-static')
+  const controller = new AbortController()
+  const loaded = await source.load(controller.signal)
+  assert.equal(calls.length, 1)
+  assert.equal(calls[0].url, '/werden/api/announcements')
+  assert.equal(calls[0].init.credentials, 'same-origin')
+  assert.equal(calls[0].init.cache, 'no-store')
+  assert.equal(calls[0].init.headers.Accept, 'application/json')
+  assert.equal(calls[0].init.signal, controller.signal)
+  assert.deepEqual(loaded.map((item) => item.id), ['s-next', 's-link'])
+  assert.equal(loaded[0].channel, 'next')
+
+  const defaultId = createStaticResearchAnnouncementSource({ url: '/x', fetchImpl: async () => Response.json([]) })
+  assert.equal(defaultId.id, 'static-json')
+  assert.deepEqual(await defaultId.load(), [])
+
+  const notFound = createStaticResearchAnnouncementSource({
+    url: '/x',
+    fetchImpl: async () => new Response('{}', { status: 404 }),
+  })
+  await assert.rejects(notFound.load(), /404/)
+  const badJson = createStaticResearchAnnouncementSource({
+    url: '/x',
+    fetchImpl: async () => new Response('not json', { status: 200 }),
+  })
+  await assert.rejects(badJson.load())
+  const badShape = createStaticResearchAnnouncementSource({
+    url: '/x',
+    fetchImpl: async () => Response.json({ items: 'nope' }),
+  })
+  await assert.rejects(badShape.load(), /invalid announcement feed/)
+})
+
+test('static JSON source drives the panel: loading skeleton → parsed rows with channel badges → error state', async (t) => {
+  const { root, document } = mount(t)
+  const manifest = {
+    version: 1,
+    items: [
+      { id: 'rel-next', type: 'release', channel: 'next', title: 'Next 版本', publishedAt: '2026-12-24' },
+      { id: 'rel-stable', type: 'release', channel: 'stable', title: 'Stable 版本', publishedAt: '2026-12-23' },
+    ],
+  }
+  let resolveFetch
+  const source = createStaticResearchAnnouncementSource({
+    url: '/werden/api/announcements',
+    fetchImpl: () => new Promise((resolve) => { resolveFetch = () => resolve(Response.json(manifest)) }),
+  })
+  await act(async () =>
+    root.render(React.createElement(ResearchAnnouncementCenter, { source, storageKey: null }))
+  )
+  const trigger = document.querySelector('[data-slot="announcement-trigger"]')
+  await act(async () => trigger.click())
+  assert.ok(document.querySelector('[data-slot="announcement-loading"]'), 'pending fetch shows the loading skeleton')
+  assert.equal(document.querySelector('[data-slot="announcement-summary"]').textContent, '正在加载…')
+  await act(async () => {
+    resolveFetch()
+    await Promise.resolve()
+  })
+  await flush()
+  assert.equal(document.querySelector('[data-slot="announcement-loading"]'), null)
+  const rows = [...document.querySelectorAll('[data-slot="announcement-item"]')]
+  assert.equal(rows.length, 2)
+  assert.equal(rows[0].querySelector('[data-slot="announcement-item-channel"]').textContent, 'Next')
+  assert.equal(rows[1].querySelector('[data-slot="announcement-item-channel"]').textContent, 'Stable')
+  assert.equal(trigger.getAttribute('aria-label'), '公告与版本更新，2 条未读')
+  assert.ok(trigger.querySelector('[data-slot="announcement-unread-dot"]'))
+
+  // A non-2xx static feed leaves the panel in the error state (never a fake empty state).
+  const failingSource = createStaticResearchAnnouncementSource({
+    url: '/werden/api/announcements',
+    fetchImpl: async () =>
+      new Response(JSON.stringify({ code: 'ANNOUNCEMENTS_UNAVAILABLE' }), { status: 503 }),
+  })
+  await act(async () =>
+    root.render(React.createElement(ResearchAnnouncementCenter, { source: failingSource, storageKey: null }))
+  )
+  await flush()
+  const error = document.querySelector('[data-slot="announcement-error"]')
+  assert.ok(error, '503 feed shows the error state')
+  assert.equal(error.getAttribute('role'), 'alert')
+  assert.match(error.textContent, /公告加载失败/)
+  assert.equal(trigger.getAttribute('aria-label'), '公告与版本更新')
+  assert.equal(trigger.querySelector('[data-slot="announcement-unread-dot"]'), null)
+})
+
+test('loader receives an AbortSignal and it is aborted on unmount', async (t) => {
+  const { root } = mount(t)
+  let received
+  const source = {
+    id: 'abort-probe',
+    load: (signal) => {
+      received = signal
+      return new Promise(() => {})
+    },
+  }
+  await act(async () =>
+    root.render(React.createElement(ResearchAnnouncementCenter, { source, storageKey: null }))
+  )
+  await flush()
+  assert.ok(received instanceof AbortSignal, 'source.load receives an AbortSignal')
+  assert.equal(received.aborted, false)
+  await act(async () => root.render(null))
+  assert.equal(received.aborted, true, 'unmount aborts the in-flight load')
+})
+
 test('controlled readIds defer state to the host and storageKey=null disables local persistence', async (t) => {
   const { root, document, window } = mount(t)
   const items = makeItems()
@@ -723,5 +901,9 @@ test('announcement sources use semantic tokens only and do not depend on boardui
   assert.match(component, /data-slot="announcement-error"/)
   assert.match(component, /data-slot="announcement-unread-dot"/)
   assert.match(component, /data-slot="announcement-list"/)
+  assert.match(component, /data-slot="announcement-item-channel"/)
+  assert.match(component, /data-slot="announcement-item-unread-dot"/)
+  assert.match(component, /data-slot="announcement-refresh"/)
   assert.match(component, /motion-reduce:/)
+  assert.match(component, /aria-live="polite"/)
 })

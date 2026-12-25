@@ -2,8 +2,8 @@
  * 科研工作台「公告与版本更新」数据契约、纯函数与本地公告源。
  *
  * 设计目标：
- * - 只描述数据，不绑定任何网络实现：本地模块、宿主桥、远端接口都实现同一个
- *   `ResearchAnnouncementLoader`，随时可以替换。
+ * - 只描述数据，不绑定任何网络实现：本地模块、静态 JSON（`createStaticResearchAnnouncementSource`）、
+ *   宿主桥或远端接口都实现同一个 `ResearchAnnouncementLoader`，随时可以替换。
  * - 不伪造上线内容：默认本地公告为空列表（面板显示空态）；`sampleResearchAnnouncements`
  *   只用于测试、组件画廊与截图，id 一律带 `sample-` 前缀。
  * - 已读状态只是本机 id 集合（localStorage 或宿主受控传入），不含用户身份与内容。
@@ -11,6 +11,9 @@
 
 /** 公告类型：官方公告 / 版本更新 / 外部链接。 */
 export type ResearchAnnouncementType = "announcement" | "release" | "link"
+
+/** 发布通道标识：`Stable`（稳定版）/ `Next`（下一版本预览）。 */
+export type ResearchAnnouncementChannel = "stable" | "next"
 
 /** 单条公告。`publishedAt` 为 ISO 8601 日期（YYYY-MM-DD）或带时间的 ISO 时间戳。 */
 export interface ResearchAnnouncement {
@@ -28,12 +31,17 @@ export interface ResearchAnnouncement {
   url?: string
   /** 置顶：排在最前，其余按发布日期倒序。 */
   pinned?: boolean
+  /** 发布通道（版本更新常用）：`Stable` / `Next`；缺省不显示通道标识。 */
+  channel?: ResearchAnnouncementChannel
 }
 
-/** 可替换的数据加载器。同步返回数组或 Promise 均可；抛出/拒绝时面板显示失败态并允许重试。 */
-export type ResearchAnnouncementLoader = () =>
-  | readonly ResearchAnnouncement[]
-  | Promise<readonly ResearchAnnouncement[]>
+/**
+ * 可替换的数据加载器。同步返回数组或 Promise 均可；抛出/拒绝时面板显示失败态并允许重试。
+ * 面板会传入 `AbortSignal`：数据源应在卸载/切换/刷新时中止进行中的请求。
+ */
+export type ResearchAnnouncementLoader = (
+  signal?: AbortSignal
+) => readonly ResearchAnnouncement[] | Promise<readonly ResearchAnnouncement[]>
 
 /** 公告数据源：宿主可以替换为远端、版本更新或宿主桥数据源。 */
 export interface ResearchAnnouncementSource {
@@ -46,7 +54,7 @@ export interface ResearchAnnouncementSource {
 export interface ResearchAnnouncementFeedOptions {
   /** 直接传入的公告列表（受控，优先于 `source`）。传入后不再调用数据源。 */
   items?: readonly ResearchAnnouncement[]
-  /** 数据源；缺省使用本地公告数据源（默认空列表）。 */
+  /** 数据源；缺省使用本地公告数据源（默认空列表）。请传稳定引用（模块常量 / useMemo），避免每次渲染都重新加载。 */
   source?: ResearchAnnouncementSource
   /** 受控已读 id 列表；缺省由组件读写本地存储。 */
   readIds?: readonly string[]
@@ -73,6 +81,12 @@ export const RESEARCH_ANNOUNCEMENT_TYPE_LABELS: Record<ResearchAnnouncementType,
   announcement: "公告",
   release: "版本更新",
   link: "链接",
+}
+
+/** 通道标识文案；与发布与运维约定一致，直接展示 `Stable` / `Next`。 */
+export const RESEARCH_ANNOUNCEMENT_CHANNEL_LABELS: Record<ResearchAnnouncementChannel, string> = {
+  stable: "Stable",
+  next: "Next",
 }
 
 export const RESEARCH_ANNOUNCEMENT_TITLE = "公告与版本更新"
@@ -144,6 +158,10 @@ function isAnnouncementType(value: unknown): value is ResearchAnnouncementType {
   )
 }
 
+function isAnnouncementChannel(value: unknown): value is ResearchAnnouncementChannel {
+  return value === "stable" || value === "next"
+}
+
 function compareAnnouncements(a: ResearchAnnouncement, b: ResearchAnnouncement): number {
   const pinnedDiff = Number(Boolean(b.pinned)) - Number(Boolean(a.pinned))
   if (pinnedDiff !== 0) return pinnedDiff
@@ -173,6 +191,8 @@ export function normalizeResearchAnnouncements(input: unknown): ResearchAnnounce
     const url = safeAnnouncementUrl(
       typeof record.url === "string" ? record.url : undefined
     )
+    // 未知通道值忽略而不是丢弃整条公告：内容仍可见，只是不显示通道标识。
+    const channel = isAnnouncementChannel(record.channel) ? record.channel : undefined
     out.push({
       id,
       type: record.type,
@@ -182,9 +202,29 @@ export function normalizeResearchAnnouncements(input: unknown): ResearchAnnounce
       ...(body ? { body } : {}),
       ...(url ? { url } : {}),
       ...(record.pinned === true ? { pinned: true } : {}),
+      ...(channel ? { channel } : {}),
     })
   }
   return out.sort(compareAnnouncements)
+}
+
+/** 公告 JSON 文稿：裸数组，或带 `items` 的对象（可附 `version`）。 */
+export interface ResearchAnnouncementManifest {
+  version?: number
+  items: readonly ResearchAnnouncement[]
+}
+
+/**
+ * 解析数据源返回值（裸数组或 `{ items }` 文稿）。
+ * 结构不合法的整份文稿会抛出错误，让面板进入失败态（并允许重试），而不是伪装成「暂无公告」。
+ */
+export function parseResearchAnnouncementFeed(input: unknown): ResearchAnnouncement[] {
+  if (Array.isArray(input)) return normalizeResearchAnnouncements(input)
+  if (input !== null && typeof input === "object") {
+    const items = (input as { items?: unknown }).items
+    if (Array.isArray(items)) return normalizeResearchAnnouncements(items)
+  }
+  throw new Error("invalid announcement feed: expected an array or { items: [] }")
 }
 
 /** 解析本机已读 id 列表（容错：非数组、坏 JSON、非字符串项都按空/忽略处理）。 */
@@ -280,6 +320,50 @@ export const localResearchAnnouncementSource: ResearchAnnouncementSource = Objec
   load: () => localResearchAnnouncements,
 })
 
+/** 同源静态 JSON 公告源的选项。 */
+export interface StaticResearchAnnouncementSourceOptions {
+  /** 同源静态 JSON 地址，例如宿主桥的 `/werden/api/announcements`。 */
+  url: string
+  /** 可注入的 fetch 实现（测试用）；缺省使用全局 `fetch`。 */
+  fetchImpl?: typeof fetch
+  /** 数据源标识，默认 `"static-json"`。 */
+  id?: string
+}
+
+/**
+ * 创建同源静态 JSON 公告源：`GET url` → 解析裸数组或 `{ version?, items: [] }` 文稿。
+ *
+ * - 非 2xx、非 JSON、结构不合法都会抛出，让面板显示失败态并允许重试；空 `items` 才是空态。
+ * - 同源 cookie 随请求发送（`credentials: "same-origin"`），不访问第三方域名。
+ * - 返回值是稳定的数据源对象，可放在模块级常量里直接传给 `announcements.source`。
+ */
+export function createStaticResearchAnnouncementSource(
+  options: StaticResearchAnnouncementSourceOptions
+): ResearchAnnouncementSource {
+  const { url, fetchImpl, id = "static-json" } = options
+  return {
+    id,
+    load: async (signal) => {
+      const fetcher: typeof fetch =
+        fetchImpl ?? ((input, init) => globalThis.fetch(input, init))
+      if (typeof globalThis.fetch !== "function" && fetchImpl === undefined) {
+        throw new Error("announcement source: fetch is unavailable")
+      }
+      const response = await fetcher(url, {
+        credentials: "same-origin",
+        headers: { Accept: "application/json" },
+        cache: "no-store",
+        ...(signal ? { signal } : {}),
+      })
+      if (!response.ok) {
+        throw new Error(`announcement source request failed: ${response.status}`)
+      }
+      const payload: unknown = await response.json()
+      return parseResearchAnnouncementFeed(payload)
+    },
+  }
+}
+
 /**
  * 演示样例（仅用于测试、组件画廊与截图，**不是上线内容**）。
  * 运行时不要接入；如果未来需要真实数据，请改 `localResearchAnnouncements` 或注入数据源。
@@ -288,6 +372,7 @@ export const sampleResearchAnnouncements: readonly ResearchAnnouncement[] = Obje
   Object.freeze({
     id: "sample-release-announcement-center",
     type: "release" as const,
+    channel: "stable" as const,
     title: "工作台新增公告与版本更新入口",
     summary: "顶栏右侧新增公告铃铛：可查看官方公告、版本更新与外部链接，并记录已读状态。",
     body: "点击顶栏右侧的铃铛即可展开公告面板。未读公告会显示提示点；打开条目或点击「全部已读」后，已读状态会保存在本机。",
