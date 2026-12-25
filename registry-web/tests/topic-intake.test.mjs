@@ -13,7 +13,7 @@ registerHooks({
   resolve(specifier, context, next) {
     const base = specifier.startsWith('@/registry/')
       ? new URL('../' + specifier.slice(2), import.meta.url)
-      : specifier.startsWith('./') && context.parentURL?.includes('/registry/')
+      : (specifier.startsWith('./') || specifier.startsWith('../')) && context.parentURL?.includes('/registry/')
         ? new URL(specifier, context.parentURL) : null
     if (base) {
       const path = ['.tsx', '.ts'].map(ext => new URL(base.href + ext)).find(existsSync)
