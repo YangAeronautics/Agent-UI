@@ -267,19 +267,47 @@ test('local announcement source stays empty (no fabricated launch content) and s
 test('channel labels, channel normalization and parseResearchAnnouncementFeed', () => {
   assert.deepEqual(RESEARCH_ANNOUNCEMENT_CHANNEL_LABELS, { stable: 'Stable', next: 'Next' })
   const normalized = normalizeResearchAnnouncements([
-    { id: 'stable', type: 'release', channel: 'stable', title: 'Stable', publishedAt: '2026-12-22' },
-    { id: 'next', type: 'release', channel: 'next', title: 'Next', publishedAt: '2026-12-21' },
+    { id: 'stable', type: 'release', channel: 'stable', version: ' 0.1.0-r5 ', title: 'Stable', publishedAt: '2026-12-22' },
+    { id: 'next', type: 'release', channel: 'next', version: '0.2.0-next.1', title: 'Next', publishedAt: '2026-12-21' },
     { id: 'unknown', type: 'release', channel: 'beta', title: '未知通道', publishedAt: '2026-12-20' },
-    { id: 'none', type: 'announcement', title: '普通公告', publishedAt: '2026-12-19' },
+    { id: 'none', type: 'announcement', version: '   ', title: '普通公告', publishedAt: '2026-12-19' },
   ])
   assert.equal(normalized.find((item) => item.id === 'stable').channel, 'stable')
+  assert.equal(normalized.find((item) => item.id === 'stable').version, '0.1.0-r5')
   assert.equal(normalized.find((item) => item.id === 'next').channel, 'next')
+  assert.equal(normalized.find((item) => item.id === 'next').version, '0.2.0-next.1')
   // Unknown channels are dropped from the item, but the announcement itself is kept.
   assert.equal(Object.hasOwn(normalized.find((item) => item.id === 'unknown'), 'channel'), false)
   assert.equal(Object.hasOwn(normalized.find((item) => item.id === 'none'), 'channel'), false)
+  // Blank or absent version is omitted from the normalized item.
+  assert.equal(Object.hasOwn(normalized.find((item) => item.id === 'unknown'), 'version'), false)
+  assert.equal(Object.hasOwn(normalized.find((item) => item.id === 'none'), 'version'), false)
 
   assert.equal(parseResearchAnnouncementFeed([]).length, 0)
+  assert.equal(parseResearchAnnouncementFeed({ schemaVersion: 1, items: [] }).length, 0)
   assert.equal(parseResearchAnnouncementFeed({ version: 1, items: [] }).length, 0)
+  // Envelope metadata (schemaVersion/channels) and optional per-item channel/version are accepted.
+  const envelope = parseResearchAnnouncementFeed({
+    schemaVersion: 1,
+    kind: 'werden-research-announcements',
+    channels: { stable: { latestTag: 'v0.1.0-r5' }, next: null },
+    items: [
+      {
+        id: 'release-v0.1.0-r5',
+        type: 'release',
+        channel: 'stable',
+        version: '0.1.0-r5',
+        title: 'v0.1.0-r5',
+        publishedAt: '2026-12-24T09:35:58Z',
+        url: 'https://github.com/YangAeronautics/Werden-Science/releases/tag/v0.1.0-r5',
+        pinned: true,
+      },
+    ],
+  })
+  assert.equal(envelope.length, 1)
+  assert.equal(envelope[0].channel, 'stable')
+  assert.equal(envelope[0].version, '0.1.0-r5')
+  assert.equal(envelope[0].pinned, true)
   assert.deepEqual(
     parseResearchAnnouncementFeed({ items: makeItems() }).map((item) => item.id),
     ['r-pinned', 'l-link', 'a-recent']
@@ -296,8 +324,8 @@ test('channel labels, channel normalization and parseResearchAnnouncementFeed', 
 test('channel badges render Stable / Next and rows without a channel stay unchanged', async (t) => {
   const { root, document } = mount(t)
   const items = [
-    { id: 'rel-stable', type: 'release', channel: 'stable', title: '稳定版', publishedAt: '2026-12-22' },
-    { id: 'rel-next', type: 'release', channel: 'next', title: '预览版', publishedAt: '2026-12-21' },
+    { id: 'rel-stable', type: 'release', channel: 'stable', version: '0.1.0-r5', title: '稳定版', publishedAt: '2026-12-22' },
+    { id: 'rel-next', type: 'release', channel: 'next', version: '0.2.0-next.1', title: '预览版', publishedAt: '2026-12-21' },
     { id: 'rel-bad', type: 'release', channel: 'beta', title: '未知通道', publishedAt: '2026-12-20' },
     { id: 'ann-plain', type: 'announcement', title: '普通公告', publishedAt: '2026-12-19' },
   ]
@@ -306,6 +334,9 @@ test('channel badges render Stable / Next and rows without a channel stay unchan
   await act(async () => document.querySelector('[data-slot="announcement-trigger"]').click())
   const rows = [...document.querySelectorAll('[data-slot="announcement-item"]')]
   assert.deepEqual(rows.map((row) => row.getAttribute('data-type')), ['release', 'release', 'release', 'announcement'])
+  assert.equal(rows[0].getAttribute('data-version'), '0.1.0-r5')
+  assert.equal(rows[1].getAttribute('data-version'), '0.2.0-next.1')
+  assert.equal(rows[2].getAttribute('data-version'), null)
   const stable = rows[0].querySelector('[data-slot="announcement-item-channel"]')
   assert.equal(stable.textContent, 'Stable')
   assert.equal(stable.getAttribute('data-channel'), 'stable')
