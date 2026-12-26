@@ -420,6 +420,8 @@ export interface AgentChatThreadProps {
   onOpenSource?: (sourceId: string) => void
   /** 点击正文中 [标题](werden:...) 或内联 `werden:...` 协议链接 */
   onActivateLink?: (href: string) => void
+  /** 渲染 Markdown 中本地/工作区图片路径（如相对路径或工作区文件路径） */
+  renderLocalImage?: (href: string, alt: string) => React.ReactNode
   className?: string
   viewportClassName?: string
 }
@@ -431,11 +433,13 @@ export interface AgentChatThreadProps {
 function StreamedMarkdown({
   text,
   onActivateLink,
+  renderLocalImage,
   citations,
   onOpenCitation,
 }: {
   text: string
   onActivateLink?: (href: string) => void
+  renderLocalImage?: (href: string, alt: string) => React.ReactNode
   citations?: Record<string, CitationAnchorItem>
   onOpenCitation?: (citation: CitationAnchorItem) => void
 }) {
@@ -447,6 +451,7 @@ function StreamedMarkdown({
       {...(citations ? { citations } : {})}
       {...(onOpenCitation ? { onOpenCitation } : {})}
       {...(onActivateLink ? { onActivateLink } : {})}
+      {...(renderLocalImage ? { renderLocalImage } : {})}
       className="w-full min-w-0 py-0.5"
     />
   )
@@ -1149,6 +1154,7 @@ export function AgentChatThread({
   onSelectPaper,
   onOpenSource,
   onActivateLink,
+  renderLocalImage,
   className,
   viewportClassName,
 }: AgentChatThreadProps) {
@@ -1453,6 +1459,7 @@ export function AgentChatThread({
                                 key={`txt-${idx}`}
                                 text={part.text}
                                 {...(onActivateLink ? { onActivateLink } : {})}
+                                {...(renderLocalImage ? { renderLocalImage } : {})}
                                 {...(mergedCitations ? { citations: mergedCitations } : {})}
                                 {...(onOpenCitation ? { onOpenCitation } : {})}
                               />

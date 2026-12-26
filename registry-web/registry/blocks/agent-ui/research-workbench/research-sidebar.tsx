@@ -20,6 +20,7 @@ import {
   SunIcon,
   UserRoundIcon,
   WalletIcon,
+  WrenchIcon,
   type LucideIcon,
 } from "lucide-react"
 
@@ -39,12 +40,13 @@ interface NavEntry {
   icon: LucideIcon
 }
 
-/** 左侧栏四个核心入口（对齐 block-agent-workspace 导航层级）。 */
+/** 左侧栏五个全局入口（对齐工作台导航层级：对话、智能体、素材库、科研能力库、工坊）。 */
 const MAIN_ENTRIES: NavEntry[] = [
   { screen: "home", label: "对话", icon: MessageSquareIcon },
   { screen: "capabilities", label: "智能体", icon: BotIcon },
   { screen: "library", label: "素材库", icon: ImagesIcon },
   { screen: "skills", label: "科研能力库", icon: BlocksIcon },
+  { screen: "workshop", label: "工坊", icon: WrenchIcon },
 ]
 
 const CHAT_SCREENS: ResearchScreen[] = ["home", "stream", "canvas"]

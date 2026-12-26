@@ -241,6 +241,7 @@ export function ResearchWorkbench({
   onAgentHubViewChange,
   agentHubCount,
   catalogImport,
+  workshopView,
   capabilityModules,
   settingsSections,
   runningAgentIds = [],
@@ -1190,6 +1191,22 @@ export function ResearchWorkbench({
             className="h-full"
           />
         )
+      case "workshop":
+        return (
+          <section
+            aria-label="创造工坊"
+            data-slot="research-workshop-view"
+            className="h-full min-h-0 min-w-0 overflow-auto bg-background p-5 text-foreground"
+          >
+            <div className="mx-auto w-full max-w-5xl">
+              {workshopView ?? (
+                <div className="rounded-xl border border-border/70 bg-card p-6 text-sm text-muted-foreground">
+                  尚未挂载创造工坊面板。
+                </div>
+              )}
+            </div>
+          </section>
+        )
       case "settings":
         return (
           <ResearchSettings
@@ -1327,9 +1344,11 @@ export function ResearchWorkbench({
         ? "素材库"
         : screen === "skills"
           ? "科研能力库"
-          : screen === "onboarding"
-            ? "环境就绪引导"
-            : undefined
+          : screen === "workshop"
+            ? "创造工坊"
+            : screen === "onboarding"
+              ? "环境就绪引导"
+              : undefined
 
   const secondaryCount =
     screen === "capabilities"
@@ -1384,11 +1403,11 @@ export function ResearchWorkbench({
       return {
         options: [
           { id: "catalog", label: "能力目录" },
-          ...(catalogImport != null ? [{ id: "import", label: "外部收编" }] : []),
+          ...(catalogImport != null ? [{ id: "import", label: "能力市场" }] : []),
           ...Array.from(capabilityViews, ([id, { label }]) => ({ id, label })),
         ],
         activeId: capabilityViewKey !== undefined && activeCapability ? capabilityViewKey : builtInSkillView,
-        label: capabilityViews.size ? "切换科研能力库视图" : "切换能力目录与外部收编",
+        label: capabilityViews.size ? "切换科研能力库视图" : "切换能力目录与能力市场",
         onChange: (id: string) => {
           if (id === "catalog" || (id === "import" && catalogImport != null)) {
             setSkillView(id)
