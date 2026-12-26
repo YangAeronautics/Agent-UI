@@ -382,8 +382,8 @@ function FeedbackLine({ feedback }: { feedback?: string | undefined }) {
 
 /**
  * Tab 4「模型路由」：只读 DSH 宿主当前可用的模型目录，供科研工作台选择默认对话/任务模型。
- * 模型 Provider、API Key 与模型目录完全归 DSH 所有；插件内不再提供「自配模型」或独立
- * 视觉模型密钥/端点表单，空目录或未配置时通过 `onOpenDshSettings`（缺省回退 `onReturnToHost`）
+ * 模型 Provider、API Key 与模型目录完全归 DSH 所有；插件内不提供独立的模型密钥/端点/模型 ID 表单，
+ * 空目录或未配置时通过 `onOpenDshSettings`（缺省回退 `onReturnToHost`）
  * 引导用户「返回 DSH 主界面」并到 DSH 设置 → 模型/提供方 完成配置（当前宿主无直接打开 DSH 设置的 API）。
  */
 export function ModelRoutingSettings({

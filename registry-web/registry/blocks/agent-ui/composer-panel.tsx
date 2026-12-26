@@ -199,7 +199,7 @@ export interface ComposerModelOption {
 
 /**
  * DSH 的一个模型服务商分组。模型 Provider 直接沿用 DSH 官方体系：
- * 插件内不再区分「Werden 云 / DSH 官方 / 自配模型」来源，也不接受独立注册的 provider。
+ * 插件内不区分模型来源，也不接受独立注册的 provider；分组数据只来自宿主传入的 DSH 模型目录。
  */
 export interface ComposerModelProvider {
   id: string
@@ -1483,7 +1483,7 @@ export function ComposerKnowledgeChip({ data }: { data: ComposerKnowledgeData })
  *
  * W458/W462 口径：模型 Provider 直接沿用 DSH 官方体系。
  * - 只列传入的 DSH 当前可用模型（providers 来自宿主 `/werden/api/models` 的 catalog，按服务商分组）。
- * - 不再有「Werden 云 / DSH 官方 / 自配模型」来源页签、云模型家族竖轨、云余额条与「登录启用云模型」。
+ * - 面板结构固定为「搜索 → 可选失败说明 → 服务商分组列表 → 底栏」，不展示来源页签、厂商竖轨或余额提示。
  * - 服务商加载失败 / 未配置 API Key（providerFailures）与空目录都给出说明，并通过可选的
  *   `onOpenDshSettings` 交还宿主（当前宿主实现为返回 DSH 主界面，并指引在 DSH 设置 → 模型/提供方 配置）；
  *   插件内不提供 API Key 或自建 provider 的配置表单。
@@ -1554,13 +1554,14 @@ function splitCatalogModelName(name: string): { label: string; section: string |
 
 /** 模型 id 通常是 `JSON.stringify([provider, modelId])`；搜索时同时匹配原始 modelId。 */
 function rawCatalogModelId(id: string): string {
+  let parsed: unknown
   try {
-    const parsed: unknown = JSON.parse(id)
-    if (Array.isArray(parsed) && typeof parsed[1] === "string") return parsed[1]
-  } catch {
+    parsed = JSON.parse(id)
+  } catch (_notJsonTuple) {
     // 不是 JSON 元组（例如画廊演示数据）时按原样搜索。
+    return id
   }
-  return id
+  return Array.isArray(parsed) && typeof parsed[1] === "string" ? parsed[1] : id
 }
 
 interface CatalogModelDisplayRow {
