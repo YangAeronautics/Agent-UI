@@ -155,7 +155,7 @@ function toPreview(pack: MarketPack): MarketPackPreview {
   }
 }
 
-export type ResearchMarketDemoScenario = "ready" | "degraded" | "empty"
+export type ResearchMarketDemoScenario = "ready" | "degraded" | "empty" | "failed"
 
 function createDemoClient(scenario: ResearchMarketDemoScenario): ResearchMarketClient {
   const installed = { datasets: [] as string[], agents: [] as string[], skills: [] as string[] }
@@ -164,6 +164,7 @@ function createDemoClient(scenario: ResearchMarketDemoScenario): ResearchMarketC
 
   return {
     catalog: ({ repo }) => {
+      if (scenario === "failed") return delay(null).then(() => Promise.reject(new Error("无法连接 GitHub（请求超时）")))
       const catalog: MarketCatalog = {
         repo,
         packs,
@@ -255,7 +256,14 @@ export function ResearchMarketDemo({
   withTopic?: boolean
   className?: string
 }) {
-  const client = React.useMemo(() => createDemoClient(scenario), [scenario])
+  const [override, setOverride] = React.useState<ResearchMarketDemoScenario | null>(null)
+  React.useEffect(() => {
+    // 画廊里用 ?market-scenario=failed|degraded|empty 预览其他状态。
+    const value = new URLSearchParams(window.location.search).get("market-scenario")
+    if (value === "failed" || value === "degraded" || value === "empty") setOverride(value)
+  }, [])
+  const effective = override ?? scenario
+  const client = React.useMemo(() => createDemoClient(effective), [effective])
   return (
     <ResearchMarket
       client={client}

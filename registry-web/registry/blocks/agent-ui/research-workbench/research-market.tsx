@@ -22,6 +22,7 @@ import {
   MessageSquareIcon,
   RefreshCwIcon,
   SearchIcon,
+  StoreIcon,
   ShieldAlertIcon,
   ShieldCheckIcon,
   SparklesIcon,
@@ -49,7 +50,7 @@ import {
   type ResearchMarketSection,
 } from "@/registry/lib/research-market-model"
 import { cn } from "@/registry/lib/utils"
-import { Alert, AlertDescription, AlertTitle } from "@/registry/ui/alert"
+import { Alert, AlertAction, AlertDescription, AlertTitle } from "@/registry/ui/alert"
 import { Badge } from "@/registry/ui/badge"
 import { Button } from "@/registry/ui/button"
 import {
@@ -90,6 +91,8 @@ export interface ResearchMarketProps {
   onDatasetAttached?: (result: MarketAttachResult) => void
   /** 已安装的团队包「去对话」。缺省时不显示该按钮。 */
   onUsePack?: (packId: string) => void
+  /** 投稿因缺少 GitHub 令牌降级时的「配置 GitHub 令牌」。缺省时显示文字指引。 */
+  onConfigureGithub?: () => void
   className?: string
 }
 
@@ -248,13 +251,18 @@ function MarketTabs<T extends string>({
     onChange(item.id)
     refs.current[next]?.focus()
   }
+  const selectedIndex = items.findIndex((i) => i.id === value)
+  React.useEffect(() => {
+    refs.current[selectedIndex]?.scrollIntoView({ block: "nearest", inline: "nearest" })
+  }, [selectedIndex])
   return (
     <div
       role="tablist"
       aria-label={label}
       onKeyDown={onKeyDown}
+      data-hide-scrollbar
       className={cn(
-        "flex min-w-0 items-center overflow-x-auto",
+        "flex min-w-0 items-center overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
         look === "pill" ? "gap-1" : "gap-4 border-b border-border/60",
       )}
     >
@@ -285,10 +293,10 @@ function MarketTabs<T extends string>({
                       : "border-transparent text-muted-foreground hover:bg-accent/60 hover:text-foreground",
                   )
                 : cn(
-                    "-mb-px h-9 border-b-2",
+                    "relative h-9 after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:rounded-full",
                     selected
-                      ? "border-foreground font-medium text-foreground"
-                      : "border-transparent text-muted-foreground hover:text-foreground",
+                      ? "font-medium text-foreground after:bg-foreground"
+                      : "text-muted-foreground hover:text-foreground",
                   ),
             )}
           >
@@ -316,6 +324,7 @@ export function ResearchMarket({
   onPackInstalled,
   onDatasetAttached,
   onUsePack,
+  onConfigureGithub,
   className,
 }: ResearchMarketProps) {
   const idBase = React.useId()
@@ -339,6 +348,7 @@ export function ResearchMarket({
   const [detailData, setDetailData] = React.useState<MarketItemDetail | null>(null)
 
   const [installModal, setInstallModal] = React.useState<MarketInstallPreview | null>(null)
+  const [installError, setInstallError] = React.useState<string | null>(null)
   const [attachConfirm, setAttachConfirm] = React.useState<DetailTarget | null>(null)
   const [busy, setBusy] = React.useState<ReadonlySet<string>>(new Set())
   const [copiedKey, setCopiedKey] = React.useState<string | null>(null)
@@ -454,11 +464,16 @@ export function ResearchMarket({
       }
     })
 
+  const closeInstall = () => {
+    setInstallModal(null)
+    setInstallError(null)
+  }
+
   const handleConfirmInstall = () => {
     if (!installModal) return
     const preview = installModal
     void runBusy("install", async () => {
-      setError(null)
+      setInstallError(null)
       try {
         const res = await client.confirmInstall({
           source: preview.source,
@@ -475,7 +490,7 @@ export function ResearchMarket({
         await loadMarket(repoSlug, true)
         await onPackInstalled?.()
       } catch (err) {
-        setError(`安装失败：${errorText(err)}`)
+        setInstallError(errorText(err))
       }
     })
   }
@@ -515,18 +530,9 @@ export function ResearchMarket({
       setExportReceipt(null)
       try {
         const res = await client.exportPack({ packId, createGithubPr, repo: repoSlug })
+        // 结果（含投稿降级）只在回执里说一次，不再在顶部重复。
+        setFeedback(null)
         setExportReceipt(res)
-        if (!createGithubPr) {
-          setFeedback({ tone: "success", title: "已导出离线包", body: "密钥和个人数据已经去掉，路径见下方回执。" })
-        } else if (res.pr.status === "created") {
-          setFeedback({ tone: "success", title: `已向 ${repoSlug} 投稿`, body: "Pull Request 已创建，审核通过后会出现在市场里。" })
-        } else {
-          setFeedback({
-            tone: "warning",
-            title: "没有投稿成功，只生成了离线包",
-            body: res.pr.reason ?? "GitHub 投稿未完成。",
-          })
-        }
       } catch (err) {
         setError(`导出失败：${errorText(err)}`)
       }
@@ -562,6 +568,8 @@ export function ResearchMarket({
   const workshopPacks = catalog?.workshopPacks ?? []
   const installedAgents = new Set(catalog?.installedState.agents ?? [])
   const repoDraftValid = REPO_PATTERN.test(repoDraft.trim())
+  /** 首次加载失败时错误由主区空态承载，不再在顶部重复。 */
+  const showTopError = error !== null && !(catalog === null && !detailTarget)
 
   const tabs: TabItem<ResearchMarketSection>[] = [
     { id: "datasets", label: "数据集", count: datasetCards.length, icon: DatabaseIcon },
@@ -619,45 +627,41 @@ export function ResearchMarket({
               <li
                 key={`${ds.source}:${ds.id}`}
                 data-slot="research-market-dataset-card"
-                role="button"
-                tabIndex={0}
-                aria-label={`查看数据集 ${ds.name} 的说明`}
-                onClick={() => openDatasetDetail(target)}
-                onKeyDown={(event) => {
-                  if (event.target !== event.currentTarget) return
-                  if (event.key === "Enter" || event.key === " ") {
-                    event.preventDefault()
-                    openDatasetDetail(target)
-                  }
-                }}
-                className="flex min-w-0 cursor-pointer flex-col gap-3 rounded-xl border border-border/80 bg-card p-4 text-card-foreground shadow-2xs outline-none transition-colors hover:border-border hover:bg-accent/35 focus-visible:ring-2 focus-visible:ring-ring/50 motion-reduce:transition-none"
+                className="relative flex min-w-0 flex-col gap-3 rounded-xl border border-border/80 bg-card p-4 text-card-foreground shadow-2xs transition-colors hover:border-border hover:bg-accent/35 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring/50 motion-reduce:transition-none"
               >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex min-w-0 items-center gap-2.5">
-                    <IconTile>
-                      <DatabaseIcon className="size-4" strokeWidth={1.5} />
-                    </IconTile>
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-medium">{ds.name}</p>
-                      <p className="mt-0.5 truncate text-xs text-muted-foreground">
-                        {ds.category} · <span className="font-mono">{ds.id}</span>
-                      </p>
-                    </div>
+                <div className="flex min-w-0 items-start gap-2.5">
+                  <IconTile>
+                    <DatabaseIcon className="size-4" strokeWidth={1.5} />
+                  </IconTile>
+                  <div className="min-w-0">
+                    <h3 className="line-clamp-2 text-sm font-medium">
+                      <button
+                        type="button"
+                        data-slot="research-market-dataset-open"
+                        onClick={() => openDatasetDetail(target)}
+                        className="cursor-pointer text-left outline-none after:absolute after:inset-0 after:rounded-xl"
+                      >
+                        {ds.name}
+                      </button>
+                    </h3>
+                    <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                      {ds.category} · {ds.license}
+                    </p>
                   </div>
-                  {ds.containsHumanOrPrivateData ? (
-                    <Badge variant="outline">
-                      <ShieldAlertIcon aria-hidden className="text-warning" />
-                      需申请原始数据
-                    </Badge>
-                  ) : null}
                 </div>
                 <p className="line-clamp-2 text-xs/relaxed text-muted-foreground">{ds.summary}</p>
+                {ds.containsHumanOrPrivateData ? (
+                  <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                    <ShieldAlertIcon aria-hidden className="size-3.5 shrink-0 text-warning" />
+                    只含字典和工具，原始数据需自行申请
+                  </p>
+                ) : null}
                 <div className="mt-auto flex items-center justify-between gap-2 border-t border-border/50 pt-2.5 text-xs text-muted-foreground">
                   <span className="min-w-0 truncate tabular-nums">
                     {ds.installed ? "已在资料库 · " : ""}
-                    {ds.fileCount} 个文件 · {ds.cliCount ?? 0} 个 CLI
+                    {ds.sizeLabel} · {ds.fileCount} 个文件
                   </span>
-                  {attachButton(target, "xs")}
+                  <span className="relative z-10">{attachButton(target, "xs")}</span>
                 </div>
               </li>
             )
@@ -773,14 +777,8 @@ export function ResearchMarket({
               <p className="line-clamp-3 text-xs/relaxed text-muted-foreground">{sk.description}</p>
               <div className="mt-auto flex items-center justify-between gap-2 border-t border-border/50 pt-2.5 text-xs text-muted-foreground">
                 <span className="inline-flex min-w-0 items-center gap-1.5">
-                  <StatusDot tone={sk.installed ? "success" : "muted"} />
-                  <span className="truncate">
-                    {sk.installed
-                      ? "已安装"
-                      : pack
-                        ? `需安装整包（${pack.agents.length} 名智能体、${pack.skills.length} 项技能）`
-                        : "需安装整包"}
-                  </span>
+                  {sk.installed ? <StatusDot tone="success" /> : null}
+                  <span className="truncate">{sk.installed ? "已安装" : "不能单独安装，随包一起装"}</span>
                 </span>
                 <Button
                   type="button"
@@ -790,7 +788,7 @@ export function ResearchMarket({
                   onClick={() => void openInstallReview("market", sk.packId)}
                 >
                   {isBusy(key) ? <Spinner /> : null}
-                  查看所属包
+                  {sk.installed ? "重新安装所属包" : "安装所属包…"}
                 </Button>
               </div>
             </li>
@@ -850,34 +848,48 @@ export function ResearchMarket({
               </Button>
             </div>
           ))}
-          <div className="flex items-center gap-1.5 border-t border-border/50 pt-2">
-            <StatusDot
-              tone={
-                exportReceipt.pr.status === "created"
-                  ? "success"
-                  : exportReceipt.pr.status === "not_requested"
-                    ? "muted"
-                    : "warning"
-              }
-            />
-            <span className={cn(exportReceipt.pr.degraded ? "text-warning" : "text-muted-foreground")}>
-              {exportReceipt.pr.status === "created"
-                ? "已创建 Pull Request"
-                : exportReceipt.pr.status === "not_requested"
-                  ? "没有投稿到市场"
-                  : `没有投稿：${exportReceipt.pr.reason ?? "GitHub 投稿未完成"}`}
-            </span>
-            {exportReceipt.pr.url ? (
-              <a
-                href={exportReceipt.pr.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="ml-auto font-medium text-foreground underline underline-offset-4"
-              >
-                打开 PR
-              </a>
-            ) : null}
-          </div>
+          {exportReceipt.pr.status === "credentials_missing" || exportReceipt.pr.status === "failed" ? (
+            <Alert variant="warning" role="status" data-slot="research-market-pr-degraded">
+              <ShieldAlertIcon aria-hidden />
+              <AlertTitle>没有投稿到市场</AlertTitle>
+              <AlertDescription>
+                <p>{exportReceipt.pr.reason ?? "GitHub 投稿没有完成。"}</p>
+                {exportReceipt.pr.status === "credentials_missing" ? (
+                  onConfigureGithub ? (
+                    <Button type="button" variant="outline" size="xs" onClick={onConfigureGithub}>
+                      配置 GitHub 令牌
+                    </Button>
+                  ) : (
+                    <p>在 DSH 设置的凭据里添加 GitHub 令牌后，再从「导出」里投稿一次。</p>
+                  )
+                ) : (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="xs"
+                    onClick={() => void handleExportPack(exportReceipt.packId, true)}
+                  >
+                    重试投稿
+                  </Button>
+                )}
+              </AlertDescription>
+            </Alert>
+          ) : (
+            <div className="flex items-center gap-1.5 border-t border-border/50 pt-2 text-muted-foreground">
+              <StatusDot tone={exportReceipt.pr.status === "created" ? "success" : "muted"} />
+              {exportReceipt.pr.status === "created" ? "已创建 Pull Request，审核通过后会出现在市场里" : "只导出了离线包，没有投稿"}
+              {exportReceipt.pr.url ? (
+                <a
+                  href={exportReceipt.pr.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="ml-auto font-medium text-foreground underline underline-offset-4"
+                >
+                  打开 PR
+                </a>
+              ) : null}
+            </div>
+          )}
         </section>
       ) : null}
 
@@ -922,14 +934,29 @@ export function ResearchMarket({
                 {wp.preview ? (
                   <p className="line-clamp-2 text-xs/relaxed text-muted-foreground">{wp.preview.meta.summary}</p>
                 ) : (
-                  <p className="rounded-md bg-destructive/10 p-2 text-xs/relaxed text-destructive">{wp.error}</p>
+                  <Alert variant="destructive">
+                    <AlertTitle>这个草稿包还不能用</AlertTitle>
+                    <AlertDescription>{wp.error ?? "包内容没有通过检查。"}</AlertDescription>
+                  </Alert>
                 )}
                 <div className="mt-auto flex items-center justify-between gap-2 border-t border-border/50 pt-2.5 text-xs text-muted-foreground">
                   <span className="min-w-0 truncate tabular-nums">
                     {wp.preview
                       ? `${wp.preview.agents.length} 名智能体 · ${wp.preview.skills.length} 项技能 · ${wp.preview.datasets.length} 个数据集`
-                      : "修好后刷新目录"}
+                      : "改好文件后重新检查"}
                   </span>
+                  {!wp.valid ? (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="xs"
+                      disabled={refreshing}
+                      onClick={() => void loadMarket(repoSlug, true)}
+                    >
+                      {refreshing ? <Spinner /> : <RefreshCwIcon aria-hidden />}
+                      重新检查
+                    </Button>
+                  ) : null}
                   {wp.valid ? (
                     <div className="flex shrink-0 items-center gap-1.5">
                       <DropdownMenu>
@@ -970,7 +997,7 @@ export function ResearchMarket({
   )
 
   const renderDetail = (target: DetailTarget) => (
-    <div data-slot="research-market-dataset-detail" className="space-y-4">
+    <div data-slot="research-market-dataset-detail" className="mx-auto max-w-3xl space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Button type="button" variant="ghost" size="xs" onClick={closeDetail}>
           <ArrowLeftIcon aria-hidden />
@@ -1081,6 +1108,24 @@ export function ResearchMarket({
   const renderSection = () => {
     if (detailTarget) return renderDetail(detailTarget)
     if (loading && !catalog) return <MarketLoading />
+    if (!catalog && error) {
+      return (
+        <Empty data-slot="research-market-load-failed">
+          <EmptyHeader>
+            <EmptyTitle>没能读取市场目录</EmptyTitle>
+            <EmptyDescription>
+              {error}
+              <br />
+              来源：<span className="font-mono">{repoSlug}</span>
+            </EmptyDescription>
+          </EmptyHeader>
+          <Button type="button" variant="outline" size="sm" onClick={() => void loadMarket(repoSlug)}>
+            <RefreshCwIcon aria-hidden />
+            重试
+          </Button>
+        </Empty>
+      )
+    }
     switch (effectiveSection) {
       case "datasets":
         return renderDatasets()
@@ -1099,7 +1144,7 @@ export function ResearchMarket({
       className={cn("@container/market flex h-full min-h-0 w-full flex-col bg-background text-foreground", className)}
     >
       {/* 工具条：分类页签 + 搜索 + 市场来源 */}
-      <div className="flex h-11 shrink-0 items-center justify-between gap-3 border-b border-border/60 px-3">
+      <div className="flex min-h-11 shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-b border-border/60 px-3 py-1.5 @xl/market:flex-nowrap @xl/market:py-0">
         {mode === "workshop" ? (
           <h2 className="flex items-center gap-2 truncate text-sm font-medium" id={`${idBase}-tab-workshop`}>
             <FolderArchiveIcon aria-hidden className="size-4 text-muted-foreground" />
@@ -1117,8 +1162,8 @@ export function ResearchMarket({
           />
         )}
 
-        <div className="flex shrink-0 items-center gap-1">
-          <label className="flex h-8 w-32 items-center gap-2 rounded-md border border-border/80 bg-card px-2.5 text-xs transition-colors focus-within:ring-2 focus-within:ring-ring/40 @xl/market:w-56">
+        <div className="flex w-full items-center gap-1 @xl/market:w-auto @xl/market:shrink-0">
+          <label className="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-md border border-border/80 bg-card px-2.5 text-xs transition-colors focus-within:ring-2 focus-within:ring-ring/40 @xl/market:w-56 @xl/market:flex-none">
             <SearchIcon aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
             <span className="sr-only">搜索科研市场</span>
             <input
@@ -1140,8 +1185,10 @@ export function ResearchMarket({
             }}
           >
             <PopoverTrigger asChild>
-              <Button type="button" variant="ghost" size="icon-sm" aria-label={`市场来源：${repoSlug}`}>
-                {refreshing || loading ? <Spinner /> : <RefreshCwIcon aria-hidden />}
+              <Button type="button" variant="ghost" size="sm" aria-label={`市场来源：${repoSlug}，点击更改`}>
+                {refreshing || loading ? <Spinner /> : <StoreIcon aria-hidden />}
+                <span className="hidden max-w-40 truncate font-mono @3xl/market:inline">{repoSlug}</span>
+                <ChevronDownIcon aria-hidden />
               </Button>
             </PopoverTrigger>
             <PopoverContent align="end" className="w-80">
@@ -1181,7 +1228,7 @@ export function ResearchMarket({
       </div>
 
       {/* 反馈区：固定在工具条下方，长列表里滚动时也看得到 */}
-      {catalog?.degraded || feedback || error ? (
+      {catalog?.degraded || feedback || showTopError ? (
         <div className="shrink-0 space-y-2 border-b border-border/60 px-3 py-2">
           {catalog?.degraded && catalog.reason ? (
             <Alert variant="warning" role="status" data-slot="research-market-degraded">
@@ -1197,41 +1244,27 @@ export function ResearchMarket({
             </Alert>
           ) : null}
           {feedback ? (
-            <div className="relative">
             <Alert variant={feedback.tone} role="status" data-slot="research-market-notice">
               {feedback.tone === "success" ? <CheckIcon aria-hidden /> : <ShieldAlertIcon aria-hidden />}
               <AlertTitle>{feedback.title}</AlertTitle>
               {feedback.body ? <AlertDescription>{feedback.body}</AlertDescription> : null}
-              </Alert>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-xs"
-                aria-label="关闭这条提示"
-                className="absolute top-2.5 right-2.5"
-                onClick={() => setFeedback(null)}
-              >
-                <XIcon aria-hidden />
-              </Button>
-            </div>
+              <AlertAction>
+                <Button type="button" variant="ghost" size="icon-xs" aria-label="关闭这条提示" onClick={() => setFeedback(null)}>
+                  <XIcon aria-hidden />
+                </Button>
+              </AlertAction>
+            </Alert>
           ) : null}
-          {error ? (
-            <div className="relative">
+          {showTopError ? (
             <Alert variant="destructive" data-slot="research-market-error">
               <AlertTitle>出错了</AlertTitle>
               <AlertDescription>{error}</AlertDescription>
-              </Alert>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-xs"
-                aria-label="关闭错误提示"
-                className="absolute top-2.5 right-2.5"
-                onClick={() => setError(null)}
-              >
-                <XIcon aria-hidden />
-              </Button>
-            </div>
+              <AlertAction>
+                <Button type="button" variant="ghost" size="icon-xs" aria-label="关闭错误提示" onClick={() => setError(null)}>
+                  <XIcon aria-hidden />
+                </Button>
+              </AlertAction>
+            </Alert>
           ) : null}
         </div>
       ) : null}
@@ -1250,7 +1283,7 @@ export function ResearchMarket({
       <Dialog
         open={installModal !== null}
         onOpenChange={(open) => {
-          if (!open && !isBusy("install")) setInstallModal(null)
+          if (!open && !isBusy("install")) closeInstall()
         }}
       >
         {installModal ? (
@@ -1265,6 +1298,19 @@ export function ResearchMarket({
 
             <DialogBody>
               <div className="space-y-4 text-xs">
+                {installError ? (
+                  <Alert variant="destructive">
+                    <AlertTitle>安装失败</AlertTitle>
+                    <AlertDescription>{installError}</AlertDescription>
+                  </Alert>
+                ) : null}
+                {!installModal.runtimes.python.available ? (
+                  <Alert variant="warning">
+                    <ShieldAlertIcon aria-hidden />
+                    <AlertTitle>本机没有 Python 3</AlertTitle>
+                    <AlertDescription>可以先装，但数据集的命令行工具要等装好 Python 3 后才能用。</AlertDescription>
+                  </Alert>
+                ) : null}
                 <section className="space-y-1.5">
                   <h4 className="font-medium text-muted-foreground">本机环境</h4>
                   <ul className="space-y-1">
@@ -1274,13 +1320,13 @@ export function ResearchMarket({
                       <span className={installModal.runtimes.python.available ? "text-muted-foreground" : "text-warning"}>
                         {installModal.runtimes.python.available
                           ? (installModal.runtimes.python.version ?? "已就绪")
-                          : "没有找到。数据集的命令行工具需要它，请先安装 Python 3。"}
+                          : "没有找到"}
                       </span>
                     </li>
                     <li className="flex items-center gap-2">
-                      <StatusDot tone={installModal.runtimes.rscript.available ? "success" : "warning"} />
+                      <StatusDot tone={installModal.runtimes.rscript.available ? "success" : "muted"} />
                       <span className="w-16 text-foreground">R</span>
-                      <span className={installModal.runtimes.rscript.available ? "text-muted-foreground" : "text-warning"}>
+                      <span className="text-muted-foreground">
                         {installModal.runtimes.rscript.available
                           ? (installModal.runtimes.rscript.version ?? "已就绪")
                           : "没有安装，统计会改用 Python 计算。"}
@@ -1301,14 +1347,22 @@ export function ResearchMarket({
                             <span className="mr-1.5 text-muted-foreground">{depthLabel(ag.depthHint)}</span>
                             <span className="font-medium text-foreground">{ag.name}</span>
                           </span>
-                          <Badge variant={ag.readOnlyAuditor ? "secondary" : "outline"}>
-                            {ag.readOnlyAuditor ? <ShieldCheckIcon aria-hidden /> : null}
-                            {permissionLabel(ag.effectiveDefaultPermission, ag.readOnlyAuditor)}
-                          </Badge>
+                          {ag.readOnlyAuditor || ag.effectiveDefaultPermission !== "ask" ? (
+                            <Badge variant={ag.readOnlyAuditor ? "secondary" : "outline"}>
+                              {ag.readOnlyAuditor ? (
+                                <ShieldCheckIcon aria-hidden />
+                              ) : (
+                                <ShieldAlertIcon aria-hidden className="text-warning" />
+                              )}
+                              {permissionLabel(ag.effectiveDefaultPermission, ag.readOnlyAuditor)}
+                            </Badge>
+                          ) : null}
                         </li>
                       ))}
                     </ul>
-                    <p className="text-muted-foreground">这些智能体都不能改动 Werden 的系统数据目录。</p>
+                    <p className="text-muted-foreground">
+                      没有标注的智能体改动文件前都会先问你。所有智能体都不能改动 Werden 的系统数据目录。
+                    </p>
                   </section>
                 ) : null}
 
@@ -1351,7 +1405,7 @@ export function ResearchMarket({
                 variant="outline"
                 size="sm"
                 disabled={isBusy("install")}
-                onClick={() => setInstallModal(null)}
+                onClick={closeInstall}
               >
                 取消
               </Button>
@@ -1363,7 +1417,13 @@ export function ResearchMarket({
                 onClick={handleConfirmInstall}
               >
                 {isBusy("install") ? <Spinner /> : null}
-                {isBusy("install") ? "安装中…" : "确认安装"}
+                {isBusy("install")
+                  ? "安装中…"
+                  : installError
+                    ? "重试安装"
+                    : installModal.runtimes.python.available
+                      ? "确认安装"
+                      : "仍然安装"}
               </Button>
             </DialogFooter>
           </DialogContent>
