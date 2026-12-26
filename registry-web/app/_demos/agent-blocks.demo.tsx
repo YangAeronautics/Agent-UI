@@ -659,14 +659,14 @@ export const COMPOUND_BLOCK_ENTRIES: ShowcaseEntry[] = [
     usageSnippet: `<ResearchAgentHub {...hubProps} />`, render: () => <TeamHubDemo />,
   },
   {
-    id: "block-research-market", group: "L2 · 智能体复合块", navTitle: "科研市场", title: "科研市场（数据集 / 智能体团队 / 技能 / 创造工坊）",
+    id: "block-research-market", group: "L2 · 智能体复合块", navTitle: "科研市场", title: "科研市场（社区市场 + 创造工坊）",
     badge: "Werden 移植", sourceOrigin: "custom-block",
     registryName: "block-research-market", sourcePath: "registry-web/registry/blocks/agent-ui/research-workbench/research-market.tsx",
-    description: "浏览市场仓库里的数据集、智能体团队与技能，装载前复核权限与本机运行环境；创造工坊里的本地草稿包可以热装载、脱敏导出或投稿 PR。后端经 client 适配器注入。",
-    keywords: "research market dataset agent team skill workshop install review 科研市场 数据集 智能体 技能 创造工坊 安装 复核",
+    description: "读社区仓库 werden-science-community 的智能体、Skill 与插件，逐件预览权限、依赖和冲突后导入；创造工坊管理本机草稿包（可带数据集）的安装、脱敏导出与投稿，并能上传 SKILL.md 和插件清单。后端经 client 适配器注入。",
+    keywords: "research market community registry agent skill plugin workshop upload review 科研市场 社区 智能体 技能 插件 创造工坊 上传 投稿",
     usageSnippet: `import { ResearchMarket } from "@/components/blocks/agent-ui/research-workbench/research-market"
 
-<ResearchMarket client={marketClient} mode="all" activeTopicId={topicId} activeTopicTitle={topicTitle} />`,
+<ResearchMarket client={marketClient} mode="all" onOpenAgents={openAgents} />`,
     render: () => <ResearchMarketDemo className="h-[720px]" />,
   },
   {

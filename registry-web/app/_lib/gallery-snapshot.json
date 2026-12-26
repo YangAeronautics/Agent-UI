@@ -2650,13 +2650,14 @@
         "alert",
         "badge",
         "button",
+        "checkbox",
         "dialog",
         "dropdown-menu",
         "empty",
         "input",
-        "markdown-view",
-        "popover",
+        "label",
         "research-market-model",
+        "select",
         "skeleton",
         "utils"
       ]

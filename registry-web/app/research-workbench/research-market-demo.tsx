@@ -2,245 +2,256 @@
 
 /**
  * 科研市场画廊演示：用内存假后端实现 `ResearchMarketClient`。
- * 货架数据改写自 Werden-Science `scripts/market-template/catalog.json`（医学老年队列包、中医临床包），
- * 文案有缩写，成员层级与哈希为演示值。
+ * 社区条目摘自 `YangAeronautics/werden-science-community` 的 `registry.json`（2026-12-22），
+ * 预览里的成员、权限与 SKILL.md 正文是演示值。
  */
 
 import * as React from "react"
 
 import {
   ResearchMarket,
-  type MarketCatalog,
-  type MarketPack,
-  type MarketPackPreview,
+  type AgentImportPreview,
+  type CommunityItem,
   type ResearchMarketClient,
   type ResearchMarketMode,
+  type SkillImportPreview,
+  type WorkshopPack,
+  type WorkshopPackPreview,
 } from "@/registry/blocks/agent-ui/research-workbench/research-market"
 
-const MEDICAL_PACK: MarketPack = {
-  packId: "medical-aging-pack",
-  name: "医学老年公共队列科研旗舰包",
-  version: "1.1.0",
-  author: "Werden Science",
-  license: "MIT",
-  category: "医学·公共卫生",
-  summary:
-    "7 大老年公共队列字典与控制 CLI、L1 总控加 4 名专职成员（构想 / 试跑 / 建模 / 只读审计），以及医学专图、统计、审计与 STROBE 写作技能。",
-  tags: ["medical", "cohort", "epidemiology", "strobe"],
-  manifestSha256: "3e76c51779768dc1eab8c9b6478ab207aef52a28faa73ba5fbef24dc2e7f894d",
-  datasets: [
-    {
-      id: "medical-aging-cohorts",
-      name: "全球七大老年公共健康追踪队列知识与控制库",
-      category: "医学·公共卫生",
-      sizeLabel: "字典包 <5MB",
-      license: "MIT / 各队列 DUA",
-      containsHumanOrPrivateData: true,
-      summary:
-        "覆盖 CHARLS、HRS、ELSA、SHARE、KLoSA、LASI、MHAS 七大纵向老年队列的五层变量字典、标准疾病表型配方、跨国可比矩阵与隐私安全控制 CLI。",
-      fileCount: 8,
-      cliCount: 1,
-    },
-  ],
-  agents: [
-    { id: "medical-cohort-lead", name: "医学队列研究总控", role: "统筹派活", depthHint: "L1", readOnlyAuditor: false },
-    { id: "medical-ideator", name: "医学 Idea 构想研究员", role: "选题构想", depthHint: "L2", readOnlyAuditor: false },
-    { id: "medical-mvp-pilot", name: "医学 MVP 分层试跑研究员", role: "分层试跑", depthHint: "L2", readOnlyAuditor: false },
-    { id: "medical-experimenter", name: "医学队列正式实验员", role: "正式建模", depthHint: "L2", readOnlyAuditor: false },
-    { id: "medical-auditor", name: "医学科研独立质量审计官", role: "只读审计", depthHint: "L2", readOnlyAuditor: true },
-  ],
-  skills: [
-    { id: "medical-cohort-plotting", name: "medical-cohort-plotting", description: "Table 1、跨波次时间轴、STROBE 纳排流程图与 HR 森林图，图表源数据绑定冻结实验结果。" },
-    { id: "medical-epi-stats", name: "medical-epi-stats", description: "SAP 冻结校验、cloglog / Cox 主模型、绝对风险差含 95%CI、竞争风险敏感性分析与跨队列合并。" },
-    { id: "medical-independent-audit", name: "medical-independent-audit", description: "7 项致命错误码硬核查，独立重算并核对表图与正文数字。" },
-    { id: "medical-strobe-manuscript", name: "medical-strobe-manuscript", description: "IMRaD 成文与 22 项 STROBE 核对表，导出八分册投稿包。" },
-  ],
-}
+const COMMUNITY: CommunityItem[] = [
+  {
+    kind: "agent",
+    id: "community/yangaeronautics/medical-cohort-lead",
+    version: "1.1.0",
+    name: "医学老年公共队列科研旗舰包 · 智能体团队",
+    description:
+      "医学老年公共队列研究智能体团队：总控、构想、MVP 分层试跑、正式统计与独立只读质量审计；含方法学 Skill 说明。社区轻量包不包含数据集、CLI 与 Python 脚本。",
+    license: "MIT",
+    publisher: "Werden Science",
+    sha256: "de2cfd2b5cc1d6f4e3afa6c313dc91467515ec870d0c4cffa37f0ee3424b9778",
+    bytes: 58036,
+    path: "packages/yangaeronautics/medical-cohort-lead/1.1.0/agent.werden-agent.zip",
+  },
+  {
+    kind: "agent",
+    id: "community/yangaeronautics/tcm-study-lead",
+    version: "1.0.0",
+    name: "中医临床辨证队列科研样板包 · 智能体团队",
+    description:
+      "中医临床辨证队列研究智能体团队：总控、辨证疗效统计员与独立只读审计员；含证候统计方法学 Skill 说明。社区轻量包不包含数据集、CLI 与 Python 脚本。",
+    license: "MIT",
+    publisher: "Werden Science",
+    sha256: "346bf478c671fb34a45f11a00252ea24c260de433badb8953b2b3f59de6b3ec0",
+    bytes: 13803,
+    path: "packages/yangaeronautics/tcm-study-lead/1.0.0/agent.werden-agent.zip",
+  },
+  {
+    kind: "agent",
+    id: "community/yangaeronautics/werden-evidence-review",
+    version: "1.0.0",
+    name: "证据审阅员",
+    description: "公开证据审阅",
+    license: "MIT",
+    publisher: "Werden Science Community",
+    sha256: "db53ed0e29165379155b63d1d19def4c1b85493a591ea3c80dc51a7add05966b",
+    bytes: 1454,
+    path: "packages/yangaeronautics/werden-evidence-review/1.0.0/agent.werden-agent.zip",
+  },
+  {
+    kind: "skill",
+    id: "community/yangaeronautics/public-evidence-check",
+    version: "1.0.0",
+    name: "public-evidence-check",
+    description: "仅依据用户提供的公开证据，逐条核对主张与出处，标注支持、矛盾或无法确认。",
+    license: "MIT",
+    publisher: "Werden Science Community",
+    sha256: "abca5a1cc8fc1900602dffc25d6e1f0f3d7141664fda6f1da45f3a63fd59256e",
+    bytes: 1264,
+    path: "packages/yangaeronautics/public-evidence-check/1.0.0/skill.werden-skill.zip",
+  },
+]
 
-const TCM_PACK: MarketPack = {
-  packId: "tcm-clinical-pack",
-  name: "中医临床辨证队列科研样板包",
-  version: "1.0.0",
-  author: "Werden Science",
-  license: "MIT",
-  category: "中医学·临床评价",
-  summary: "标准证候与四诊字段字典、小样本自动脱敏统计 CLI，以及 1 队长 + 1 统计员 + 1 独立只读审计员的研究团队。",
-  tags: ["tcm", "syndrome", "cohort"],
-  manifestSha256: "8a1f0c2e44b9d7a35e6f1b0c9d2e3f4a5b6c7d8e9f0a1b2c3d4e5f6a7b8c9d0e",
-  datasets: [
-    {
-      id: "tcm-syndrome-cohort",
-      name: "中医临床辨证队列标准证候与四诊字段库",
-      category: "中医学·临床评价",
-      sizeLabel: "字段字典包 <2MB",
-      license: "MIT / 机构伦理协议",
-      containsHumanOrPrivateData: true,
-      summary: "标准化中医证候分类、四诊字段字典、缺失与未辨证编码规范，以及 0<n<5 自动脱敏统计的纯 Python CLI。",
-      fileCount: 4,
-      cliCount: 1,
-    },
-  ],
-  agents: [
-    { id: "tcm-study-lead", name: "中医辨证队列研究总控", role: "统筹派活", depthHint: "L1", readOnlyAuditor: false },
-    { id: "tcm-experimenter", name: "中医辨证疗效统计员", role: "疗效统计", depthHint: "L2", readOnlyAuditor: false },
-    { id: "tcm-auditor", name: "中医证候统计独立审计官", role: "只读审计", depthHint: "L2", readOnlyAuditor: true },
-  ],
-  skills: [
-    { id: "tcm-syndrome-stats", name: "tcm-syndrome-stats", description: "证候分组与疗效统计（小样本自动脱敏、率与均值差含 95%CI）及独立复算审计。" },
-  ],
-}
-
-const WORKSHOP_PREVIEW: MarketPackPreview = {
+const WORKSHOP_PREVIEW: WorkshopPackPreview = {
   meta: {
     id: "materials-dft-pack",
     name: "材料计算 DFT 入门包",
     version: "0.1.0",
     author: "本地创作者",
     license: "MIT",
-    category: "材料·计算",
     summary: "VASP 输入模板与收敛检查 CLI，带一名只读审计员。",
   },
   manifestSha256: "5c4d3e2f1a0b9c8d7e6f5a4b3c2d1e0f9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d",
-  datasets: [],
+  datasets: [{ id: "dft-benchmarks", name: "DFT 基准结构集", containsHumanOrPrivateData: false }],
   agents: [
-    { id: "dft-lead", name: "DFT 计算总控", role: "统筹", depthHint: "L1", readOnlyAuditor: false, effectiveDefaultPermission: "ask", skills: [] },
-    { id: "dft-auditor", name: "收敛性只读审计员", role: "审计", depthHint: "L2", readOnlyAuditor: true, effectiveDefaultPermission: "restrict", skills: [] },
+    { id: "dft-lead", name: "DFT 计算总控", depthHint: "L1", readOnlyAuditor: false, effectiveDefaultPermission: "ask" },
+    { id: "dft-auditor", name: "收敛性只读审计员", depthHint: "L2", readOnlyAuditor: true, effectiveDefaultPermission: "restrict" },
   ],
-  skills: [{ id: "dft-convergence-check", name: "dft-convergence-check", description: "检查 k 点与截断能收敛。" }],
+  skills: [{ id: "dft-convergence-check", name: "DFT 收敛检查" }],
 }
 
-const README = `# 全球七大老年公共健康追踪队列知识与控制库
+const SKILL_BODY = `---
+name: public-evidence-check
+description: 仅依据用户提供的公开证据，逐条核对主张与出处。
+---
 
-覆盖 **CHARLS、HRS、ELSA、SHARE、KLoSA、LASI、MHAS**。本包只分发变量字典与控制 CLI，原始微数据需研究者按各队列 DUA 申请后本地只读绑定。
+# 公开证据核对
 
-| 层级 | 内容 |
-| --- | --- |
-| L1 | 人口学与波次 |
-| L2 | 慢病与功能 |
-| L3 | 认知与心理 |
-
-> 单元格 n<5 的结果会被 CLI 自动隐藏。`
-
-const CLI_USAGE = `## 安装
-
-\`\`\`bash
-python cli/aging_cohort_cli.py --help
-# 按字段名搜索，核验变量真实存在
-python cli/aging_cohort_cli.py search --cohort CHARLS --field adl
-\`\`\``
+1. 把用户给的主张拆成可以单独核对的句子。
+2. 每句只在用户提供的材料里找出处，标注「支持 / 矛盾 / 无法确认」。
+3. 不引用材料以外的来源。`
 
 function delay<T>(value: T, ms = 450): Promise<T> {
   return new Promise((resolve) => setTimeout(() => resolve(value), ms))
 }
 
-function toPreview(pack: MarketPack): MarketPackPreview {
+function agentPreview(item: CommunityItem): AgentImportPreview {
+  const members =
+    item.id.endsWith("medical-cohort-lead")
+      ? [
+          { id: "medical-cohort-lead", name: "医学队列研究总控", role: "统筹派活" },
+          { id: "medical-ideator", name: "医学 Idea 构想研究员", role: "选题构想" },
+          { id: "medical-mvp-pilot", name: "医学 MVP 分层试跑研究员", role: "分层试跑" },
+          { id: "medical-experimenter", name: "医学队列正式实验员", role: "正式建模" },
+          { id: "medical-auditor", name: "医学科研独立质量审计官", role: "只读审计" },
+        ]
+      : [{ id: item.id.split("/").at(-1) ?? item.id, name: item.name, role: "审阅" }]
   return {
-    meta: {
-      id: pack.packId,
-      name: pack.name,
-      version: pack.version,
-      author: pack.author,
-      license: pack.license,
-      category: pack.category,
-      summary: pack.summary,
+    kind: "agent",
+    manifest: {
+      id: item.id,
+      name: item.name,
+      version: item.version,
+      license: item.license,
+      description: item.description,
+      entryAgentId: members[0]?.id ?? item.id,
+      publisher: { id: "yangaeronautics", displayName: item.publisher },
+      permissions: { dataScopes: ["当前课题的文献与对象"], write: "ask", network: "deny", subprocess: false, credentials: [] },
+      dependencies: { skills: item.id.endsWith("medical-cohort-lead") ? ["medical-epi-stats"] : [], plugins: [], mcp: [] },
     },
-    manifestSha256: pack.manifestSha256,
-    datasets: pack.datasets,
-    agents: pack.agents.map((a) => ({
-      ...a,
-      effectiveDefaultPermission: a.readOnlyAuditor ? "restrict" : "ask",
-      skills: [],
-    })),
-    skills: pack.skills,
+    agents: members,
+    findings: [],
+    canConfirm: true,
+    previewToken: `token-${item.id}`,
+    conflicts: item.id.endsWith("werden-evidence-review") ? ["werden-evidence-review"] : [],
+    sha256: item.sha256,
+  }
+}
+
+function skillPreview(item: CommunityItem, source: "community" | "upload"): SkillImportPreview {
+  return {
+    kind: "skill",
+    manifest: {
+      id: item.id,
+      name: item.name,
+      version: item.version,
+      license: item.license,
+      description: item.description,
+      publisher: { id: "yangaeronautics", displayName: item.publisher },
+    },
+    content: SKILL_BODY,
+    sha256: item.sha256,
+    bytes: item.bytes,
+    findings:
+      source === "upload"
+        ? [{ code: "PRIVATE_PATH", message: "第 9 行出现了本机绝对路径 C:/Users/…，投稿前请删掉。", severity: "warning" }]
+        : [],
+    canConfirm: true,
+    previewToken: `token-${item.id}`,
+    ...(source === "upload" ? { archiveBase64: "", filename: "skill.werden-skill.zip" } : {}),
   }
 }
 
 export type ResearchMarketDemoScenario = "ready" | "degraded" | "empty" | "failed"
 
 function createDemoClient(scenario: ResearchMarketDemoScenario): ResearchMarketClient {
-  const installed = { datasets: [] as string[], agents: [] as string[], skills: [] as string[] }
-  const packs = scenario === "empty" ? [] : [MEDICAL_PACK, TCM_PACK]
-  const findPack = (id: string) => packs.find((p) => p.packId === id)
+  const installedSkills = new Set<string>()
+  const workshop: WorkshopPack[] =
+    scenario === "empty"
+      ? []
+      : [
+          { slug: "materials-dft-pack", valid: true, preview: WORKSHOP_PREVIEW },
+          { slug: "half-done-pack", valid: false, error: "pack.json 缺少 license 字段，补齐后才能安装或分享。" },
+        ]
 
   return {
-    catalog: ({ repo }) => {
-      if (scenario === "failed") return delay(null).then(() => Promise.reject(new Error("无法连接 GitHub（请求超时）")))
-      const catalog: MarketCatalog = {
-        repo,
-        packs,
-        installedDatasets: [],
-        installedState: { datasets: [...installed.datasets], agents: [...installed.agents], skills: [...installed.skills] },
-        workshopPacks:
-          scenario === "empty"
-            ? []
-            : [
-                { slug: "materials-dft-pack", valid: true, preview: WORKSHOP_PREVIEW },
-                { slug: "half-done-pack", valid: false, error: "pack.json 缺少 license 字段，补齐后才能装载或导出。" },
-              ],
-        degraded: scenario === "degraded",
-        reason: scenario === "degraded" ? "GitHub 市场仓库暂时无法访问，当前显示的是上次缓存的目录。" : null,
-      }
-      return delay(catalog)
+    searchCommunity: ({ query }) => {
+      if (scenario === "failed" || scenario === "degraded")
+        return delay(null).then(() => Promise.reject(new Error("无法连接 GitHub（请求超时）")))
+      if (scenario === "empty") return delay([])
+      const q = query.trim().toLowerCase()
+      return delay(COMMUNITY.filter((c) => !q || `${c.name} ${c.description} ${c.publisher}`.toLowerCase().includes(q)))
     },
-    itemDetail: ({ source, id, datasetId }) =>
+    localSkills: () =>
+      delay([
+        ...[...installedSkills].map((id) => ({ id, description: "从社区导入" })),
+        { id: "lab-figure-style", description: "课题组自用的论文配图规范。" },
+      ]),
+    hostPlugins: () =>
+      delay(
+        scenario === "failed"
+          ? []
+          : [{ id: "dsh-zotero-bridge", name: "Zotero 文献桥", status: "available" as const, hostStatus: "已启用" }],
+      ),
+    previewCommunity: (item) => {
+      const full = COMMUNITY.find((c) => c.id === item.id)
+      if (!full) return Promise.reject(new Error(`社区里找不到 ${item.id}`))
+      return delay(full.kind === "agent" ? agentPreview(full) : skillPreview(full, "community"))
+    },
+    confirmAgentImport: ({ previewToken }) => {
+      const id = previewToken.replace(/^token-/, "")
+      const preview = agentPreview(COMMUNITY.find((c) => c.id === id)!)
+      return delay({ entryAgentId: preview.manifest.entryAgentId, agentNames: preview.agents.map((a) => a.name) })
+    },
+    confirmSkillImport: ({ previewToken }) => {
+      const id = previewToken.replace(/^token-/, "")
+      const short = id.split("/").at(-1) ?? id
+      installedSkills.add(short)
+      return delay({ installed: short, version: "1.0.0" })
+    },
+    downloadCommunity: (item) => {
+      const full = COMMUNITY.find((c) => c.id === item.id)
+      return delay({ filename: full?.path.split("/").at(-1) ?? "package.zip", mime: "application/zip", base64: "" })
+    },
+    previewSkillUpload: ({ content, publisherId, version, license }) =>
+      delay(
+        skillPreview(
+          {
+            ...COMMUNITY[3]!,
+            id: `community/${publisherId}/${/name:\s*(\S+)/.exec(content)?.[1] ?? "my-skill"}`,
+            version,
+            license,
+          },
+          "upload",
+        ),
+      ),
+    previewPluginUpload: () =>
       delay({
-        id: datasetId ?? id,
-        packId: id,
-        source,
-        summary: "演示数据：README 与 CLI 说明来自包内 Markdown。",
-        readme: README,
-        cliUsage: CLI_USAGE,
-        files: [
-          { path: "README.md", sizeBytes: 4_812, role: "doc" },
-          { path: "cli/aging_cohort_cli.py", sizeBytes: 18_440, role: "cli" },
-          { path: "files/cohorts_manifest.yaml", sizeBytes: 6_201, role: "data" },
-          { path: "files/harmonization_matrix.csv", sizeBytes: 42_918, role: "data" },
-        ],
+        manifest: { id: "lab-plugin", name: "课题组插件", version: "0.1.0", license: "MIT", description: "" },
+        path: "packages/research-lab/lab-plugin/0.1.0/plugin.werden-plugin.json",
+        content: "{}",
+        canConfirm: true,
+        findings: [],
       }),
-    previewInstall: ({ source, packId, repo }) => {
-      const preview = source === "workshop" ? WORKSHOP_PREVIEW : findPack(packId) && toPreview(findPack(packId)!)
-      if (!preview) return Promise.reject(new Error(`找不到资产包 ${packId}`))
-      return delay({
-        source,
-        packId,
-        repo,
-        preview,
-        runtimes: {
-          python: { available: true, version: "3.12.4" },
-          rscript: { available: false, version: null },
-        },
-      })
-    },
-    confirmInstall: ({ packId, source }) => {
-      const preview = source === "workshop" ? WORKSHOP_PREVIEW : toPreview(findPack(packId)!)
-      installed.agents.push(...preview.agents.map((a) => a.id))
-      installed.skills.push(...preview.skills.map((s) => s.id))
-      installed.datasets.push(...preview.datasets.map((d) => d.id))
-      return delay({
-        packId,
-        installedAgents: preview.agents.map((a) => a.id),
-        installedSkills: preview.skills.map((s) => s.id),
-        installedDatasets: preview.datasets.map((d) => d.id),
-      })
-    },
-    attachDataset: ({ datasetId }) => {
-      installed.datasets.push(datasetId)
-      return delay({
-        objectId: `dataset-${datasetId}`,
-        title: datasetId,
-        datasetPath: `objects/dataset-${datasetId}/`,
-      })
-    },
-    exportPack: ({ packId, createGithubPr }) =>
+    workshopPacks: () => delay(workshop),
+    previewWorkshopInstall: ({ slug }) =>
       delay({
-        packId,
+        slug,
+        preview: WORKSHOP_PREVIEW,
+        runtimes: { python: { available: true, version: "3.12.4" }, rscript: { available: false, version: null } },
+      }),
+    confirmWorkshopInstall: () =>
+      delay({ installedAgents: ["dft-lead", "dft-auditor"], installedSkills: ["dft-convergence-check"], installedDatasets: ["dft-benchmarks"] }),
+    exportWorkshopPack: ({ slug, createPullRequest }) =>
+      delay({
+        packId: slug,
         sha256: "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
         byteLength: 48_221,
-        zipPath: `workshop/.exports/${packId}-0.1.0.zip`,
-        catalogEntryPath: `catalog/${packId}.json`,
-        pr: createGithubPr
-          ? { status: "credentials_missing", degraded: true, reason: "未配置 GitHub 令牌，已只生成离线包。配好令牌后可再次投稿。" }
-          : { status: "not_requested", degraded: false, reason: null },
+        zipPath: `workshop/.exports/${slug}-0.1.0.zip`,
+        communityPath: `packages/research-lab/${slug}/0.1.0/`,
+        pr: createPullRequest
+          ? { status: "credentials_missing", reason: "未配置 GitHub 令牌，只生成了离线包。" }
+          : { status: "not_requested", reason: null },
       }),
   }
 }
@@ -248,12 +259,10 @@ function createDemoClient(scenario: ResearchMarketDemoScenario): ResearchMarketC
 export function ResearchMarketDemo({
   mode = "all",
   scenario = "ready",
-  withTopic = true,
   className,
 }: {
   mode?: ResearchMarketMode
   scenario?: ResearchMarketDemoScenario
-  withTopic?: boolean
   className?: string
 }) {
   const [override, setOverride] = React.useState<ResearchMarketDemoScenario | null>(null)
@@ -266,11 +275,12 @@ export function ResearchMarketDemo({
   const client = React.useMemo(() => createDemoClient(effective), [effective])
   return (
     <ResearchMarket
+      key={effective}
       client={client}
       mode={mode}
-      {...(withTopic ? { activeTopicId: "topic-aging-adl", activeTopicTitle: "老年人 ADL 失能与睡眠时长" } : {})}
       onExitToCreationMode={() => undefined}
-      onUsePack={() => undefined}
+      onOpenAgents={() => undefined}
+      onDownload={() => undefined}
       className={className}
     />
   )

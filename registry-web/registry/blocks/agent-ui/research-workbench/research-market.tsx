@@ -1,58 +1,70 @@
 "use client"
 
 /**
- * 科研市场（Research Market）。
+ * 科研市场（Research Market）：「市场」+「创造工坊」。
  *
- * 源自 Werden-Science `packages/client/ui-kit/src/client/market-hub-panel.tsx`（main 74c7de4a），
- * 后端经 `client` 适配器注入。视觉骨架与 `research-skill-hub` 同族：h-11 平工具条、
- * 图标方块 + 标题的卡片头、底部状态行。颜色只出现在语义状态上。
+ * 市场读社区仓库 `YangAeronautics/werden-science-community`，按智能体 / Skill / 插件分页签，
+ * 每件单独预览、核对后导入；插件只展示元数据，安装交给 DSH 宿主。
+ * 创造工坊管理本机 `workshop/` 草稿包：安装到本机（可带数据集）、脱敏导出、投稿到社区仓库，
+ * 以及上传 SKILL.md 与插件清单。
+ *
+ * 交互与文案源自 Werden-Science `capability-market-panel.tsx` 与 `market-hub-panel.tsx`（main 74c7de4a）。
+ * 视觉骨架与 `research-skill-hub` 同族。后端经 `client` 适配器注入。
  */
 
 import * as React from "react"
 import {
-  ArrowLeftIcon,
+  BotIcon,
   CheckIcon,
   ChevronDownIcon,
   CopyIcon,
-  DatabaseIcon,
-  FileTextIcon,
+  DownloadIcon,
+  ExternalLinkIcon,
+  FileUpIcon,
   FolderArchiveIcon,
-  LayersIcon,
   Loader2Icon,
-  MessageSquareIcon,
+  PlugIcon,
   RefreshCwIcon,
   SearchIcon,
-  StoreIcon,
   ShieldAlertIcon,
   ShieldCheckIcon,
   SparklesIcon,
-  TerminalIcon,
-  UsersIcon,
+  StoreIcon,
   XIcon,
 } from "lucide-react"
 
 import {
-  collectAgentTeams,
-  collectDatasetCards,
-  collectSkillCards,
-  DEFAULT_MARKET_REPO,
+  COMMUNITY_CONTRIBUTING_URL,
+  COMMUNITY_REPO,
+  communityPackagePath,
+  communityShortId,
+  filterCommunity,
+  filterHostPlugins,
+  filterLocalSkills,
   formatMarketBytes,
-  type MarketAttachResult,
-  type MarketCatalog,
-  type MarketDatasetCard,
-  type MarketExportReceipt,
-  type MarketInstallPreview,
-  type MarketItemDetail,
-  type MarketPack,
+  UPLOAD_LICENSES,
+  type AgentImportPreview,
+  type CommunityItem,
+  type CommunityItemKind,
+  type HostPlugin,
+  type LocalSkill,
+  type MarketFinding,
+  type MarketImportPreview,
+  type PluginManifestPreview,
   type ResearchMarketClient,
-  type ResearchMarketItemSource,
   type ResearchMarketMode,
   type ResearchMarketSection,
+  type SkillImportPreview,
+  type SkillUploadMeta,
+  type WorkshopExportReceipt,
+  type WorkshopInstallPreview,
+  type WorkshopPack,
 } from "@/registry/lib/research-market-model"
 import { cn } from "@/registry/lib/utils"
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "@/registry/ui/alert"
 import { Badge } from "@/registry/ui/badge"
 import { Button } from "@/registry/ui/button"
+import { Checkbox } from "@/registry/ui/checkbox"
 import {
   Dialog,
   DialogBody,
@@ -70,8 +82,8 @@ import {
 } from "@/registry/ui/dropdown-menu"
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/registry/ui/empty"
 import { Input } from "@/registry/ui/input"
-import { MarkdownView } from "@/registry/ui/markdown-view"
-import { Popover, PopoverContent, PopoverTrigger } from "@/registry/ui/popover"
+import { Label } from "@/registry/ui/label"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/registry/ui/select"
 import { Skeleton } from "@/registry/ui/skeleton"
 
 export type * from "@/registry/lib/research-market-model"
@@ -79,50 +91,46 @@ export type * from "@/registry/lib/research-market-model"
 export interface ResearchMarketProps {
   /** 市场后端适配器。 */
   client: ResearchMarketClient
-  /** `market` 只显示货架三类；`workshop` 只显示创造工坊；`all` 两者都有。 */
+  /** `market` 只显示市场；`workshop` 只显示创造工坊；`all` 两者都有。 */
   mode?: ResearchMarketMode
-  /** 初始市场仓库（GitHub `owner/repo`）。 */
-  defaultRepo?: string
-  activeTopicId?: string
-  activeTopicTitle?: string
-  /** 「去 DSH 创造模式」。缺省时不显示该按钮。 */
+  /** 「去 DSH 创造模式」。缺省时不显示。 */
   onExitToCreationMode?: () => void
-  onPackInstalled?: () => void | Promise<void>
-  onDatasetAttached?: (result: MarketAttachResult) => void
-  /** 已安装的团队包「去对话」。缺省时不显示该按钮。 */
-  onUsePack?: (packId: string) => void
+  /** 智能体导入或工坊安装成功后。可用于刷新工作台的智能体与技能列表。 */
+  onInstalled?: () => void | Promise<void>
+  /** 「去智能体配置」，导入智能体后的出口。缺省时不显示。 */
+  onOpenAgents?: () => void
   /** 投稿因缺少 GitHub 令牌降级时的「配置 GitHub 令牌」。缺省时显示文字指引。 */
   onConfigureGithub?: () => void
+  /** 浏览器下载文件。缺省时用 Blob + `<a download>`。 */
+  onDownload?: (file: { filename: string; mime: string; base64: string }) => void
   className?: string
-}
-
-type DatasetDetailTab = "overview" | "files" | "cli"
-
-interface DetailTarget {
-  source: ResearchMarketItemSource
-  packId: string
-  datasetId?: string
-  title: string
-  category: string
-  license: string
-  sizeLabel: string
-  restricted: boolean
 }
 
 interface Feedback {
   tone: "success" | "warning"
   title: string
   body?: string
+  action?: { label: string; onClick: () => void }
 }
 
-const REPO_PATTERN = /^[\w.-]+\/[\w.-]+$/
+interface ReviewState {
+  preview: MarketImportPreview
+  source: "community" | "upload"
+}
+
+const DEFAULT_META: SkillUploadMeta = {
+  publisherId: "research-lab",
+  publisherName: "Research Lab",
+  version: "1.0.0",
+  license: "MIT",
+}
 
 function errorText(err: unknown): string {
   return err instanceof Error ? err.message : String(err)
 }
 
-function depthLabel(depth: "L1" | "L2"): string {
-  return depth === "L1" ? "队长" : "成员"
+function isAbort(err: unknown): boolean {
+  return err instanceof Error && err.name === "AbortError"
 }
 
 function permissionLabel(permission: string, readOnly: boolean): string {
@@ -132,17 +140,37 @@ function permissionLabel(permission: string, readOnly: boolean): string {
   return permission
 }
 
-function datasetTarget(ds: MarketDatasetCard): DetailTarget {
-  return {
-    source: ds.source,
-    packId: ds.packId,
-    datasetId: ds.id,
-    title: ds.name,
-    category: ds.category,
-    license: ds.license,
-    sizeLabel: ds.sizeLabel,
-    restricted: ds.containsHumanOrPrivateData,
-  }
+function writeLabel(write: string): string {
+  if (write === "deny" || write === "none") return "不能写文件"
+  if (write === "ask") return "写文件前先问你"
+  if (write === "allow") return "可以直接写文件"
+  return write
+}
+
+function networkLabel(network: string): string {
+  if (network === "deny" || network === "none") return "不联网"
+  if (network === "ask") return "联网前先问你"
+  if (network === "allow") return "可以联网"
+  return network
+}
+
+function defaultDownload(file: { filename: string; mime: string; base64: string }) {
+  const binary = atob(file.base64)
+  const bytes = new Uint8Array(binary.length)
+  for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i)
+  const url = URL.createObjectURL(new Blob([bytes], { type: file.mime }))
+  const link = document.createElement("a")
+  link.href = url
+  link.download = file.filename
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(url), 0)
+}
+
+function textToBase64(text: string): string {
+  const bytes = new TextEncoder().encode(text)
+  let binary = ""
+  for (const b of bytes) binary += String.fromCharCode(b)
+  return btoa(binary)
 }
 
 /* ---------- 小部件 ---------- */
@@ -166,14 +194,11 @@ function StatusDot({ tone }: { tone: "success" | "warning" | "destructive" | "mu
   )
 }
 
-function IconTile({ children, size = "md" }: { children: React.ReactNode; size?: "md" | "lg" }) {
+function IconTile({ children }: { children: React.ReactNode }) {
   return (
     <span
       aria-hidden
-      className={cn(
-        "flex shrink-0 items-center justify-center rounded-lg border border-border/70 bg-muted/45 text-foreground/80",
-        size === "lg" ? "size-10" : "size-9",
-      )}
+      className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-border/70 bg-muted/45 text-foreground/80"
     >
       {children}
     </span>
@@ -191,7 +216,7 @@ function SectionEmpty({ title, children }: { title: string; children?: React.Rea
   )
 }
 
-function MarketLoading() {
+function CardsLoading({ label }: { label: string }) {
   return (
     <div role="status" className="grid grid-cols-1 gap-3 @xl/market:grid-cols-2 @4xl/market:grid-cols-3">
       {[0, 1, 2].map((i) => (
@@ -207,7 +232,42 @@ function MarketLoading() {
           <Skeleton className="h-3 w-4/5" />
         </div>
       ))}
-      <span className="sr-only">正在读取市场目录…</span>
+      <span className="sr-only">{label}</span>
+    </div>
+  )
+}
+
+function Findings({ findings }: { findings: readonly MarketFinding[] }) {
+  if (findings.length === 0) return null
+  const errors = findings.filter((f) => f.severity === "error")
+  const warnings = findings.filter((f) => f.severity === "warning")
+  return (
+    <div className="space-y-2">
+      {errors.length > 0 ? (
+        <Alert variant="destructive">
+          <AlertTitle>检查没有通过</AlertTitle>
+          <AlertDescription>
+            <ul className="list-disc space-y-0.5 pl-4">
+              {errors.map((f) => (
+                <li key={`${f.code}-${f.message}`}>{f.message}</li>
+              ))}
+            </ul>
+          </AlertDescription>
+        </Alert>
+      ) : null}
+      {warnings.length > 0 ? (
+        <Alert variant="warning">
+          <ShieldAlertIcon aria-hidden />
+          <AlertTitle>请留意</AlertTitle>
+          <AlertDescription>
+            <ul className="list-disc space-y-0.5 pl-4">
+              {warnings.map((f) => (
+                <li key={`${f.code}-${f.message}`}>{f.message}</li>
+              ))}
+            </ul>
+          </AlertDescription>
+        </Alert>
+      ) : null}
     </div>
   )
 }
@@ -226,45 +286,38 @@ function MarketTabs<T extends string>({
   onChange,
   label,
   idBase,
-  look,
 }: {
   items: readonly TabItem<T>[]
   value: T
   onChange: (id: T) => void
   label: string
   idBase: string
-  look: "pill" | "underline"
 }) {
   const refs = React.useRef<(HTMLButtonElement | null)[]>([])
-  const onKeyDown = (event: React.KeyboardEvent) => {
-    const n = items.length
-    const idx = items.findIndex((i) => i.id === value)
-    let next = -1
-    if (event.key === "ArrowRight") next = (idx + 1) % n
-    else if (event.key === "ArrowLeft") next = (idx - 1 + n) % n
-    else if (event.key === "Home") next = 0
-    else if (event.key === "End") next = n - 1
-    if (next < 0) return
-    event.preventDefault()
-    const item = items[next]
-    if (!item) return
-    onChange(item.id)
-    refs.current[next]?.focus()
-  }
   const selectedIndex = items.findIndex((i) => i.id === value)
   React.useEffect(() => {
     refs.current[selectedIndex]?.scrollIntoView({ block: "nearest", inline: "nearest" })
   }, [selectedIndex])
+  const onKeyDown = (event: React.KeyboardEvent) => {
+    const n = items.length
+    let next = -1
+    if (event.key === "ArrowRight") next = (selectedIndex + 1) % n
+    else if (event.key === "ArrowLeft") next = (selectedIndex - 1 + n) % n
+    else if (event.key === "Home") next = 0
+    else if (event.key === "End") next = n - 1
+    const item = items[next]
+    if (!item) return
+    event.preventDefault()
+    onChange(item.id)
+    refs.current[next]?.focus()
+  }
   return (
     <div
       role="tablist"
       aria-label={label}
       onKeyDown={onKeyDown}
       data-hide-scrollbar
-      className={cn(
-        "flex min-w-0 items-center overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
-        look === "pill" ? "gap-1" : "gap-4 border-b border-border/60",
-      )}
+      className="flex min-w-0 items-center gap-1 overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
     >
       {items.map((item, i) => {
         const selected = item.id === value
@@ -284,31 +337,71 @@ function MarketTabs<T extends string>({
             data-slot={`research-market-tab-${item.id}`}
             onClick={() => onChange(item.id)}
             className={cn(
-              "inline-flex shrink-0 cursor-pointer items-center gap-1.5 text-xs whitespace-nowrap outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 motion-reduce:transition-none",
-              look === "pill"
-                ? cn(
-                    "h-8 rounded-md border px-2.5",
-                    selected
-                      ? "border-border/80 bg-card font-medium text-card-foreground shadow-2xs"
-                      : "border-transparent text-muted-foreground hover:bg-accent/60 hover:text-foreground",
-                  )
-                : cn(
-                    "relative h-9 after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:rounded-full",
-                    selected
-                      ? "font-medium text-foreground after:bg-foreground"
-                      : "text-muted-foreground hover:text-foreground",
-                  ),
+              "inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-md border px-2.5 text-xs whitespace-nowrap outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 motion-reduce:transition-none",
+              selected
+                ? "border-border/80 bg-card font-medium text-card-foreground shadow-2xs"
+                : "border-transparent text-muted-foreground hover:bg-accent/60 hover:text-foreground",
             )}
           >
             {Icon ? <Icon aria-hidden className="size-3.5" /> : null}
             <span>{item.label}</span>
-            {item.count !== undefined ? (
-              <span className="text-muted-foreground tabular-nums">{item.count}</span>
-            ) : null}
+            {item.count !== undefined ? <span className="text-muted-foreground tabular-nums">{item.count}</span> : null}
           </button>
         )
       })}
     </div>
+  )
+}
+
+/** 卡片骨架：图标方块 + 标题 + 副行，摘要，底部状态行。 */
+function MarketCard({
+  icon,
+  title,
+  subtitle,
+  aside,
+  summary,
+  footerStart,
+  footerEnd,
+  tone = "default",
+  slot,
+  children,
+}: {
+  icon: React.ReactNode
+  title: React.ReactNode
+  subtitle: React.ReactNode
+  aside?: React.ReactNode
+  summary?: React.ReactNode
+  footerStart: React.ReactNode
+  footerEnd?: React.ReactNode
+  tone?: "default" | "destructive"
+  slot: string
+  children?: React.ReactNode
+}) {
+  return (
+    <li
+      data-slot={slot}
+      className={cn(
+        "flex min-w-0 flex-col gap-3 rounded-xl border bg-card p-4 text-card-foreground shadow-2xs",
+        tone === "destructive" ? "border-destructive/30" : "border-border/80",
+      )}
+    >
+      <div className="flex items-start justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <IconTile>{icon}</IconTile>
+          <div className="min-w-0">
+            <h3 className="line-clamp-2 text-sm font-medium">{title}</h3>
+            <p className="mt-0.5 truncate text-xs text-muted-foreground">{subtitle}</p>
+          </div>
+        </div>
+        {aside ? <span className="inline-flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground">{aside}</span> : null}
+      </div>
+      {summary ? <p className="line-clamp-2 text-xs/relaxed text-muted-foreground">{summary}</p> : null}
+      {children}
+      <div className="mt-auto flex items-center justify-between gap-2 border-t border-border/50 pt-2.5 text-xs text-muted-foreground">
+        <span className="min-w-0 truncate tabular-nums">{footerStart}</span>
+        {footerEnd ? <div className="flex shrink-0 items-center gap-1.5">{footerEnd}</div> : null}
+      </div>
+    </li>
   )
 }
 
@@ -317,51 +410,59 @@ function MarketTabs<T extends string>({
 export function ResearchMarket({
   client,
   mode = "all",
-  defaultRepo = DEFAULT_MARKET_REPO,
-  activeTopicId,
-  activeTopicTitle,
   onExitToCreationMode,
-  onPackInstalled,
-  onDatasetAttached,
-  onUsePack,
+  onInstalled,
+  onOpenAgents,
   onConfigureGithub,
+  onDownload = defaultDownload,
   className,
 }: ResearchMarketProps) {
   const idBase = React.useId()
-  const detailIdBase = React.useId()
-  const [section, setSection] = React.useState<ResearchMarketSection>(mode === "workshop" ? "workshop" : "datasets")
+  const [section, setSection] = React.useState<ResearchMarketSection>(mode === "workshop" ? "workshop" : "agents")
   const effectiveSection: ResearchMarketSection = mode === "workshop" ? "workshop" : section
-  const [repoSlug, setRepoSlug] = React.useState(defaultRepo)
-  const [repoDraft, setRepoDraft] = React.useState(defaultRepo)
-  const [repoOpen, setRepoOpen] = React.useState(false)
   const [query, setQuery] = React.useState("")
+
+  // 各数据源独立加载与降级：社区索引失败时仍展示本机与宿主数据。
+  const [community, setCommunity] = React.useState<readonly CommunityItem[] | null>(null)
+  const [communityError, setCommunityError] = React.useState<string | null>(null)
+  const [localSkills, setLocalSkills] = React.useState<readonly LocalSkill[] | null>(null)
+  const [hostPlugins, setHostPlugins] = React.useState<readonly HostPlugin[] | null>(null)
+  const [sideErrors, setSideErrors] = React.useState<readonly string[]>([])
+  const [workshop, setWorkshop] = React.useState<readonly WorkshopPack[] | null>(null)
+  const [workshopError, setWorkshopError] = React.useState<string | null>(null)
   const [loading, setLoading] = React.useState(true)
   const [refreshing, setRefreshing] = React.useState(false)
-  const [error, setError] = React.useState<string | null>(null)
+
   const [feedback, setFeedback] = React.useState<Feedback | null>(null)
-  const [catalog, setCatalog] = React.useState<MarketCatalog | null>(null)
-
-  const [detailTarget, setDetailTarget] = React.useState<DetailTarget | null>(null)
-  const [detailTab, setDetailTab] = React.useState<DatasetDetailTab>("overview")
-  const [detailLoading, setDetailLoading] = React.useState(false)
-  const [detailError, setDetailError] = React.useState<string | null>(null)
-  const [detailData, setDetailData] = React.useState<MarketItemDetail | null>(null)
-
-  const [installModal, setInstallModal] = React.useState<MarketInstallPreview | null>(null)
-  const [installError, setInstallError] = React.useState<string | null>(null)
-  const [attachConfirm, setAttachConfirm] = React.useState<DetailTarget | null>(null)
+  const [error, setError] = React.useState<string | null>(null)
   const [busy, setBusy] = React.useState<ReadonlySet<string>>(new Set())
+
+  const [review, setReview] = React.useState<ReviewState | null>(null)
+  const [reviewChecked, setReviewChecked] = React.useState(false)
+  const [reviewRename, setReviewRename] = React.useState(false)
+  const [reviewError, setReviewError] = React.useState<string | null>(null)
+
+  const [installPreview, setInstallPreview] = React.useState<WorkshopInstallPreview | null>(null)
+  const [installError, setInstallError] = React.useState<string | null>(null)
+  const [exportReceipt, setExportReceipt] = React.useState<WorkshopExportReceipt | null>(null)
+
+  const [uploadOpen, setUploadOpen] = React.useState(false)
+  const [skillFile, setSkillFile] = React.useState<{ name: string; content: string } | null>(null)
+  const [meta, setMeta] = React.useState<SkillUploadMeta>(DEFAULT_META)
+  const [pluginPreview, setPluginPreview] = React.useState<PluginManifestPreview | null>(null)
   const [copiedKey, setCopiedKey] = React.useState<string | null>(null)
-  const [exportReceipt, setExportReceipt] = React.useState<MarketExportReceipt | null>(null)
 
+  const loadSeq = React.useRef(0)
+  const abortRef = React.useRef<AbortController | null>(null)
   const copyTimer = React.useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
-  const requestSeq = React.useRef(0)
-  const detailSeq = React.useRef(0)
-  const bodyRef = React.useRef<HTMLDivElement>(null)
-  const detailHeadingRef = React.useRef<HTMLHeadingElement>(null)
-  const returnFocus = React.useRef<{ el: HTMLElement | null; scrollTop: number } | null>(null)
 
-  React.useEffect(() => () => clearTimeout(copyTimer.current), [])
+  React.useEffect(
+    () => () => {
+      abortRef.current?.abort()
+      clearTimeout(copyTimer.current)
+    },
+    [],
+  )
 
   const isBusy = (key: string) => busy.has(key)
   const runBusy = React.useCallback(async (key: string, task: () => Promise<void>) => {
@@ -377,178 +478,236 @@ export function ResearchMarket({
     }
   }, [])
 
-  /** `silent` 用于操作后的后台刷新：不切骨架屏，不丢滚动位置。 */
-  const loadMarket = React.useCallback(
-    async (targetRepo: string, silent = false) => {
-      const seq = ++requestSeq.current
+  /** `silent`：操作后的后台刷新，不切骨架屏。 */
+  const loadAll = React.useCallback(
+    async (searchQuery: string, silent = false) => {
+      abortRef.current?.abort()
+      const controller = new AbortController()
+      abortRef.current = controller
+      const seq = ++loadSeq.current
       if (silent) setRefreshing(true)
       else setLoading(true)
-      setError(null)
-      try {
-        const res = await client.catalog({ repo: targetRepo })
-        if (seq === requestSeq.current) setCatalog(res)
-      } catch (err) {
-        if (seq === requestSeq.current) setError(`读取市场目录失败：${errorText(err)}`)
-      } finally {
-        if (seq === requestSeq.current) {
-          setLoading(false)
-          setRefreshing(false)
-        }
+      const [c, s, p, w] = await Promise.allSettled([
+        client.searchCommunity({ query: searchQuery }, controller.signal),
+        client.localSkills(controller.signal),
+        client.hostPlugins(controller.signal),
+        client.workshopPacks(controller.signal),
+      ])
+      if (seq !== loadSeq.current) return
+      const side: string[] = []
+      if (c.status === "fulfilled") {
+        setCommunity(c.value)
+        setCommunityError(null)
+      } else if (!isAbort(c.reason)) {
+        setCommunityError(errorText(c.reason))
       }
+      if (s.status === "fulfilled") setLocalSkills(s.value)
+      else if (!isAbort(s.reason)) side.push(`本机 Skill 列表读不到（${errorText(s.reason)}）`)
+      if (p.status === "fulfilled") setHostPlugins(p.value)
+      else if (!isAbort(p.reason)) side.push(`宿主插件清单读不到（${errorText(p.reason)}）`)
+      if (w.status === "fulfilled") {
+        setWorkshop(w.value)
+        setWorkshopError(null)
+      } else if (!isAbort(w.reason)) {
+        setWorkshopError(errorText(w.reason))
+      }
+      setSideErrors(side)
+      setLoading(false)
+      setRefreshing(false)
     },
     [client],
   )
 
   React.useEffect(() => {
-    void loadMarket(repoSlug)
-  }, [loadMarket, repoSlug])
+    void loadAll("")
+  }, [loadAll])
 
   const switchSection = (next: ResearchMarketSection) => {
     setSection(next)
-    setDetailTarget(null)
     setFeedback(null)
     setError(null)
   }
 
-  const loadDetail = React.useCallback(
-    async (input: DetailTarget) => {
-      const seq = ++detailSeq.current
-      setDetailLoading(true)
-      setDetailError(null)
-      setDetailData(null)
-      try {
-        const res = await client.itemDetail({
-          source: input.source,
-          id: input.source === "installed-dataset" ? (input.datasetId ?? input.packId) : input.packId,
-          ...(input.datasetId && input.source !== "installed-dataset" ? { datasetId: input.datasetId } : {}),
-          repo: repoSlug,
-        })
-        if (seq === detailSeq.current) setDetailData(res)
-      } catch (err) {
-        if (seq === detailSeq.current) setDetailError(errorText(err))
-      } finally {
-        if (seq === detailSeq.current) setDetailLoading(false)
-      }
-    },
-    [client, repoSlug],
-  )
+  /* ---------- 市场：预览与导入 ---------- */
 
-  const openDatasetDetail = (input: DetailTarget) => {
-    returnFocus.current = {
-      el: document.activeElement instanceof HTMLElement ? document.activeElement : null,
-      scrollTop: bodyRef.current?.scrollTop ?? 0,
-    }
-    setDetailTarget(input)
-    setDetailTab("overview")
-    void loadDetail(input)
+  const openReview = (preview: MarketImportPreview, source: ReviewState["source"]) => {
+    setReview({ preview, source })
+    setReviewChecked(false)
+    setReviewRename(false)
+    setReviewError(null)
   }
 
-  const closeDetail = () => {
-    detailSeq.current++
-    setDetailTarget(null)
-    setDetailData(null)
-    setDetailError(null)
-    setDetailLoading(false)
-    const saved = returnFocus.current
-    requestAnimationFrame(() => {
-      if (bodyRef.current && saved) bodyRef.current.scrollTop = saved.scrollTop
-      saved?.el?.focus()
+  const closeReview = () => {
+    setReview(null)
+    setReviewError(null)
+  }
+
+  const previewCommunity = (item: CommunityItem) =>
+    runBusy(`preview:${item.id}`, async () => {
+      setError(null)
+      try {
+        openReview(await client.previewCommunity(item), "community")
+      } catch (err) {
+        setError(`读取「${item.name}」失败：${errorText(err)}`)
+      }
+    })
+
+  const confirmReview = () => {
+    if (!review || !reviewChecked) return
+    const { preview } = review
+    const token = preview.previewToken
+    if (!token) {
+      setReviewError("预览已过期，请关闭后重新预览。")
+      return
+    }
+    void runBusy("review", async () => {
+      setReviewError(null)
+      try {
+        if (preview.kind === "agent") {
+          const res = await client.confirmAgentImport({ previewToken: token, conflict: reviewRename ? "rename" : "reject" })
+          closeReview()
+          setFeedback({
+            tone: "success",
+            title: `已导入智能体「${res.agentNames[0] ?? res.entryAgentId}」`,
+            body: res.agentNames.length > 1 ? `共 ${res.agentNames.length} 名成员。` : undefined,
+            ...(onOpenAgents ? { action: { label: "去智能体配置", onClick: onOpenAgents } } : {}),
+          })
+        } else {
+          const res = await client.confirmSkillImport({ previewToken: token })
+          closeReview()
+          setFeedback({
+            tone: "success",
+            title: `已把 Skill「${res.installed}」${res.version} 存到本机`,
+            body: "在智能体配置里就能给智能体装上它。",
+          })
+        }
+      } catch (err) {
+        setReviewError(errorText(err))
+        return
+      }
+      await loadAll(query, true)
+      try {
+        await onInstalled?.()
+      } catch (err) {
+        setFeedback({ tone: "warning", title: "已导入，但工作台没有刷新", body: `${errorText(err)}。重新打开工作台后就能看到。` })
+      }
     })
   }
 
-  React.useEffect(() => {
-    if (detailTarget) detailHeadingRef.current?.focus()
-  }, [detailTarget])
-
-  const openInstallReview = (source: "market" | "workshop", packId: string) =>
-    runBusy(`preview:${source}:${packId}`, async () => {
+  const downloadCommunity = (item: CommunityItem) =>
+    runBusy(`download:${item.id}`, async () => {
       setError(null)
       try {
-        setInstallModal(await client.previewInstall({ source, packId, repo: repoSlug }))
+        const file = await client.downloadCommunity(item)
+        onDownload(file)
+        setFeedback({
+          tone: "success",
+          title: `已下载 ${file.filename}`,
+          body:
+            item.kind === "plugin"
+              ? "这是插件清单，安装请在 DSH 宿主的插件页完成。"
+              : "下载的文件已核对 SHA-256。要用它，仍需在这里预览并导入。",
+        })
       } catch (err) {
-        setError(`读取安装信息失败：${errorText(err)}`)
+        setError(`下载失败：${errorText(err)}`)
+      }
+    })
+
+  /* ---------- 工坊：上传 ---------- */
+
+  const onSkillFile = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    event.target.value = ""
+    if (!file) return
+    if (file.size > 64 * 1024) {
+      setError("SKILL.md 不能超过 64 KB。")
+      return
+    }
+    setSkillFile({ name: file.name, content: await file.text() })
+  }
+
+  const previewSkillUpload = () => {
+    if (!skillFile) return
+    void runBusy("upload-skill", async () => {
+      setError(null)
+      try {
+        openReview(await client.previewSkillUpload({ content: skillFile.content, ...meta }), "upload")
+      } catch (err) {
+        setError(`检查 SKILL.md 失败：${errorText(err)}`)
+      }
+    })
+  }
+
+  const onPluginFile = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    event.target.value = ""
+    if (!file) return
+    if (file.size > 32 * 1024) {
+      setError("插件清单不能超过 32 KB。")
+      return
+    }
+    const content = await file.text()
+    void runBusy("upload-plugin", async () => {
+      setError(null)
+      setPluginPreview(null)
+      try {
+        setPluginPreview(await client.previewPluginUpload({ content }))
+      } catch (err) {
+        setError(`检查插件清单失败：${errorText(err)}`)
+      }
+    })
+  }
+
+  /* ---------- 工坊：草稿包 ---------- */
+
+  const openWorkshopInstall = (slug: string) =>
+    runBusy(`ws-preview:${slug}`, async () => {
+      setError(null)
+      try {
+        setInstallPreview(await client.previewWorkshopInstall({ slug }))
+        setInstallError(null)
+      } catch (err) {
+        setError(`读取草稿包失败：${errorText(err)}`)
       }
     })
 
   const closeInstall = () => {
-    setInstallModal(null)
+    setInstallPreview(null)
     setInstallError(null)
   }
 
-  const handleConfirmInstall = () => {
-    if (!installModal) return
-    const preview = installModal
-    void runBusy("install", async () => {
+  const confirmWorkshopInstall = () => {
+    if (!installPreview) return
+    const target = installPreview
+    void runBusy("ws-install", async () => {
       setInstallError(null)
       try {
-        const res = await client.confirmInstall({
-          source: preview.source,
-          packId: preview.packId,
-          reviewedPermissions: true,
-          repo: repoSlug,
-        })
+        const res = await client.confirmWorkshopInstall({ slug: target.slug })
         closeInstall()
         setFeedback({
           tone: "success",
-          title: `已安装「${preview.preview.meta.name}」`,
+          title: `已把「${target.preview.meta.name}」装到本机`,
           body: `加入 ${res.installedAgents.length} 名智能体、${res.installedSkills.length} 项技能、${res.installedDatasets.length} 个数据集，现在就能用，不用重启。`,
         })
       } catch (err) {
         setInstallError(errorText(err))
         return
       }
-      // 安装已成功；之后的刷新失败单独报告，不能算成安装失败。
-      await loadMarket(repoSlug, true)
+      await loadAll(query, true)
       try {
-        await onPackInstalled?.()
+        await onInstalled?.()
       } catch (err) {
-        setFeedback({
-          tone: "warning",
-          title: `已安装「${preview.preview.meta.name}」，但工作台没有刷新`,
-          body: `${errorText(err)}。重新打开工作台后就能看到新成员。`,
-        })
+        setFeedback({ tone: "warning", title: "已安装，但工作台没有刷新", body: `${errorText(err)}。重新打开工作台后就能看到。` })
       }
     })
   }
 
-  const attachDataset = (target: DetailTarget) =>
-    runBusy(`attach:${target.datasetId ?? target.packId}`, async () => {
-      if (!activeTopicId) return
+  const exportPack = (slug: string, createPullRequest: boolean) =>
+    runBusy(`export:${slug}`, async () => {
       setError(null)
+      setFeedback(null)
       try {
-        const res = await client.attachDataset({
-          datasetId: target.datasetId ?? target.packId,
-          topicId: activeTopicId,
-          ...(target.source !== "installed-dataset" ? { packId: target.packId, source: target.source } : {}),
-          repo: repoSlug,
-        })
-        setFeedback({
-          tone: "success",
-          title: `已把「${res.title}」导入${activeTopicTitle ? `「${activeTopicTitle}」` : "当前课题"}`,
-          body: `在画布上生成了一个数据集对象，文件在 ${res.datasetPath}。`,
-        })
-        await loadMarket(repoSlug, true)
-        onDatasetAttached?.(res)
-      } catch (err) {
-        setError(`导入失败：${errorText(err)}`)
-      }
-    })
-
-  const requestAttach = (target: DetailTarget) => {
-    if (!activeTopicId) return
-    if (target.restricted) setAttachConfirm(target)
-    else void attachDataset(target)
-  }
-
-  const handleExportPack = (packId: string, createGithubPr: boolean) =>
-    runBusy(`export:${packId}`, async () => {
-      setError(null)
-      setExportReceipt(null)
-      try {
-        const res = await client.exportPack({ packId, createGithubPr, repo: repoSlug })
-        // 结果（含投稿降级）只在回执里说一次，不再在顶部重复。
-        setFeedback(null)
-        setExportReceipt(res)
+        setExportReceipt(await client.exportWorkshopPack({ slug, createPullRequest }))
       } catch (err) {
         setError(`导出失败：${errorText(err)}`)
       }
@@ -566,724 +725,796 @@ export function ResearchMarket({
     }
   }
 
-  const applyRepo = () => {
-    const next = repoDraft.trim()
-    if (!REPO_PATTERN.test(next)) return
-    setRepoOpen(false)
-    if (next === repoSlug) {
-      void loadMarket(next, catalog !== null)
-      return
-    }
-    // 换仓：旧目录立即作废，避免拿旧包的 packId 去新仓库安装。
-    setCatalog(null)
-    setDetailTarget(null)
-    setExportReceipt(null)
-    setFeedback(null)
-    setRepoSlug(next)
-  }
+  /* ---------- 派生数据 ---------- */
 
-  const datasetCards = React.useMemo(() => collectDatasetCards(catalog, query), [catalog, query])
-  const agentTeamCards = React.useMemo(() => collectAgentTeams(catalog, query), [catalog, query])
-  const marketSkillCards = React.useMemo(() => collectSkillCards(catalog, query), [catalog, query])
-  const packsById = React.useMemo(
-    () => new Map<string, MarketPack>((catalog?.packs ?? []).map((p) => [p.packId, p])),
-    [catalog],
+  const items = community ?? []
+  const agentItems = React.useMemo(() => filterCommunity(items, "agent", query), [items, query])
+  const skillItems = React.useMemo(() => filterCommunity(items, "skill", query), [items, query])
+  const pluginItems = React.useMemo(() => filterCommunity(items, "plugin", query), [items, query])
+  const localOnlySkills = React.useMemo(
+    () => filterLocalSkills(localSkills ?? [], items, query),
+    [localSkills, items, query],
   )
-  const workshopPacks = catalog?.workshopPacks ?? []
-  const installedAgents = new Set(catalog?.installedState.agents ?? [])
-  const repoDraftValid = REPO_PATTERN.test(repoDraft.trim())
-  /** 首次加载失败时错误由主区空态承载，不再在顶部重复。 */
-  const showTopError = error !== null && !(catalog === null && !detailTarget)
+  const hostPluginRows = React.useMemo(() => filterHostPlugins(hostPlugins ?? [], query), [hostPlugins, query])
+  const installedSkillIds = React.useMemo(() => new Set((localSkills ?? []).map((s) => s.id)), [localSkills])
+  const workshopPacks = workshop ?? []
+  const ready = !loading || community !== null || localSkills !== null
 
   const tabs: TabItem<ResearchMarketSection>[] = [
-    // 目录未就绪时不显示数量，否则加载中和失败都会被看成「市场是空的」。
-    { id: "datasets", label: "数据集", ...(catalog ? { count: datasetCards.length } : {}), icon: DatabaseIcon },
-    { id: "agents", label: "智能体团队", ...(catalog ? { count: agentTeamCards.length } : {}), icon: UsersIcon },
-    { id: "skills", label: "技能", ...(catalog ? { count: marketSkillCards.length } : {}), icon: SparklesIcon },
+    { id: "agents", label: "智能体", ...(community ? { count: agentItems.length } : {}), icon: BotIcon },
+    {
+      id: "skills",
+      label: "Skill",
+      ...(community || localSkills ? { count: skillItems.length + localOnlySkills.length } : {}),
+      icon: SparklesIcon,
+    },
+    {
+      id: "plugins",
+      label: "插件",
+      ...(community || hostPlugins ? { count: pluginItems.length + hostPluginRows.length } : {}),
+      icon: PlugIcon,
+    },
     ...(mode === "all"
       ? [
           {
             id: "workshop" as const,
             label: "创造工坊",
-            ...(catalog ? { count: workshopPacks.length } : {}),
+            ...(workshop ? { count: workshopPacks.length } : {}),
             icon: FolderArchiveIcon,
           },
         ]
       : []),
   ]
 
-  const attachButton = (target: DetailTarget, size: "xs" | "sm") => {
-    const key = `attach:${target.datasetId ?? target.packId}`
+  /* ---------- 渲染：市场 ---------- */
+
+  const communityCard = (item: CommunityItem) => {
+    const installed = item.kind === "skill" && installedSkillIds.has(communityShortId(item.id))
+    const icon =
+      item.kind === "agent" ? (
+        <BotIcon className="size-4" strokeWidth={1.5} />
+      ) : item.kind === "skill" ? (
+        <SparklesIcon className="size-4" strokeWidth={1.5} />
+      ) : (
+        <PlugIcon className="size-4" strokeWidth={1.5} />
+      )
     return (
-      <Button
-        type="button"
-        size={size}
-        variant={size === "xs" ? "outline" : "default"}
-        data-slot="research-market-attach"
-        disabled={!activeTopicId || isBusy(key)}
-        onClick={(event) => {
-          event.stopPropagation()
-          requestAttach(target)
-        }}
-      >
-        {isBusy(key) ? <Spinner /> : null}
-        {isBusy(key) ? "导入中…" : "导入到课题"}
-      </Button>
+      <MarketCard
+        key={`${item.kind}:${item.id}@${item.version}`}
+        slot={`research-market-${item.kind}`}
+        icon={icon}
+        title={item.name}
+        subtitle={
+          <>
+            {item.publisher} · <span className="tabular-nums">v{item.version}</span> · {item.license}
+          </>
+        }
+        aside={
+          installed ? (
+            <>
+              <StatusDot tone="success" />
+              已安装
+            </>
+          ) : null
+        }
+        summary={item.description}
+        footerStart={<span className="tabular-nums">{formatMarketBytes(item.bytes)}</span>}
+        footerEnd={
+          item.kind === "plugin" ? (
+            <>
+              <Button
+                type="button"
+                size="xs"
+                variant="ghost"
+                disabled={isBusy(`download:${item.id}`)}
+                onClick={() => void downloadCommunity(item)}
+              >
+                {isBusy(`download:${item.id}`) ? <Spinner /> : <DownloadIcon aria-hidden />}
+                下载清单
+              </Button>
+              <Button type="button" size="xs" variant="outline" asChild>
+                <a href={`https://github.com/${COMMUNITY_REPO}/blob/main/${item.path}`} target="_blank" rel="noopener noreferrer">
+                  安装说明
+                  <ExternalLinkIcon aria-hidden />
+                </a>
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button
+                type="button"
+                size="icon-xs"
+                variant="ghost"
+                aria-label={`下载 ${item.name} 原件`}
+                disabled={isBusy(`download:${item.id}`)}
+                onClick={() => void downloadCommunity(item)}
+              >
+                {isBusy(`download:${item.id}`) ? <Spinner /> : <DownloadIcon aria-hidden />}
+              </Button>
+              <Button
+                type="button"
+                size="xs"
+                variant={installed ? "ghost" : "outline"}
+                disabled={isBusy(`preview:${item.id}`)}
+                onClick={() => void previewCommunity(item)}
+              >
+                {isBusy(`preview:${item.id}`) ? <Spinner /> : null}
+                {installed ? "重新导入" : "预览并导入"}
+              </Button>
+            </>
+          )
+        }
+      />
     )
   }
 
-  /* ---------- 各分区 ---------- */
+  const communityUnavailable = community === null && communityError !== null
 
-  const renderDatasets = () => (
-    <div className="space-y-3">
-      {!activeTopicId ? (
-        <Alert role="status">
-          <ShieldAlertIcon aria-hidden />
-          <AlertTitle>还没有选择课题</AlertTitle>
-          <AlertDescription>导入数据集前，先在左栏上方选择或新建一个课题。</AlertDescription>
-        </Alert>
-      ) : activeTopicTitle ? (
-        <p className="text-xs text-muted-foreground">
-          导入到：<span className="font-medium text-foreground">{activeTopicTitle}</span>
-        </p>
-      ) : null}
-      {datasetCards.length === 0 ? (
-        <SectionEmpty title={query ? "没有匹配的数据集" : "市场里还没有数据集"}>
-          {query ? "换个关键词试试。" : "可以在创造工坊里自己做一个数据集包。"}
-        </SectionEmpty>
-      ) : (
-        <ul className="grid grid-cols-1 gap-3 @xl/market:grid-cols-2 @4xl/market:grid-cols-3">
-          {datasetCards.map((ds) => {
-            const target = datasetTarget(ds)
-            return (
-              <li
-                key={`${ds.source}:${ds.id}`}
-                data-slot="research-market-dataset-card"
-                className="relative flex min-w-0 flex-col gap-3 rounded-xl border border-border/80 bg-card p-4 text-card-foreground shadow-2xs transition-colors hover:border-border hover:bg-accent/35 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring/50 motion-reduce:transition-none"
-              >
-                <div className="flex min-w-0 items-start gap-2.5">
-                  <IconTile>
-                    <DatabaseIcon className="size-4" strokeWidth={1.5} />
-                  </IconTile>
-                  <div className="min-w-0">
-                    <h3 className="line-clamp-2 text-sm font-medium">
-                      <button
-                        type="button"
-                        data-slot="research-market-dataset-open"
-                        onClick={() => openDatasetDetail(target)}
-                        className="cursor-pointer text-left outline-none after:absolute after:inset-0 after:rounded-xl"
-                      >
-                        {ds.name}
-                      </button>
-                    </h3>
-                    <p className="mt-0.5 truncate text-xs text-muted-foreground">
-                      {ds.category} · {ds.license}
-                    </p>
-                  </div>
-                </div>
-                <p className="line-clamp-2 text-xs/relaxed text-muted-foreground">{ds.summary}</p>
-                {ds.containsHumanOrPrivateData ? (
-                  <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                    <ShieldAlertIcon aria-hidden className="size-3.5 shrink-0 text-warning" />
-                    只含字典和工具，原始数据需自行申请
-                  </p>
-                ) : null}
-                <div className="mt-auto flex items-center justify-between gap-2 border-t border-border/50 pt-2.5 text-xs text-muted-foreground">
-                  <span className="min-w-0 truncate tabular-nums">
-                    {ds.installed ? "已在资料库 · " : ""}
-                    {ds.sizeLabel} · {ds.fileCount} 个文件
-                  </span>
-                  <span className="relative z-10">{attachButton(target, "xs")}</span>
-                </div>
-              </li>
-            )
-          })}
-        </ul>
-      )}
-    </div>
-  )
+  const renderMarketKind = (kind: CommunityItemKind) => {
+    if (loading && community === null) return <CardsLoading label="正在读取社区索引…" />
+    const list = kind === "agent" ? agentItems : kind === "skill" ? skillItems : pluginItems
+    const extras =
+      kind === "skill"
+        ? localOnlySkills.map((s) => (
+            <MarketCard
+              key={`local:${s.id}`}
+              slot="research-market-local-skill"
+              icon={<SparklesIcon className="size-4" strokeWidth={1.5} />}
+              title={s.id}
+              subtitle="本机 Skill · 不在社区仓库里"
+              aside={
+                <>
+                  <StatusDot tone="success" />
+                  已安装
+                </>
+              }
+              summary={s.description}
+              footerStart="可在智能体配置里装配"
+            />
+          ))
+        : kind === "plugin"
+          ? hostPluginRows.map((p) => (
+              <MarketCard
+                key={`host:${p.id}`}
+                slot="research-market-host-plugin"
+                icon={<PlugIcon className="size-4" strokeWidth={1.5} />}
+                title={p.name}
+                subtitle={<span className="font-mono">{p.id}</span>}
+                aside={
+                  <>
+                    <StatusDot tone={p.status === "available" ? "success" : "warning"} />
+                    {p.status === "available" ? "宿主已发现" : "未就绪"}
+                  </>
+                }
+                summary={p.hostStatus ? `宿主状态：${p.hostStatus}` : undefined}
+                footerStart="由 DSH 宿主管理"
+              />
+            ))
+          : []
 
-  const renderAgents = () =>
-    agentTeamCards.length === 0 ? (
-      <SectionEmpty title={query ? "没有匹配的智能体团队" : "市场里还没有智能体团队"}>
-        {query ? "换个关键词试试。" : "可以在创造工坊里自己做一个团队包。"}
-      </SectionEmpty>
-    ) : (
-      <ul className="grid grid-cols-1 gap-3 @3xl/market:grid-cols-2">
-        {agentTeamCards.map((pack) => {
-          const installed = pack.agents.length > 0 && pack.agents.every((a) => installedAgents.has(a.id))
-          const key = `preview:market:${pack.packId}`
-          return (
-            <li
-              key={pack.packId}
-              data-slot="research-market-agent-pack"
-              className="flex min-w-0 flex-col gap-3 rounded-xl border border-border/80 bg-card p-4 text-card-foreground shadow-2xs"
-            >
-              <div className="flex items-start justify-between gap-2">
-                <div className="flex min-w-0 items-center gap-2.5">
-                  <IconTile>
-                    <UsersIcon className="size-4" strokeWidth={1.5} />
-                  </IconTile>
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-medium">{pack.name}</p>
-                    <p className="mt-0.5 truncate text-xs text-muted-foreground">
-                      {pack.category} · <span className="tabular-nums">v{pack.version}</span> · {pack.author}
-                    </p>
-                  </div>
-                </div>
-                {installed ? (
-                  <span className="inline-flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground">
-                    <StatusDot tone="success" />
-                    已安装
-                  </span>
-                ) : null}
-              </div>
-              <p className="line-clamp-2 text-xs/relaxed text-muted-foreground">{pack.summary}</p>
-              <ul aria-label="团队成员" className="flex flex-wrap gap-1.5">
-                {pack.agents.map((member) => (
-                  <li key={member.id}>
-                    <Badge variant="outline">
-                      <span className="text-muted-foreground">{depthLabel(member.depthHint)}</span>
-                      {member.name}
-                      {member.readOnlyAuditor ? (
-                        <ShieldCheckIcon role="img" aria-label="只读审计员" className="text-muted-foreground" />
-                      ) : null}
-                    </Badge>
-                  </li>
-                ))}
-              </ul>
-              <div className="mt-auto flex items-center justify-between gap-2 border-t border-border/50 pt-2.5 text-xs text-muted-foreground">
-                <span className="min-w-0 truncate tabular-nums">
-                  {pack.agents.length} 名智能体 · {pack.skills.length} 项技能 · {pack.datasets.length} 个数据集
-                </span>
-                <div className="flex shrink-0 items-center gap-1.5">
-                  {installed && onUsePack ? (
-                    <Button type="button" size="xs" onClick={() => onUsePack(pack.packId)}>
-                      <MessageSquareIcon aria-hidden />
-                      去对话
-                    </Button>
-                  ) : null}
-                  <Button
-                    type="button"
-                    size="xs"
-                    variant={installed ? "ghost" : "outline"}
-                    disabled={isBusy(key)}
-                    onClick={() => void openInstallReview("market", pack.packId)}
-                  >
-                    {isBusy(key) ? <Spinner /> : null}
-                    {installed ? "重新安装" : "查看并安装"}
-                  </Button>
-                </div>
-              </div>
-            </li>
+    const noun = kind === "agent" ? "智能体" : kind === "skill" ? "Skill" : "插件"
+    return (
+      <div className="space-y-3">
+        {kind === "plugin" ? (
+          <p className="text-xs text-muted-foreground">
+            插件是宿主扩展。这里只展示目录和清单，不会解压、执行或静默安装；安装和启用请回到 DSH 宿主的插件页。
+          </p>
+        ) : null}
+        {list.length === 0 && extras.length === 0 ? (
+          communityUnavailable ? (
+            <SectionEmpty title={`社区里的${noun}暂时读不到`}>原因见上方提示，可以稍后重试。</SectionEmpty>
+          ) : (
+            <SectionEmpty title={query ? `没有匹配的${noun}` : `社区仓库里还没有${noun}`}>
+              {query ? "换个关键词试试。" : "可以在创造工坊里上传或投稿。"}
+            </SectionEmpty>
           )
-        })}
-      </ul>
+        ) : (
+          <ul className="grid grid-cols-1 gap-3 @xl/market:grid-cols-2 @4xl/market:grid-cols-3">
+            {list.map(communityCard)}
+            {extras}
+          </ul>
+        )}
+      </div>
     )
+  }
 
-  const renderSkills = () =>
-    marketSkillCards.length === 0 ? (
-      <SectionEmpty title={query ? "没有匹配的技能" : "市场里还没有技能"}>
-        {query ? "换个关键词试试。" : "技能随资产包一起发布。"}
-      </SectionEmpty>
-    ) : (
-      <ul className="grid grid-cols-1 gap-3 @xl/market:grid-cols-2 @4xl/market:grid-cols-3">
-        {marketSkillCards.map((sk) => {
-          const pack = packsById.get(sk.packId)
-          const key = `preview:market:${sk.packId}`
-          return (
-            <li
-              key={`${sk.packId}:${sk.id}`}
-              data-slot="research-market-skill"
-              className="flex min-w-0 flex-col gap-3 rounded-xl border border-border/80 bg-card p-4 text-card-foreground shadow-2xs"
+  /* ---------- 渲染：工坊 ---------- */
+
+  const renderReceipt = (receipt: WorkshopExportReceipt) => {
+    const packName = workshopPacks.find((wp) => wp.slug === receipt.packId)?.preview?.meta.name ?? receipt.packId
+    const prDegraded = receipt.pr.status === "credentials_missing" || receipt.pr.status === "failed"
+    return (
+      <section
+        aria-label="导出回执"
+        data-slot="research-market-export-receipt"
+        className="space-y-2 rounded-xl border border-border/80 bg-card p-4 text-xs"
+      >
+        <div className="flex items-center gap-1.5 font-medium text-foreground">
+          <StatusDot tone="success" />
+          <span className="min-w-0 truncate">已生成「{packName}」的离线包</span>
+          <span className="shrink-0 font-normal text-muted-foreground tabular-nums">
+            · {formatMarketBytes(receipt.byteLength)}
+          </span>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-xs"
+            aria-label="关闭导出回执"
+            className="ml-auto"
+            onClick={() => setExportReceipt(null)}
+          >
+            <XIcon aria-hidden />
+          </Button>
+        </div>
+        {(
+          [
+            { key: "zip", label: "离线包", value: receipt.zipPath },
+            { key: "path", label: "投稿路径", value: receipt.communityPath },
+          ] as const
+        ).map((row) => (
+          <div key={row.key} className="flex items-center gap-2">
+            <span className="w-14 shrink-0 text-muted-foreground">{row.label}</span>
+            <span className="min-w-0 flex-1 truncate font-mono text-foreground">{row.value}</span>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-xs"
+              aria-label={`复制${row.label}`}
+              onClick={() => void copyText(`receipt-${row.key}`, row.value)}
             >
-              <div className="flex min-w-0 items-center gap-2.5">
-                <IconTile>
-                  <SparklesIcon className="size-4" strokeWidth={1.5} />
-                </IconTile>
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-medium">{sk.name}</p>
-                  <p className="mt-0.5 truncate text-xs text-muted-foreground">
-                    {sk.name !== sk.id ? <span className="font-mono">{sk.id} · </span> : null}随「{sk.packName}」提供
-                  </p>
-                </div>
-              </div>
-              <p className="line-clamp-3 text-xs/relaxed text-muted-foreground">{sk.description}</p>
-              <div className="mt-auto flex items-center justify-between gap-2 border-t border-border/50 pt-2.5 text-xs text-muted-foreground">
-                <span className="inline-flex min-w-0 items-center gap-1.5">
-                  {sk.installed ? <StatusDot tone="success" /> : null}
-                  <span className="truncate">{sk.installed ? "已安装" : "不能单独安装，随包一起装"}</span>
-                </span>
+              {copiedKey === `receipt-${row.key}` ? <CheckIcon aria-hidden /> : <CopyIcon aria-hidden />}
+            </Button>
+          </div>
+        ))}
+        {prDegraded ? (
+          <Alert variant="warning" role="status" data-slot="research-market-pr-degraded">
+            <ShieldAlertIcon aria-hidden />
+            <AlertTitle>没有投稿到社区仓库</AlertTitle>
+            <AlertDescription>
+              <p>{receipt.pr.reason ?? "GitHub 投稿没有完成。"}</p>
+              {receipt.pr.status === "credentials_missing" ? (
+                onConfigureGithub ? (
+                  <Button type="button" variant="outline" size="xs" onClick={onConfigureGithub}>
+                    配置 GitHub 令牌
+                  </Button>
+                ) : (
+                  <p>令牌在 DSH 设置的「凭据」里添加。</p>
+                )
+              ) : (
                 <Button
                   type="button"
-                  size="xs"
                   variant="outline"
-                  disabled={isBusy(key)}
-                  onClick={() => void openInstallReview("market", sk.packId)}
+                  size="xs"
+                  disabled={isBusy(`export:${receipt.packId}`)}
+                  onClick={() => void exportPack(receipt.packId, true)}
                 >
-                  {isBusy(key) ? <Spinner /> : null}
-                  {sk.installed ? "重新安装所属包" : "安装所属包…"}
+                  {isBusy(`export:${receipt.packId}`) ? <Spinner /> : null}
+                  重试投稿
                 </Button>
-              </div>
-            </li>
-          )
-        })}
-      </ul>
+              )}
+            </AlertDescription>
+          </Alert>
+        ) : (
+          <div className="flex items-center gap-1.5 border-t border-border/50 pt-2 text-muted-foreground">
+            <StatusDot tone={receipt.pr.status === "created" ? "success" : "muted"} />
+            {receipt.pr.status === "created"
+              ? "已向社区仓库提交 Pull Request，审核通过后会出现在市场里"
+              : "只导出了离线包，没有投稿"}
+            {receipt.pr.url ? (
+              <a
+                href={receipt.pr.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="ml-auto font-medium text-foreground underline underline-offset-4"
+              >
+                打开 PR
+              </a>
+            ) : null}
+          </div>
+        )}
+      </section>
     )
+  }
+
+  const renderUpload = () => (
+    <section
+      aria-label="上传到社区"
+      data-slot="research-market-upload"
+      className="grid grid-cols-1 gap-3 rounded-xl border border-border/80 bg-card p-4 @3xl/market:grid-cols-2"
+    >
+      <div className="space-y-3">
+        <div className="space-y-1">
+          <h3 className="text-sm font-medium">上传 Skill</h3>
+          <p className="text-xs/relaxed text-muted-foreground">
+            选一个 SKILL.md（开头要写 name 和 description）。先检查有没有密钥和私有路径，再决定存到本机，或下载投稿包提交到社区仓库。
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button type="button" variant="outline" size="xs" asChild>
+            <label className="cursor-pointer">
+              <FileUpIcon aria-hidden />
+              {skillFile ? "换一个文件" : "选择 SKILL.md"}
+              <input
+                type="file"
+                accept=".md,text/markdown"
+                className="sr-only"
+                aria-label="选择 SKILL.md 文件"
+                onChange={(event) => void onSkillFile(event)}
+              />
+            </label>
+          </Button>
+          {skillFile ? <span className="min-w-0 truncate font-mono text-xs text-muted-foreground">{skillFile.name}</span> : null}
+        </div>
+        <div className="grid grid-cols-1 gap-2 @lg/market:grid-cols-2">
+          {(
+            [
+              { key: "publisherId", label: "发布者 ID" },
+              { key: "publisherName", label: "发布者名称" },
+              { key: "version", label: "版本" },
+            ] as const
+          ).map((field) => (
+            <div key={field.key} className="space-y-1">
+              <label htmlFor={`${idBase}-meta-${field.key}`} className="text-xs text-muted-foreground">
+                {field.label}
+              </label>
+              <Input
+                id={`${idBase}-meta-${field.key}`}
+                value={meta[field.key]}
+                onChange={(event) => setMeta({ ...meta, [field.key]: event.currentTarget.value })}
+              />
+            </div>
+          ))}
+          <div className="space-y-1">
+            <label htmlFor={`${idBase}-meta-license`} className="text-xs text-muted-foreground">
+              许可证
+            </label>
+            <Select value={meta.license} onValueChange={(license) => setMeta({ ...meta, license })}>
+              <SelectTrigger id={`${idBase}-meta-license`} className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {UPLOAD_LICENSES.map((license) => (
+                  <SelectItem key={license} value={license}>
+                    {license}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+        <p className="text-xs text-muted-foreground">
+          投稿路径：
+          <span className="font-mono">{communityPackagePath(meta.publisherId || "<发布者>", "<skill>", meta.version || "<版本>")}</span>
+        </p>
+        <Button type="button" size="xs" disabled={!skillFile || isBusy("upload-skill")} onClick={previewSkillUpload}>
+          {isBusy("upload-skill") ? <Spinner /> : null}
+          检查并预览
+        </Button>
+      </div>
+
+      <div className="space-y-3 border-t border-border/50 pt-3 @3xl/market:border-t-0 @3xl/market:border-l @3xl/market:pt-0 @3xl/market:pl-4">
+        <div className="space-y-1">
+          <h3 className="text-sm font-medium">上传插件清单</h3>
+          <p className="text-xs/relaxed text-muted-foreground">
+            插件是可执行的宿主扩展。社区仓库只收 werden-plugin.v1 清单，不执行、不安装、也不存二进制文件。
+          </p>
+        </div>
+        <Button type="button" variant="outline" size="xs" asChild>
+          <label className="cursor-pointer">
+            {isBusy("upload-plugin") ? <Spinner /> : <FileUpIcon aria-hidden />}
+            选择插件清单 JSON
+            <input
+              type="file"
+              accept=".json,application/json"
+              className="sr-only"
+              aria-label="选择插件清单 JSON 文件"
+              onChange={(event) => void onPluginFile(event)}
+            />
+          </label>
+        </Button>
+        {pluginPreview ? (
+          <div className="space-y-2" role="status">
+            <p className="flex items-center gap-1.5 text-xs text-foreground">
+              <StatusDot tone={pluginPreview.canConfirm ? "success" : "destructive"} />
+              {pluginPreview.manifest.name} <span className="text-muted-foreground tabular-nums">v{pluginPreview.manifest.version}</span>
+              <span className="text-muted-foreground">· {pluginPreview.canConfirm ? "清单有效" : "没有通过检查"}</span>
+            </p>
+            <Findings findings={pluginPreview.findings} />
+            <p className="text-xs text-muted-foreground">
+              投稿路径：<span className="font-mono break-all">{pluginPreview.path}</span>
+            </p>
+            {pluginPreview.canConfirm ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="xs"
+                onClick={() =>
+                  onDownload({
+                    filename: "plugin.werden-plugin.json",
+                    mime: "application/json",
+                    base64: textToBase64(pluginPreview.content),
+                  })
+                }
+              >
+                <DownloadIcon aria-hidden />
+                下载规范化清单
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
+        {onOpenAgents ? (
+          <p className="text-xs text-muted-foreground">
+            要分享自建智能体？
+            <Button type="button" variant="link" size="xs" onClick={onOpenAgents}>
+              去智能体配置导出 .werden-agent.zip
+            </Button>
+          </p>
+        ) : null}
+      </div>
+    </section>
+  )
 
   const renderWorkshop = () => (
     <div className="space-y-3">
       <div className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-dashed border-border bg-muted/30 p-4">
         <div className="min-w-0 flex-1 space-y-1">
-          <p className="text-sm font-medium text-foreground">在 DSH 创造模式里做自己的包</p>
+          <p className="text-sm font-medium text-foreground">做自己的包，分享到社区</p>
           <p className="text-xs/relaxed text-muted-foreground">
-            回到 DSH 原生会话，把模式切到「创造模式」，按提示做出的包会保存到
+            在 DSH 创造模式里做出的包会保存到
             <code className="mx-1 rounded-sm bg-muted px-1 font-mono">workshop/&lt;包名&gt;/</code>
-            并出现在下面。
+            并出现在下面。也可以直接上传一个 SKILL.md 或插件清单。
           </p>
         </div>
-        {onExitToCreationMode ? (
-          <Button type="button" variant="outline" size="xs" onClick={onExitToCreationMode}>
-            去 DSH 创造模式
+        <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+          <Button type="button" variant="ghost" size="xs" asChild>
+            <a href={COMMUNITY_CONTRIBUTING_URL} target="_blank" rel="noopener noreferrer">
+              投稿指南
+              <ExternalLinkIcon aria-hidden />
+            </a>
           </Button>
-        ) : null}
+          <Button
+            type="button"
+            variant={uploadOpen ? "secondary" : "outline"}
+            size="xs"
+            aria-expanded={uploadOpen}
+            onClick={() => setUploadOpen((v) => !v)}
+          >
+            <FileUpIcon aria-hidden />
+            上传文件
+          </Button>
+          {onExitToCreationMode ? (
+            <Button type="button" variant="outline" size="xs" onClick={onExitToCreationMode}>
+              去 DSH 创造模式
+            </Button>
+          ) : null}
+        </div>
       </div>
 
-      {exportReceipt ? (
-        <section
-          aria-label="导出回执"
-          data-slot="research-market-export-receipt"
-          className="space-y-2 rounded-xl border border-border/80 bg-card p-4 text-xs"
-        >
-          <div className="flex items-center gap-1.5 font-medium text-foreground">
-            <StatusDot tone="success" />
-            <span className="min-w-0 truncate">
-              已生成「
-              {workshopPacks.find((wp) => wp.slug === exportReceipt.packId)?.preview?.meta.name ?? exportReceipt.packId}
-              」的离线包
-            </span>
-            <span className="shrink-0 font-normal text-muted-foreground tabular-nums">
-              · {formatMarketBytes(exportReceipt.byteLength)}
-            </span>
-          </div>
-          {(
-            [
-              { key: "zip", label: "离线包", value: exportReceipt.zipPath },
-              { key: "catalog", label: "目录条目", value: exportReceipt.catalogEntryPath },
-            ] as const
-          ).map((row) => (
-            <div key={row.key} className="flex items-center gap-2">
-              <span className="w-14 shrink-0 text-muted-foreground">{row.label}</span>
-              <span className="min-w-0 flex-1 truncate font-mono text-foreground">{row.value}</span>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-xs"
-                aria-label={`复制${row.label}路径`}
-                onClick={() => void copyText(`receipt-${row.key}`, row.value)}
-              >
-                {copiedKey === `receipt-${row.key}` ? <CheckIcon aria-hidden /> : <CopyIcon aria-hidden />}
-              </Button>
-            </div>
-          ))}
-          {exportReceipt.pr.status === "credentials_missing" || exportReceipt.pr.status === "failed" ? (
-            <Alert variant="warning" role="status" data-slot="research-market-pr-degraded">
-              <ShieldAlertIcon aria-hidden />
-              <AlertTitle>没有投稿到市场</AlertTitle>
-              <AlertDescription>
-                <p>{exportReceipt.pr.reason ?? "GitHub 投稿没有完成。"}</p>
-                {exportReceipt.pr.status === "credentials_missing" ? (
-                  onConfigureGithub ? (
-                    <Button type="button" variant="outline" size="xs" onClick={onConfigureGithub}>
-                      配置 GitHub 令牌
-                    </Button>
-                  ) : (
-                    <p>令牌在 DSH 设置的「凭据」里添加。</p>
-                  )
-                ) : (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="xs"
-                    disabled={isBusy(`export:${exportReceipt.packId}`)}
-                    onClick={() => void handleExportPack(exportReceipt.packId, true)}
-                  >
-                    {isBusy(`export:${exportReceipt.packId}`) ? <Spinner /> : null}
-                    重试投稿
-                  </Button>
-                )}
-              </AlertDescription>
-            </Alert>
-          ) : (
-            <div className="flex items-center gap-1.5 border-t border-border/50 pt-2 text-muted-foreground">
-              <StatusDot tone={exportReceipt.pr.status === "created" ? "success" : "muted"} />
-              {exportReceipt.pr.status === "created" ? "已创建 Pull Request，审核通过后会出现在市场里" : "只导出了离线包，没有投稿"}
-              {exportReceipt.pr.url ? (
-                <a
-                  href={exportReceipt.pr.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="ml-auto font-medium text-foreground underline underline-offset-4"
-                >
-                  打开 PR
-                </a>
-              ) : null}
-            </div>
-          )}
-        </section>
-      ) : null}
+      {uploadOpen ? renderUpload() : null}
+      {exportReceipt ? renderReceipt(exportReceipt) : null}
 
-      {workshopPacks.length === 0 ? (
+      {loading && workshop === null ? (
+        <CardsLoading label="正在读取 workshop/ 草稿包…" />
+      ) : workshop === null && workshopError ? (
+        <Empty>
+          <EmptyHeader>
+            <EmptyTitle>没能读取 workshop/ 目录</EmptyTitle>
+            <EmptyDescription>{workshopError}</EmptyDescription>
+          </EmptyHeader>
+          <Button type="button" variant="outline" size="sm" onClick={() => void loadAll(query)}>
+            <RefreshCwIcon aria-hidden />
+            重试
+          </Button>
+        </Empty>
+      ) : workshopPacks.length === 0 ? (
         <SectionEmpty title="workshop/ 里还没有草稿包">在 DSH 创造模式里发一句话就能开始做。</SectionEmpty>
       ) : (
         <ul className="grid grid-cols-1 gap-3 @3xl/market:grid-cols-2">
-          {workshopPacks.map((wp) => {
-            const exportKey = `export:${wp.slug}`
-            const installKey = `preview:workshop:${wp.slug}`
-            return (
-              <li
-                key={wp.slug}
-                data-slot="research-market-workshop-pack"
-                className={cn(
-                  "flex min-w-0 flex-col gap-3 rounded-xl border bg-card p-4 text-card-foreground shadow-2xs",
-                  wp.valid ? "border-border/80" : "border-destructive/30",
-                )}
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex min-w-0 items-center gap-2.5">
-                    <IconTile>
-                      <FolderArchiveIcon className="size-4" strokeWidth={1.5} />
-                    </IconTile>
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-medium">
-                        {wp.preview ? wp.preview.meta.name : wp.slug}
-                        {wp.preview ? (
-                          <span className="ml-1.5 font-normal text-muted-foreground tabular-nums">
-                            v{wp.preview.meta.version}
-                          </span>
-                        ) : null}
-                      </p>
-                      <p className="mt-0.5 truncate font-mono text-xs text-muted-foreground">workshop/{wp.slug}/</p>
-                    </div>
-                  </div>
-                  <span className="inline-flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground">
-                    <StatusDot tone={wp.valid ? "success" : "destructive"} />
-                    {wp.valid ? "检查通过" : "需要修复"}
-                  </span>
-                </div>
-                {wp.preview ? (
-                  <p className="line-clamp-2 text-xs/relaxed text-muted-foreground">{wp.preview.meta.summary}</p>
-                ) : (
-                  <Alert variant="destructive">
-                    <AlertTitle>这个草稿包还不能用</AlertTitle>
-                    <AlertDescription>{wp.error ?? "包内容没有通过检查。"}</AlertDescription>
-                  </Alert>
-                )}
-                <div className="mt-auto flex items-center justify-between gap-2 border-t border-border/50 pt-2.5 text-xs text-muted-foreground">
-                  <span className="min-w-0 truncate tabular-nums">
-                    {wp.preview
-                      ? `${wp.preview.agents.length} 名智能体 · ${wp.preview.skills.length} 项技能 · ${wp.preview.datasets.length} 个数据集`
-                      : "改好文件后重新检查"}
-                  </span>
-                  {!wp.valid ? (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="xs"
-                      disabled={refreshing}
-                      onClick={() => void loadMarket(repoSlug, true)}
-                    >
-                      {refreshing ? <Spinner /> : <RefreshCwIcon aria-hidden />}
-                      重新检查
-                    </Button>
-                  ) : null}
-                  {wp.valid ? (
-                    <div className="flex shrink-0 items-center gap-1.5">
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button type="button" variant="outline" size="xs" disabled={isBusy(exportKey)}>
-                            {isBusy(exportKey) ? <Spinner /> : null}
-                            导出
-                            <ChevronDownIcon aria-hidden />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuItem onSelect={() => void handleExportPack(wp.slug, false)}>
-                            导出为 .zip（去掉密钥和个人数据）
-                          </DropdownMenuItem>
-                          <DropdownMenuItem onSelect={() => void handleExportPack(wp.slug, true)}>
-                            投稿到市场（创建 GitHub PR）
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                      <Button
-                        type="button"
-                        size="xs"
-                        disabled={isBusy(installKey)}
-                        onClick={() => void openInstallReview("workshop", wp.slug)}
-                      >
-                        {isBusy(installKey) ? <Spinner /> : null}
-                        安装到工作台
-                      </Button>
-                    </div>
-                  ) : null}
-                </div>
-              </li>
-            )
-          })}
+          {workshopPacks.map((wp) => renderWorkshopCard(wp))}
         </ul>
       )}
     </div>
   )
 
-  const renderDetail = (target: DetailTarget) => (
-    <div data-slot="research-market-dataset-detail" className="mx-auto max-w-3xl space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <Button type="button" variant="ghost" size="xs" onClick={closeDetail}>
-          <ArrowLeftIcon aria-hidden />
-          数据集
-        </Button>
-        {attachButton(target, "sm")}
-      </div>
-
-      <div className="flex min-w-0 items-start gap-3">
-        <IconTile size="lg">
-          <DatabaseIcon className="size-5" strokeWidth={1.5} />
-        </IconTile>
-        <div className="min-w-0 flex-1 space-y-1.5">
-          <h3 ref={detailHeadingRef} tabIndex={-1} className="text-base font-semibold text-foreground outline-none">
-            {target.title}
-          </h3>
-          <div className="flex flex-wrap items-center gap-1.5">
-            <Badge variant="secondary">{target.category}</Badge>
-            <Badge variant="outline">许可 {target.license}</Badge>
-            <Badge variant="outline">{target.sizeLabel}</Badge>
-            {target.restricted ? (
-              <Badge variant="outline">
-                <ShieldAlertIcon aria-hidden className="text-warning" />
-                需申请原始数据
-              </Badge>
+  const renderWorkshopCard = (wp: WorkshopPack) => {
+    const exportKey = `export:${wp.slug}`
+    const installKey = `ws-preview:${wp.slug}`
+    const restricted = wp.preview?.datasets.some((d) => d.containsHumanOrPrivateData) ?? false
+    return (
+      <MarketCard
+        key={wp.slug}
+        slot="research-market-workshop-pack"
+        tone={wp.valid ? "default" : "destructive"}
+        icon={<FolderArchiveIcon className="size-4" strokeWidth={1.5} />}
+        title={
+          <>
+            {wp.preview ? wp.preview.meta.name : wp.slug}
+            {wp.preview ? (
+              <span className="ml-1.5 font-normal text-muted-foreground tabular-nums">v{wp.preview.meta.version}</span>
             ) : null}
-          </div>
-          {detailData?.summary ? <p className="text-xs/relaxed text-muted-foreground">{detailData.summary}</p> : null}
-        </div>
-      </div>
-
-      <MarketTabs
-        items={[
-          { id: "overview", label: "说明", icon: FileTextIcon },
-          { id: "files", label: "文件", ...(detailData ? { count: detailData.files.length } : {}), icon: LayersIcon },
-          { id: "cli", label: "命令行用法", icon: TerminalIcon },
-        ]}
-        value={detailTab}
-        onChange={setDetailTab}
-        label="数据集详情"
-        idBase={detailIdBase}
-        look="underline"
-      />
-
-      <div role="tabpanel" id={`${detailIdBase}-panel`} aria-labelledby={`${detailIdBase}-tab-${detailTab}`}>
-        {detailLoading ? (
-          <div role="status" className="space-y-2 py-2">
-            <Skeleton className="h-4 w-1/3" />
-            <Skeleton className="h-3 w-full" />
-            <Skeleton className="h-3 w-5/6" />
-            <span className="sr-only">正在读取说明文档与文件清单…</span>
-          </div>
-        ) : detailError ? (
-          <Alert variant="destructive">
-            <AlertTitle>说明没有读出来</AlertTitle>
-            <AlertDescription>
-              <p>{detailError}</p>
-              <Button type="button" variant="outline" size="xs" onClick={() => void loadDetail(target)}>
-                重试
+          </>
+        }
+        subtitle={<span className="font-mono">workshop/{wp.slug}/</span>}
+        aside={
+          <>
+            <StatusDot tone={wp.valid ? "success" : "destructive"} />
+            {wp.valid ? "检查通过" : "需要修复"}
+          </>
+        }
+        summary={wp.preview?.meta.summary}
+        footerStart={
+          wp.preview
+            ? `${wp.preview.agents.length} 名智能体 · ${wp.preview.skills.length} 项 Skill · ${wp.preview.datasets.length} 个数据集`
+            : "改好文件后重新检查"
+        }
+        footerEnd={
+          wp.valid ? (
+            <>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button type="button" variant="outline" size="xs" disabled={isBusy(exportKey)}>
+                    {isBusy(exportKey) ? <Spinner /> : null}
+                    分享
+                    <ChevronDownIcon aria-hidden />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem onSelect={() => void exportPack(wp.slug, true)}>
+                    投稿到社区仓库（创建 PR）
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => void exportPack(wp.slug, false)}>
+                    只导出 .zip（去掉密钥和个人数据）
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+              <Button type="button" size="xs" disabled={isBusy(installKey)} onClick={() => void openWorkshopInstall(wp.slug)}>
+                {isBusy(installKey) ? <Spinner /> : null}
+                装到本机
               </Button>
-            </AlertDescription>
-          </Alert>
-        ) : detailData ? (
-          detailTab === "overview" ? (
-            <div data-slot="research-market-readme" className="rounded-xl border border-border/80 bg-card p-5">
-              <MarkdownView source={detailData.readme} />
-            </div>
-          ) : detailTab === "files" ? (
-            detailData.files.length === 0 ? (
-              <SectionEmpty title="这个数据集没有可列出的文件" />
-            ) : (
-              <ul className="divide-y divide-border/60 rounded-xl border border-border/80 bg-card">
-                {detailData.files.map((file) => (
-                  <li key={file.path} className="flex items-center justify-between gap-3 px-3.5 py-2 text-xs">
-                    <span className="min-w-0 truncate font-mono text-foreground">{file.path}</span>
-                    <span className="flex shrink-0 items-center gap-2 text-muted-foreground">
-                      <Badge variant="outline">{file.role}</Badge>
-                      <span className="w-16 text-right tabular-nums">{formatMarketBytes(file.sizeBytes)}</span>
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )
+            </>
           ) : (
-            <div className="space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs text-muted-foreground">在终端里运行下面的命令控制这个数据集。</span>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="xs"
-                  onClick={() => void copyText("cli-usage", detailData.cliUsage)}
-                >
-                  {copiedKey === "cli-usage" ? <CheckIcon aria-hidden /> : <CopyIcon aria-hidden />}
-                  {copiedKey === "cli-usage" ? "已复制" : "复制全部"}
-                </Button>
-              </div>
-              <div data-slot="research-market-cli" className="rounded-xl border border-border/80 bg-card p-5">
-                <MarkdownView source={detailData.cliUsage} />
-              </div>
-            </div>
+            <Button
+              type="button"
+              variant="ghost"
+              size="xs"
+              disabled={refreshing}
+              onClick={() => void loadAll(query, true)}
+            >
+              {refreshing ? <Spinner /> : <RefreshCwIcon aria-hidden />}
+              重新检查
+            </Button>
           )
+        }
+      >
+        {!wp.valid ? (
+          <Alert variant="destructive">
+            <AlertTitle>这个草稿包还不能用</AlertTitle>
+            <AlertDescription>{wp.error ?? "包内容没有通过检查。"}</AlertDescription>
+          </Alert>
+        ) : restricted ? (
+          <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <ShieldAlertIcon aria-hidden className="size-3.5 shrink-0 text-warning" />
+            含受限数据集：投稿时只带字典和工具，不带原始数据
+          </p>
         ) : null}
-      </div>
-    </div>
-  )
+      </MarketCard>
+    )
+  }
 
   const renderSection = () => {
-    if (detailTarget) return renderDetail(detailTarget)
-    if (loading && !catalog) return <MarketLoading />
-    if (!catalog && error) {
-      return (
-        <Empty data-slot="research-market-load-failed">
-          <EmptyHeader>
-            <EmptyTitle>没能读取市场目录</EmptyTitle>
-            <EmptyDescription>
-              {error}
-              <br />
-              来源：<span className="font-mono">{repoSlug}</span>
-            </EmptyDescription>
-          </EmptyHeader>
-          <Button type="button" variant="outline" size="sm" onClick={() => void loadMarket(repoSlug)}>
-            <RefreshCwIcon aria-hidden />
-            重试
-          </Button>
-        </Empty>
-      )
-    }
     switch (effectiveSection) {
-      case "datasets":
-        return renderDatasets()
       case "agents":
-        return renderAgents()
+        return renderMarketKind("agent")
       case "skills":
-        return renderSkills()
+        return renderMarketKind("skill")
+      case "plugins":
+        return renderMarketKind("plugin")
       case "workshop":
         return renderWorkshop()
     }
   }
+
+  /* ---------- 渲染：预览弹窗 ---------- */
+
+  const renderReviewBody = (preview: MarketImportPreview) => {
+    if (preview.kind === "agent") {
+      const p: AgentImportPreview = preview
+      const perms = p.manifest.permissions
+      const deps = p.manifest.dependencies
+      return (
+        <>
+          <section className="space-y-1.5">
+            <h4 className="font-medium text-muted-foreground">
+              成员 <span className="tabular-nums">{p.agents.length}</span>
+            </h4>
+            <ul className="divide-y divide-border/60 rounded-lg border border-border/80">
+              {p.agents.map((a) => (
+                <li key={a.id} className="flex items-center justify-between gap-2 px-3 py-2">
+                  <span className="min-w-0 truncate">
+                    <span className="font-medium text-foreground">{a.name}</span>
+                    {a.id === p.manifest.entryAgentId ? <span className="ml-1.5 text-muted-foreground">入口</span> : null}
+                  </span>
+                  <span className="min-w-0 shrink truncate text-muted-foreground">{a.role}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+          <section className="space-y-1.5">
+            <h4 className="font-medium text-muted-foreground">能做什么</h4>
+            <div className="flex flex-wrap gap-1.5">
+              <Badge variant="outline">{writeLabel(perms.write)}</Badge>
+              <Badge variant="outline">{networkLabel(perms.network)}</Badge>
+              <Badge variant="outline">{perms.subprocess ? "可以运行命令" : "不运行命令"}</Badge>
+              {perms.credentials.length > 0 ? (
+                <Badge variant="outline">
+                  <ShieldAlertIcon aria-hidden className="text-warning" />
+                  需要凭据：{perms.credentials.join("、")}
+                </Badge>
+              ) : null}
+            </div>
+            {perms.dataScopes.length > 0 ? (
+              <p className="text-muted-foreground">可读的数据：{perms.dataScopes.join("、")}</p>
+            ) : null}
+          </section>
+          {deps.skills.length + deps.plugins.length + deps.mcp.length > 0 ? (
+            <section className="space-y-1.5">
+              <h4 className="font-medium text-muted-foreground">需要先有</h4>
+              <div className="flex flex-wrap gap-1.5">
+                {deps.skills.map((d) => (
+                  <Badge key={`s:${d}`} variant="secondary">
+                    Skill · {d}
+                  </Badge>
+                ))}
+                {deps.plugins.map((d) => (
+                  <Badge key={`p:${d}`} variant="secondary">
+                    插件 · {d}
+                  </Badge>
+                ))}
+                {deps.mcp.map((d) => (
+                  <Badge key={`m:${d}`} variant="secondary">
+                    MCP · {d}
+                  </Badge>
+                ))}
+              </div>
+            </section>
+          ) : null}
+          {(p.conflicts?.length ?? 0) > 0 ? (
+            <Alert variant="warning">
+              <ShieldAlertIcon aria-hidden />
+              <AlertTitle>本机已有同名智能体</AlertTitle>
+              <AlertDescription>
+                <p>{p.conflicts?.join("、")}</p>
+                <div className="flex items-center gap-2">
+                  <Checkbox
+                    id={`${idBase}-rename`}
+                    checked={reviewRename}
+                    onCheckedChange={(v) => setReviewRename(v === true)}
+                  />
+                  <Label htmlFor={`${idBase}-rename`}>导入时给新成员改名，保留本机已有的</Label>
+                </div>
+              </AlertDescription>
+            </Alert>
+          ) : null}
+        </>
+      )
+    }
+    const p: SkillImportPreview = preview
+    return (
+      <>
+        <details open className="rounded-lg border border-border/80">
+          <summary className="cursor-pointer px-3 py-2 font-medium text-muted-foreground select-none">SKILL.md 正文</summary>
+          <pre className="max-h-56 overflow-auto border-t border-border/60 px-3 py-2 font-mono text-xs/relaxed whitespace-pre-wrap break-all text-foreground">
+            {p.content}
+          </pre>
+        </details>
+        {(p.conflicts?.length ?? 0) > 0 ? (
+          <Alert variant="warning">
+            <ShieldAlertIcon aria-hidden />
+            <AlertTitle>本机已有同名 Skill</AlertTitle>
+            <AlertDescription>导入会用这个版本替换本机的 {p.conflicts?.join("、")}。</AlertDescription>
+          </Alert>
+        ) : null}
+        {review?.source === "upload" ? (
+          <p className="text-muted-foreground">
+            投稿路径：
+            <span className="font-mono break-all">{communityPackagePath(p.manifest.publisher.id, p.manifest.id, p.manifest.version)}</span>
+          </p>
+        ) : null}
+      </>
+    )
+  }
+
+  const reviewPreview = review?.preview
+  const reviewNeedsRename = reviewPreview?.kind === "agent" && (reviewPreview.conflicts?.length ?? 0) > 0 && !reviewRename
+  const reviewCanConfirm = !!reviewPreview && reviewPreview.canConfirm && !!reviewPreview.previewToken
 
   return (
     <div
       data-slot="research-market"
       className={cn("@container/market flex h-full min-h-0 w-full flex-col bg-background text-foreground", className)}
     >
-      {/* 工具条：分类页签 + 搜索 + 市场来源 */}
+      {/* 工具条 */}
       <div className="flex min-h-11 shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-b border-border/60 px-3 py-1.5 @xl/market:flex-nowrap @xl/market:py-0">
         {mode === "workshop" ? (
           <h2 className="flex items-center gap-2 truncate text-sm font-medium" id={`${idBase}-tab-workshop`}>
             <FolderArchiveIcon aria-hidden className="size-4 text-muted-foreground" />
             创造工坊
-            {catalog ? (
-              <span className="text-xs font-normal text-muted-foreground tabular-nums">{workshopPacks.length}</span>
-            ) : null}
           </h2>
         ) : (
-          <MarketTabs
-            items={tabs}
-            value={effectiveSection}
-            onChange={switchSection}
-            label="科研市场分类"
-            idBase={idBase}
-            look="pill"
-          />
+          <MarketTabs items={tabs} value={effectiveSection} onChange={switchSection} label="科研市场分类" idBase={idBase} />
         )}
 
         <div className="flex w-full items-center gap-1 @xl/market:w-auto @xl/market:shrink-0">
-          <label className="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-md border border-border/80 bg-card px-2.5 text-xs transition-colors focus-within:ring-2 focus-within:ring-ring/40 @xl/market:w-56 @xl/market:flex-none">
-            <SearchIcon aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
-            <span className="sr-only">搜索科研市场</span>
-            <input
-              type="search"
-              value={query}
-              onChange={(event) => {
-                setQuery(event.target.value)
-                setDetailTarget(null)
+          {effectiveSection !== "workshop" ? (
+            <form
+              role="search"
+              className="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-md border border-border/80 bg-card px-2.5 text-xs transition-colors focus-within:ring-2 focus-within:ring-ring/40 @xl/market:w-56 @xl/market:flex-none"
+              onSubmit={(event) => {
+                event.preventDefault()
+                void loadAll(query, community !== null)
               }}
-              placeholder="搜索…"
-              className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground"
-            />
-          </label>
-          <Popover
-            open={repoOpen}
-            onOpenChange={(open) => {
-              setRepoOpen(open)
-              if (open) setRepoDraft(repoSlug)
-            }}
+            >
+              <SearchIcon aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
+              <label htmlFor={`${idBase}-search`} className="sr-only">
+                搜索社区市场
+              </label>
+              <input
+                id={`${idBase}-search`}
+                type="search"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="搜索名称、发布者…"
+                className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground"
+              />
+            </form>
+          ) : null}
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            asChild
           >
-            <PopoverTrigger asChild>
-              <Button type="button" variant="ghost" size="sm" aria-label={`市场来源：${repoSlug}，点击更改`}>
-                {refreshing || loading ? <Spinner /> : <StoreIcon aria-hidden />}
-                <span className="hidden max-w-40 truncate font-mono @3xl/market:inline">{repoSlug}</span>
-                <ChevronDownIcon aria-hidden />
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent align="end" className="w-80">
-              <form
-                className="space-y-3"
-                onSubmit={(event) => {
-                  event.preventDefault()
-                  applyRepo()
-                }}
-              >
-                <div className="space-y-1">
-                  <p className="text-sm font-medium">市场来源</p>
-                  <p className="text-xs text-muted-foreground">从哪个 GitHub 仓库读取目录。课题组自建市场时才需要改。</p>
-                </div>
-                <Input
-                  value={repoDraft}
-                  onChange={(event) => setRepoDraft(event.currentTarget.value)}
-                  aria-label="市场仓库（owner/repo）"
-                  aria-invalid={!repoDraftValid}
-                  spellCheck={false}
-                />
-                {!repoDraftValid ? (
-                  <p className="text-xs text-destructive">格式是 owner/repo，例如 {DEFAULT_MARKET_REPO}</p>
-                ) : null}
-                <div className="flex items-center justify-between gap-2">
-                  <Button type="button" variant="ghost" size="xs" onClick={() => setRepoDraft(defaultRepo)}>
-                    恢复默认
-                  </Button>
-                  <Button type="submit" size="xs" disabled={!repoDraftValid}>
-                    {repoDraft.trim() === repoSlug ? "刷新目录" : "改用这个仓库"}
-                  </Button>
-                </div>
-              </form>
-            </PopoverContent>
-          </Popover>
+            <a
+              href={`https://github.com/${COMMUNITY_REPO}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`在 GitHub 打开社区仓库 ${COMMUNITY_REPO}`}
+            >
+              <StoreIcon aria-hidden />
+              <span className="hidden max-w-48 truncate font-mono @3xl/market:inline">{COMMUNITY_REPO}</span>
+            </a>
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label="刷新"
+            disabled={loading || refreshing}
+            onClick={() => void loadAll(query, ready)}
+          >
+            {loading || refreshing ? <Spinner /> : <RefreshCwIcon aria-hidden />}
+          </Button>
         </div>
       </div>
 
-      {/* 反馈区：固定在工具条下方，长列表里滚动时也看得到 */}
-      {catalog?.degraded || feedback || showTopError ? (
+      {/* 反馈区 */}
+      {(communityError && effectiveSection !== "workshop") || sideErrors.length > 0 || feedback || error ? (
         <div className="shrink-0 space-y-2 border-b border-border/60 px-3 py-2">
-          {catalog?.degraded ? (
+          {communityError && effectiveSection !== "workshop" ? (
             <Alert variant="warning" role="status" data-slot="research-market-degraded">
               <ShieldAlertIcon aria-hidden />
-              <AlertTitle>目录可能不是最新的</AlertTitle>
+              <AlertTitle>{community ? "社区索引没有更新" : "社区索引读不到"}</AlertTitle>
               <AlertDescription>
-                <p>{catalog.reason ?? "部分来源没有读到，显示的可能是缓存内容。"}</p>
+                <p>
+                  {communityError}
+                  {community ? "。下面是上次读到的目录。" : "。下面只显示本机和宿主已有的内容。"}
+                </p>
                 <Button
                   type="button"
                   variant="outline"
                   size="xs"
-                  disabled={refreshing}
-                  onClick={() => void loadMarket(repoSlug, true)}
+                  disabled={refreshing || loading}
+                  onClick={() => void loadAll(query, true)}
                 >
                   {refreshing ? <Spinner /> : null}
                   重试
@@ -1291,11 +1522,27 @@ export function ResearchMarket({
               </AlertDescription>
             </Alert>
           ) : null}
+          {sideErrors.length > 0 && effectiveSection !== "workshop" ? (
+            <Alert variant="warning" role="status">
+              <ShieldAlertIcon aria-hidden />
+              <AlertTitle>部分本机信息读不到</AlertTitle>
+              <AlertDescription>{sideErrors.join("；")}。「已安装」标记可能不准。</AlertDescription>
+            </Alert>
+          ) : null}
           {feedback ? (
             <Alert variant={feedback.tone} role="status" data-slot="research-market-notice">
               {feedback.tone === "success" ? <CheckIcon aria-hidden /> : <ShieldAlertIcon aria-hidden />}
               <AlertTitle>{feedback.title}</AlertTitle>
-              {feedback.body ? <AlertDescription>{feedback.body}</AlertDescription> : null}
+              {feedback.body || feedback.action ? (
+                <AlertDescription>
+                  {feedback.body ? <p>{feedback.body}</p> : null}
+                  {feedback.action ? (
+                    <Button type="button" variant="outline" size="xs" onClick={feedback.action.onClick}>
+                      {feedback.action.label}
+                    </Button>
+                  ) : null}
+                </AlertDescription>
+              ) : null}
               <AlertAction>
                 <Button type="button" variant="ghost" size="icon-xs" aria-label="关闭这条提示" onClick={() => setFeedback(null)}>
                   <XIcon aria-hidden />
@@ -1303,7 +1550,7 @@ export function ResearchMarket({
               </AlertAction>
             </Alert>
           ) : null}
-          {showTopError ? (
+          {error ? (
             <Alert variant="destructive" data-slot="research-market-error">
               <AlertTitle>出错了</AlertTitle>
               <AlertDescription>{error}</AlertDescription>
@@ -1318,7 +1565,6 @@ export function ResearchMarket({
       ) : null}
 
       <div
-        ref={bodyRef}
         role={mode === "workshop" ? undefined : "tabpanel"}
         id={`${idBase}-panel`}
         aria-labelledby={`${idBase}-tab-${effectiveSection}`}
@@ -1327,23 +1573,123 @@ export function ResearchMarket({
         {renderSection()}
       </div>
 
-      {/* 安装前确认：权限、环境与随包内容 */}
+      {/* 社区条目 / 上传 Skill 的预览与导入 */}
       <Dialog
-        open={installModal !== null}
+        open={review !== null}
         onOpenChange={(open) => {
-          if (!open && !isBusy("install")) closeInstall()
+          if (!open && !isBusy("review")) closeReview()
         }}
       >
-        {installModal ? (
-          <DialogContent data-slot="research-market-install-review" size="lg">
+        {reviewPreview ? (
+          <DialogContent data-slot="research-market-review" size="lg">
             <DialogHeader>
-              <DialogTitle>安装「{installModal.preview.meta.name}」</DialogTitle>
+              <DialogTitle>
+                {review?.source === "upload" ? "检查 Skill" : reviewPreview.kind === "agent" ? "导入智能体" : "导入 Skill"}「
+                {reviewPreview.manifest.name}」
+              </DialogTitle>
               <DialogDescription>
-                v{installModal.preview.meta.version} · {installModal.preview.meta.license} · 来自
-                {installModal.source === "workshop" ? "本机创造工坊" : ` ${installModal.repo}`}
+                v{reviewPreview.manifest.version} · {reviewPreview.manifest.license} · 发布者{" "}
+                {reviewPreview.manifest.publisher.displayName}
+                {review?.source === "community" ? ` · 来自 ${COMMUNITY_REPO}` : " · 本机上传"}
               </DialogDescription>
             </DialogHeader>
+            <DialogBody>
+              <div className="space-y-4 text-xs">
+                {reviewError ? (
+                  <Alert variant="destructive">
+                    <AlertTitle>没能导入</AlertTitle>
+                    <AlertDescription>{reviewError}</AlertDescription>
+                  </Alert>
+                ) : null}
+                {reviewPreview.manifest.description ? (
+                  <p className="text-sm/relaxed text-muted-foreground">{reviewPreview.manifest.description}</p>
+                ) : null}
+                <Findings findings={reviewPreview.findings} />
+                {renderReviewBody(reviewPreview)}
+                {reviewPreview.sha256 ? (
+                  <details className="text-muted-foreground">
+                    <summary className="cursor-pointer select-none">技术细节</summary>
+                    <p className="mt-1 font-mono break-all">SHA-256 {reviewPreview.sha256}</p>
+                  </details>
+                ) : null}
+                {reviewCanConfirm ? (
+                  <div className="flex items-start gap-2 rounded-lg border border-border/80 p-3">
+                    <Checkbox
+                      id={`${idBase}-reviewed`}
+                      checked={reviewChecked}
+                      onCheckedChange={(v) => setReviewChecked(v === true)}
+                    />
+                    <Label htmlFor={`${idBase}-reviewed`} className="leading-relaxed">
+                      我已看过来源、内容、权限和依赖
+                    </Label>
+                  </div>
+                ) : (
+                  <Alert variant="destructive">
+                    <AlertTitle>现在不能导入</AlertTitle>
+                    <AlertDescription>检查没有通过，或者预览已过期。修好后重新预览。</AlertDescription>
+                  </Alert>
+                )}
+              </div>
+            </DialogBody>
+            <DialogFooter>
+              {reviewPreview.kind === "skill" && reviewPreview.archiveBase64 ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="sm:mr-auto"
+                  onClick={() =>
+                    onDownload({
+                      filename: (reviewPreview as SkillImportPreview).filename ?? "skill.werden-skill.zip",
+                      mime: "application/zip",
+                      base64: (reviewPreview as SkillImportPreview).archiveBase64 ?? "",
+                    })
+                  }
+                >
+                  <DownloadIcon aria-hidden />
+                  下载投稿包
+                </Button>
+              ) : null}
+              <Button type="button" variant="outline" size="sm" disabled={isBusy("review")} onClick={closeReview}>
+                取消
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                data-slot="research-market-confirm-review"
+                disabled={!reviewCanConfirm || !reviewChecked || reviewNeedsRename || isBusy("review")}
+                onClick={confirmReview}
+              >
+                {isBusy("review") ? <Spinner /> : <ShieldCheckIcon aria-hidden />}
+                {isBusy("review")
+                  ? "导入中…"
+                  : reviewError
+                    ? "重试"
+                    : review?.source === "upload"
+                      ? "存到本机"
+                      : "确认导入"}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        ) : null}
+      </Dialog>
 
+      {/* 工坊草稿包装到本机 */}
+      <Dialog
+        open={installPreview !== null}
+        onOpenChange={(open) => {
+          if (!open && !isBusy("ws-install")) closeInstall()
+        }}
+      >
+        {installPreview ? (
+          <DialogContent data-slot="research-market-install-review" size="lg">
+            <DialogHeader>
+              <DialogTitle>把「{installPreview.preview.meta.name}」装到本机</DialogTitle>
+              <DialogDescription>
+                v{installPreview.preview.meta.version} · {installPreview.preview.meta.license} · 来自本机 workshop/
+                {installPreview.slug}/
+              </DialogDescription>
+            </DialogHeader>
             <DialogBody>
               <div className="space-y-4 text-xs">
                 {installError ? (
@@ -1352,7 +1698,7 @@ export function ResearchMarket({
                     <AlertDescription>{installError}</AlertDescription>
                   </Alert>
                 ) : null}
-                {!installModal.runtimes.python.available ? (
+                {!installPreview.runtimes.python.available && installPreview.preview.datasets.length > 0 ? (
                   <Alert variant="warning">
                     <ShieldAlertIcon aria-hidden />
                     <AlertTitle>本机没有 Python 3</AlertTitle>
@@ -1363,36 +1709,35 @@ export function ResearchMarket({
                   <h4 className="font-medium text-muted-foreground">本机环境</h4>
                   <ul className="space-y-1">
                     <li className="flex items-center gap-2">
-                      <StatusDot tone={installModal.runtimes.python.available ? "success" : "warning"} />
+                      <StatusDot tone={installPreview.runtimes.python.available ? "success" : "warning"} />
                       <span className="w-16 text-foreground">Python 3</span>
-                      <span className={installModal.runtimes.python.available ? "text-muted-foreground" : "text-warning"}>
-                        {installModal.runtimes.python.available
-                          ? (installModal.runtimes.python.version ?? "已就绪")
+                      <span className="text-muted-foreground">
+                        {installPreview.runtimes.python.available
+                          ? (installPreview.runtimes.python.version ?? "已就绪")
                           : "没有找到"}
                       </span>
                     </li>
                     <li className="flex items-center gap-2">
-                      <StatusDot tone={installModal.runtimes.rscript.available ? "success" : "muted"} />
+                      <StatusDot tone={installPreview.runtimes.rscript.available ? "success" : "muted"} />
                       <span className="w-16 text-foreground">R</span>
                       <span className="text-muted-foreground">
-                        {installModal.runtimes.rscript.available
-                          ? (installModal.runtimes.rscript.version ?? "已就绪")
+                        {installPreview.runtimes.rscript.available
+                          ? (installPreview.runtimes.rscript.version ?? "已就绪")
                           : "没有安装，统计会改用 Python 计算。"}
                       </span>
                     </li>
                   </ul>
                 </section>
-
-                {installModal.preview.agents.length > 0 ? (
+                {installPreview.preview.agents.length > 0 ? (
                   <section className="space-y-1.5">
                     <h4 className="font-medium text-muted-foreground">
-                      加入的智能体 <span className="tabular-nums">{installModal.preview.agents.length}</span>
+                      加入的智能体 <span className="tabular-nums">{installPreview.preview.agents.length}</span>
                     </h4>
                     <ul className="divide-y divide-border/60 rounded-lg border border-border/80">
-                      {installModal.preview.agents.map((ag) => (
+                      {installPreview.preview.agents.map((ag) => (
                         <li key={ag.id} className="flex items-center justify-between gap-2 px-3 py-2">
                           <span className="min-w-0 truncate">
-                            <span className="mr-1.5 text-muted-foreground">{depthLabel(ag.depthHint)}</span>
+                            <span className="mr-1.5 text-muted-foreground">{ag.depthHint === "L1" ? "队长" : "成员"}</span>
                             <span className="font-medium text-foreground">{ag.name}</span>
                           </span>
                           {ag.readOnlyAuditor || ag.effectiveDefaultPermission !== "ask" ? (
@@ -1413,12 +1758,11 @@ export function ResearchMarket({
                     </p>
                   </section>
                 ) : null}
-
-                {installModal.preview.skills.length > 0 ? (
+                {installPreview.preview.skills.length > 0 ? (
                   <section className="space-y-1.5">
-                    <h4 className="font-medium text-muted-foreground">随包安装的技能</h4>
+                    <h4 className="font-medium text-muted-foreground">随包安装的 Skill</h4>
                     <div className="flex flex-wrap gap-1.5">
-                      {installModal.preview.skills.map((s) => (
+                      {installPreview.preview.skills.map((s) => (
                         <Badge key={s.id} variant="outline">
                           <span title={s.id}>{s.name}</span>
                         </Badge>
@@ -1426,87 +1770,49 @@ export function ResearchMarket({
                     </div>
                   </section>
                 ) : null}
-
-                {installModal.preview.datasets.length > 0 ? (
+                {installPreview.preview.datasets.length > 0 ? (
                   <section className="space-y-1.5">
-                    <h4 className="font-medium text-muted-foreground">随包下载的数据集</h4>
+                    <h4 className="font-medium text-muted-foreground">随包安装的数据集</h4>
                     <div className="flex flex-wrap gap-1.5">
-                      {installModal.preview.datasets.map((d) => (
+                      {installPreview.preview.datasets.map((d) => (
                         <Badge key={d.id} variant="outline">
+                          {d.containsHumanOrPrivateData ? <ShieldAlertIcon aria-hidden className="text-warning" /> : null}
                           {d.name}
                         </Badge>
                       ))}
                     </div>
+                    {installPreview.preview.datasets.some((d) => d.containsHumanOrPrivateData) ? (
+                      <p className="text-muted-foreground">
+                        带标记的数据集只含变量字典和工具。原始数据要按数据源的使用协议自己申请，再在本机只读绑定。
+                      </p>
+                    ) : null}
                   </section>
                 ) : null}
-
                 <details className="text-muted-foreground">
                   <summary className="cursor-pointer select-none">技术细节</summary>
-                  <p className="mt-1 font-mono break-all">SHA-256 {installModal.preview.manifestSha256}</p>
+                  <p className="mt-1 font-mono break-all">SHA-256 {installPreview.preview.manifestSha256}</p>
                 </details>
               </div>
             </DialogBody>
-
             <DialogFooter>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={isBusy("install")}
-                onClick={closeInstall}
-              >
+              <Button type="button" variant="outline" size="sm" disabled={isBusy("ws-install")} onClick={closeInstall}>
                 取消
               </Button>
               <Button
                 type="button"
                 size="sm"
                 data-slot="research-market-confirm-install"
-                disabled={isBusy("install")}
-                onClick={handleConfirmInstall}
+                disabled={isBusy("ws-install")}
+                onClick={confirmWorkshopInstall}
               >
-                {isBusy("install") ? <Spinner /> : null}
-                {isBusy("install")
+                {isBusy("ws-install") ? <Spinner /> : null}
+                {isBusy("ws-install")
                   ? "安装中…"
                   : installError
                     ? "重试安装"
-                    : installModal.runtimes.python.available
-                      ? "确认安装"
-                      : "仍然安装"}
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        ) : null}
-      </Dialog>
-
-      {/* 受限数据导入前确认 */}
-      <Dialog open={attachConfirm !== null} onOpenChange={(open) => !open && setAttachConfirm(null)}>
-        {attachConfirm ? (
-          <DialogContent data-slot="research-market-attach-confirm">
-            <DialogHeader>
-              <DialogTitle>导入「{attachConfirm.title}」前请确认</DialogTitle>
-              <DialogDescription>这个数据集涉及个人或受限数据。</DialogDescription>
-            </DialogHeader>
-            <DialogBody>
-              <ul className="list-disc space-y-1.5 pl-4 text-sm/relaxed text-muted-foreground">
-                <li>包里只有变量字典、表型配方和命令行工具，不含原始数据。</li>
-                <li>原始数据要你按各数据源的使用协议（DUA）自己申请，拿到后在本机只读绑定。</li>
-                <li>许可：{attachConfirm.license}</li>
-              </ul>
-            </DialogBody>
-            <DialogFooter>
-              <Button type="button" variant="outline" size="sm" onClick={() => setAttachConfirm(null)}>
-                取消
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                onClick={() => {
-                  const target = attachConfirm
-                  setAttachConfirm(null)
-                  void attachDataset(target)
-                }}
-              >
-                确认导入
+                    : !installPreview.runtimes.python.available && installPreview.preview.datasets.length > 0
+                      ? "仍然安装"
+                      : "确认安装"}
               </Button>
             </DialogFooter>
           </DialogContent>
