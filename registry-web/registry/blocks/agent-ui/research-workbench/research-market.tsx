@@ -356,6 +356,7 @@ export function ResearchMarket({
 
   const copyTimer = React.useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const requestSeq = React.useRef(0)
+  const detailSeq = React.useRef(0)
   const bodyRef = React.useRef<HTMLDivElement>(null)
   const detailHeadingRef = React.useRef<HTMLHeadingElement>(null)
   const returnFocus = React.useRef<{ el: HTMLElement | null; scrollTop: number } | null>(null)
@@ -411,6 +412,7 @@ export function ResearchMarket({
 
   const loadDetail = React.useCallback(
     async (input: DetailTarget) => {
+      const seq = ++detailSeq.current
       setDetailLoading(true)
       setDetailError(null)
       setDetailData(null)
@@ -421,11 +423,11 @@ export function ResearchMarket({
           ...(input.datasetId && input.source !== "installed-dataset" ? { datasetId: input.datasetId } : {}),
           repo: repoSlug,
         })
-        setDetailData(res)
+        if (seq === detailSeq.current) setDetailData(res)
       } catch (err) {
-        setDetailError(errorText(err))
+        if (seq === detailSeq.current) setDetailError(errorText(err))
       } finally {
-        setDetailLoading(false)
+        if (seq === detailSeq.current) setDetailLoading(false)
       }
     },
     [client, repoSlug],
@@ -442,7 +444,11 @@ export function ResearchMarket({
   }
 
   const closeDetail = () => {
+    detailSeq.current++
     setDetailTarget(null)
+    setDetailData(null)
+    setDetailError(null)
+    setDetailLoading(false)
     const saved = returnFocus.current
     requestAnimationFrame(() => {
       if (bodyRef.current && saved) bodyRef.current.scrollTop = saved.scrollTop
@@ -481,16 +487,26 @@ export function ResearchMarket({
           reviewedPermissions: true,
           repo: repoSlug,
         })
-        setInstallModal(null)
+        closeInstall()
         setFeedback({
           tone: "success",
           title: `已安装「${preview.preview.meta.name}」`,
           body: `加入 ${res.installedAgents.length} 名智能体、${res.installedSkills.length} 项技能、${res.installedDatasets.length} 个数据集，现在就能用，不用重启。`,
         })
-        await loadMarket(repoSlug, true)
-        await onPackInstalled?.()
       } catch (err) {
         setInstallError(errorText(err))
+        return
+      }
+      // 安装已成功；之后的刷新失败单独报告，不能算成安装失败。
+      await loadMarket(repoSlug, true)
+      try {
+        await onPackInstalled?.()
+      } catch (err) {
+        setFeedback({
+          tone: "warning",
+          title: `已安装「${preview.preview.meta.name}」，但工作台没有刷新`,
+          body: `${errorText(err)}。重新打开工作台后就能看到新成员。`,
+        })
       }
     })
   }
@@ -554,8 +570,16 @@ export function ResearchMarket({
     const next = repoDraft.trim()
     if (!REPO_PATTERN.test(next)) return
     setRepoOpen(false)
-    if (next === repoSlug) void loadMarket(next)
-    else setRepoSlug(next)
+    if (next === repoSlug) {
+      void loadMarket(next, catalog !== null)
+      return
+    }
+    // 换仓：旧目录立即作废，避免拿旧包的 packId 去新仓库安装。
+    setCatalog(null)
+    setDetailTarget(null)
+    setExportReceipt(null)
+    setFeedback(null)
+    setRepoSlug(next)
   }
 
   const datasetCards = React.useMemo(() => collectDatasetCards(catalog, query), [catalog, query])
@@ -572,11 +596,19 @@ export function ResearchMarket({
   const showTopError = error !== null && !(catalog === null && !detailTarget)
 
   const tabs: TabItem<ResearchMarketSection>[] = [
-    { id: "datasets", label: "数据集", count: datasetCards.length, icon: DatabaseIcon },
-    { id: "agents", label: "智能体团队", count: agentTeamCards.length, icon: UsersIcon },
-    { id: "skills", label: "技能", count: marketSkillCards.length, icon: SparklesIcon },
+    // 目录未就绪时不显示数量，否则加载中和失败都会被看成「市场是空的」。
+    { id: "datasets", label: "数据集", ...(catalog ? { count: datasetCards.length } : {}), icon: DatabaseIcon },
+    { id: "agents", label: "智能体团队", ...(catalog ? { count: agentTeamCards.length } : {}), icon: UsersIcon },
+    { id: "skills", label: "技能", ...(catalog ? { count: marketSkillCards.length } : {}), icon: SparklesIcon },
     ...(mode === "all"
-      ? [{ id: "workshop" as const, label: "创造工坊", count: workshopPacks.length, icon: FolderArchiveIcon }]
+      ? [
+          {
+            id: "workshop" as const,
+            label: "创造工坊",
+            ...(catalog ? { count: workshopPacks.length } : {}),
+            icon: FolderArchiveIcon,
+          },
+        ]
       : []),
   ]
 
@@ -595,7 +627,7 @@ export function ResearchMarket({
         }}
       >
         {isBusy(key) ? <Spinner /> : null}
-        {isBusy(key) ? "导入中…" : size === "sm" && activeTopicTitle ? `导入到「${activeTopicTitle}」` : "导入到课题"}
+        {isBusy(key) ? "导入中…" : "导入到课题"}
       </Button>
     )
   }
@@ -770,8 +802,10 @@ export function ResearchMarket({
                   <SparklesIcon className="size-4" strokeWidth={1.5} />
                 </IconTile>
                 <div className="min-w-0">
-                  <p className="truncate font-mono text-sm font-medium">{sk.id}</p>
-                  <p className="mt-0.5 truncate text-xs text-muted-foreground">随「{sk.packName}」提供</p>
+                  <p className="truncate text-sm font-medium">{sk.name}</p>
+                  <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                    {sk.name !== sk.id ? <span className="font-mono">{sk.id} · </span> : null}随「{sk.packName}」提供
+                  </p>
                 </div>
               </div>
               <p className="line-clamp-3 text-xs/relaxed text-muted-foreground">{sk.description}</p>
@@ -823,8 +857,12 @@ export function ResearchMarket({
         >
           <div className="flex items-center gap-1.5 font-medium text-foreground">
             <StatusDot tone="success" />
-            离线包已生成
-            <span className="font-normal text-muted-foreground tabular-nums">
+            <span className="min-w-0 truncate">
+              已生成「
+              {workshopPacks.find((wp) => wp.slug === exportReceipt.packId)?.preview?.meta.name ?? exportReceipt.packId}
+              」的离线包
+            </span>
+            <span className="shrink-0 font-normal text-muted-foreground tabular-nums">
               · {formatMarketBytes(exportReceipt.byteLength)}
             </span>
           </div>
@@ -860,15 +898,17 @@ export function ResearchMarket({
                       配置 GitHub 令牌
                     </Button>
                   ) : (
-                    <p>在 DSH 设置的凭据里添加 GitHub 令牌后，再从「导出」里投稿一次。</p>
+                    <p>令牌在 DSH 设置的「凭据」里添加。</p>
                   )
                 ) : (
                   <Button
                     type="button"
                     variant="outline"
                     size="xs"
+                    disabled={isBusy(`export:${exportReceipt.packId}`)}
                     onClick={() => void handleExportPack(exportReceipt.packId, true)}
                   >
+                    {isBusy(`export:${exportReceipt.packId}`) ? <Spinner /> : null}
                     重试投稿
                   </Button>
                 )}
@@ -1032,7 +1072,7 @@ export function ResearchMarket({
       <MarketTabs
         items={[
           { id: "overview", label: "说明", icon: FileTextIcon },
-          { id: "files", label: "文件", count: detailData?.files.length ?? 0, icon: LayersIcon },
+          { id: "files", label: "文件", ...(detailData ? { count: detailData.files.length } : {}), icon: LayersIcon },
           { id: "cli", label: "命令行用法", icon: TerminalIcon },
         ]}
         value={detailTab}
@@ -1149,7 +1189,9 @@ export function ResearchMarket({
           <h2 className="flex items-center gap-2 truncate text-sm font-medium" id={`${idBase}-tab-workshop`}>
             <FolderArchiveIcon aria-hidden className="size-4 text-muted-foreground" />
             创造工坊
-            <span className="text-xs font-normal text-muted-foreground tabular-nums">{workshopPacks.length}</span>
+            {catalog ? (
+              <span className="text-xs font-normal text-muted-foreground tabular-nums">{workshopPacks.length}</span>
+            ) : null}
           </h2>
         ) : (
           <MarketTabs
@@ -1230,13 +1272,19 @@ export function ResearchMarket({
       {/* 反馈区：固定在工具条下方，长列表里滚动时也看得到 */}
       {catalog?.degraded || feedback || showTopError ? (
         <div className="shrink-0 space-y-2 border-b border-border/60 px-3 py-2">
-          {catalog?.degraded && catalog.reason ? (
+          {catalog?.degraded ? (
             <Alert variant="warning" role="status" data-slot="research-market-degraded">
               <ShieldAlertIcon aria-hidden />
               <AlertTitle>目录可能不是最新的</AlertTitle>
               <AlertDescription>
-                <p>{catalog.reason}</p>
-                <Button type="button" variant="outline" size="xs" onClick={() => void loadMarket(repoSlug, true)}>
+                <p>{catalog.reason ?? "部分来源没有读到，显示的可能是缓存内容。"}</p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="xs"
+                  disabled={refreshing}
+                  onClick={() => void loadMarket(repoSlug, true)}
+                >
                   {refreshing ? <Spinner /> : null}
                   重试
                 </Button>
@@ -1372,7 +1420,7 @@ export function ResearchMarket({
                     <div className="flex flex-wrap gap-1.5">
                       {installModal.preview.skills.map((s) => (
                         <Badge key={s.id} variant="outline">
-                          <span className="font-mono">{s.id}</span>
+                          <span title={s.id}>{s.name}</span>
                         </Badge>
                       ))}
                     </div>
@@ -1458,7 +1506,7 @@ export function ResearchMarket({
                   void attachDataset(target)
                 }}
               >
-                {activeTopicTitle ? `导入到「${activeTopicTitle}」` : "导入"}
+                确认导入
               </Button>
             </DialogFooter>
           </DialogContent>
