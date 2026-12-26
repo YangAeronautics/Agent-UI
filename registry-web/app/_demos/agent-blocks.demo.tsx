@@ -11,6 +11,7 @@ import {
 } from "@/registry/blocks/agent-ui/auth-card"
 import { ResearchQuestionCanvas } from "@/registry/blocks/agent-ui/research-canvas/research-question-canvas"
 import { TeamHubDemo } from "@/app/research-workbench/team-hub-demo"
+import { ResearchMarketDemo } from "@/app/research-workbench/research-market-demo"
 import { ResearchWorkbenchDemo } from "@/app/research-workbench/research-demo"
 import { TopicCreateWizard } from "@/registry/blocks/agent-ui/topic-create-wizard/topic-create-wizard"
 import {
@@ -656,6 +657,17 @@ export const COMPOUND_BLOCK_ENTRIES: ShowcaseEntry[] = [
     registryName: "block-research-agent-hub", sourcePath: "registry-web/registry/blocks/agent-ui/research-workbench/research-agent-hub.tsx",
     description: "配置成员提示词、技能包及插件权限。", keywords: "research agents team preset 团队 智能体 权限",
     usageSnippet: `<ResearchAgentHub {...hubProps} />`, render: () => <TeamHubDemo />,
+  },
+  {
+    id: "block-research-market", group: "L2 · 智能体复合块", navTitle: "科研市场", title: "科研市场（数据集 / 智能体团队 / 技能 / 创造工坊）",
+    badge: "Werden 移植", sourceOrigin: "custom-block",
+    registryName: "block-research-market", sourcePath: "registry-web/registry/blocks/agent-ui/research-workbench/research-market.tsx",
+    description: "浏览市场仓库里的数据集、智能体团队与技能，装载前复核权限与本机运行环境；创造工坊里的本地草稿包可以热装载、脱敏导出或投稿 PR。后端经 client 适配器注入。",
+    keywords: "research market dataset agent team skill workshop install review 科研市场 数据集 智能体 技能 创造工坊 安装 复核",
+    usageSnippet: `import { ResearchMarket } from "@/components/blocks/agent-ui/research-workbench/research-market"
+
+<ResearchMarket client={marketClient} mode="all" activeTopicId={topicId} activeTopicTitle={topicTitle} />`,
+    render: () => <ResearchMarketDemo className="h-[720px]" />,
   },
   {
     id: "block-auth-card",

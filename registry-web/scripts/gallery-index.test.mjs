@@ -52,9 +52,9 @@ test("每个资产的 files[].path 都真实存在", () => {
 })
 
 test("展位总数、去重与跨板块双展位", () => {
-  assert.equal(snapshot.stats.placements.total, 190)
-  assert.equal(snapshot.stats.placements.uniqueAssets, 188)
-  assert.deepEqual(snapshot.stats.placements.bySurface, { batch: 73, page: 117 })
+  assert.equal(snapshot.stats.placements.total, 191)
+  assert.equal(snapshot.stats.placements.uniqueAssets, 189)
+  assert.deepEqual(snapshot.stats.placements.bySurface, { batch: 73, page: 118 })
 
   assert.equal(snapshot.duplicates.length, 2)
   assert.deepEqual(snapshot.duplicates[0], {
@@ -191,7 +191,7 @@ test("四个板块覆盖全部展位：单一组件 / 组合组件 / 设计底�
 
   const pageBooths = booths.filter((p) => p.surface === "page")
   const batchBooths = booths.filter((p) => p.surface === "batch")
-  assert.equal(pageBooths.length, 22, "总览页 20 个复合块 + 1 个令牌底座 + 1 个图像资源板")
+  assert.equal(pageBooths.length, 23, "总览页 21 个复合块 + 1 个令牌底座 + 1 个图像资源板")
   assert.ok(pageBooths.some((entry) => entry.asset === "block-topic-create-wizard"))
   const workbenchBooth = pageBooths.filter((p) => p.asset === "block-research-workbench")
   assert.deepEqual(workbenchBooth.map((p) => p.slice), ["compounds"])
