@@ -10,7 +10,6 @@ import {
   ChevronRightIcon,
   CircleIcon,
   DownloadIcon,
-  ExternalLinkIcon,
   EyeIcon,
   FileCode2Icon,
   FileSpreadsheetIcon,
@@ -1486,7 +1485,8 @@ export function ComposerKnowledgeChip({ data }: { data: ComposerKnowledgeData })
  * - 只列传入的 DSH 当前可用模型（providers 来自宿主 `/werden/api/models` 的 catalog，按服务商分组）。
  * - 不再有「Werden 云 / DSH 官方 / 自配模型」来源页签、云模型家族竖轨、云余额条与「登录启用云模型」。
  * - 服务商加载失败 / 未配置 API Key（providerFailures）与空目录都给出说明，并通过可选的
- *   `onOpenDshSettings` 引导回 DSH 设置页；插件内不提供 API Key 或自建 provider 的配置表单。
+ *   `onOpenDshSettings` 交还宿主（当前宿主实现为返回 DSH 主界面，并指引在 DSH 设置 → 模型/提供方 配置）；
+ *   插件内不提供 API Key 或自建 provider 的配置表单。
  * ============================================================================ */
 export interface ComposerModelPickerProps {
   providers?: ComposerModelProvider[]
@@ -1509,8 +1509,9 @@ export interface ComposerModelPickerProps {
   /** Increment to open the picker from the plus menu. */
   openRequest?: number
   /**
-   * 打开 DSH 设置页（模型 / 服务商 API Key 只在 DSH 中配置）。
-   * 提供时，空态、不可用服务商提示与底栏都会出现「前往 DSH 设置」入口；缺省时只显示引导文案。
+   * 宿主提供的 DSH 入口回调（模型 / 服务商 API Key 只在 DSH 设置中配置）。
+   * 当前宿主没有可验证的「直接打开 DSH 设置」API（W469/W471 确认），宿主侧把该回调实现为返回 DSH 主界面；
+   * 因此提供时按钮文案为「返回 DSH 主界面」，并附「在 DSH 设置 → 模型/提供方 配置」指引；缺省时只显示引导文案。
    */
   onOpenDshSettings?: () => void
 }
@@ -1649,11 +1650,15 @@ function ComposerMenuScroll({ className, children, ...props }: React.ComponentPr
   )
 }
 
-function DshSettingsHint({ onOpenDshSettings }: { onOpenDshSettings?: () => void }) {
+function DshSettingsHint({
+  onOpenDshSettings,
+}: {
+  onOpenDshSettings?: (() => void) | undefined
+}) {
   if (!onOpenDshSettings) {
     return (
       <p className="text-xs leading-5 text-muted-foreground">
-        请返回 DSH 设置页完成模型服务商配置后重试。
+        请在 DSH 设置 → 模型/提供方 完成配置后重试。
       </p>
     )
   }
@@ -1664,8 +1669,7 @@ function DshSettingsHint({ onOpenDshSettings }: { onOpenDshSettings?: () => void
       onClick={onOpenDshSettings}
       className="inline-flex w-fit shrink-0 cursor-pointer items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-medium text-primary transition-colors outline-none hover:bg-primary/10 focus-visible:ring-2 focus-visible:ring-ring/50"
     >
-      前往 DSH 设置
-      <ExternalLinkIcon aria-hidden className="size-3" />
+      返回 DSH 主界面
     </button>
   )
 }
@@ -1860,7 +1864,7 @@ export function ComposerModelPicker({
 
   const noModelsAtAll = totalModelCount === 0
 
-  /** 先收起面板，再交给宿主打开 DSH 设置页（模型/服务商 API Key 只在 DSH 中配置）。 */
+  /** 先收起面板，再把控制权交还宿主（当前宿主实现为返回 DSH 主界面；模型/服务商 API Key 只在 DSH 设置中配置）。 */
   const openDshSettings = React.useCallback(() => {
     setOpen(false)
     onOpenDshSettings?.()
@@ -2051,7 +2055,7 @@ export function ComposerModelPicker({
                     DSH 中还没有可用模型
                   </p>
                   <p className="max-w-64 text-xs leading-5 text-muted-foreground">
-                    模型服务商与 API Key 只在 DSH 设置中配置；配置完成后，这里会自动列出 DSH 当前可用的模型。
+                    请在 DSH 设置 → 模型/提供方 配置服务商与 API Key；配置完成后，这里会自动列出 DSH 当前可用的模型。
                   </p>
                   {loading ? (
                     <span
@@ -2394,7 +2398,7 @@ export function ComposerModelPicker({
                     </p>
                   ))}
                   <p className="text-xs leading-5 text-muted-foreground">
-                    请在 DSH 设置中检查该服务商的 API Key 或网络连接后重试。
+                    请在 DSH 设置 → 模型/提供方 中检查该服务商的 API Key 或网络连接后重试。
                   </p>
                   <DshSettingsHint onOpenDshSettings={dshSettingsAction} />
                 </div>
@@ -2415,15 +2419,14 @@ export function ComposerModelPicker({
                 ? `模型由 DSH 统一管理 · 共 ${totalModelCount} 个`
                 : "模型由 DSH 统一管理"}
           </span>
-          {onOpenDshSettings ? (
+          {onOpenDshSettings && totalModelCount > 0 ? (
             <button
               type="button"
               data-slot="composer-model-open-dsh-settings-footer"
               onClick={openDshSettings}
               className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-medium text-primary transition-colors outline-none hover:bg-primary/10 focus-visible:ring-2 focus-visible:ring-ring/50"
             >
-              前往 DSH 设置
-              <ExternalLinkIcon aria-hidden className="size-3" />
+              返回 DSH 主界面
             </button>
           ) : null}
         </div>
@@ -2637,7 +2640,7 @@ export interface ComposerPanelProps {
   onReasoningEffortChange?: (effort: string | undefined) => void
   catalogMode?: boolean
   loadingModels?: boolean
-  /** 打开 DSH 设置页（模型 / 服务商 API Key 只在 DSH 中配置）；透传给模型选择器。 */
+  /** 宿主提供的 DSH 入口回调（当前实现为返回 DSH 主界面，并指引在 DSH 设置 → 模型/提供方 配置）；透传给模型选择器。 */
   onOpenDshSettings?: () => void
   showMic?: boolean
   showPermission?: boolean
