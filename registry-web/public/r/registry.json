@@ -5418,11 +5418,15 @@
         "lucide-react"
       ],
       "registryDependencies": [
+        "alert",
+        "badge",
         "button",
         "dialog",
+        "dropdown-menu",
         "empty",
         "input",
         "markdown-view",
+        "popover",
         "research-market-model",
         "skeleton",
         "utils"

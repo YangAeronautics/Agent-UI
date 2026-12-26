@@ -262,6 +262,7 @@ export function ResearchMarketDemo({
       mode={mode}
       {...(withTopic ? { activeTopicId: "topic-aging-adl", activeTopicTitle: "老年人 ADL 失能与睡眠时长" } : {})}
       onExitToCreationMode={() => undefined}
+      onUsePack={() => undefined}
       className={className}
     />
   )
