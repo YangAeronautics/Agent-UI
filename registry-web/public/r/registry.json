@@ -993,6 +993,19 @@
       ]
     },
     {
+      "name": "research-market-model",
+      "type": "registry:lib",
+      "title": "research-market-model",
+      "dependencies": [],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "registry/lib/research-market-model.ts",
+          "type": "registry:lib"
+        }
+      ]
+    },
+    {
       "name": "scroll-direction",
       "type": "registry:lib",
       "title": "scroll-direction",
@@ -5394,6 +5407,36 @@
           "path": "registry/blocks/agent-ui/research-workbench/research-manuscript-detail.tsx",
           "type": "registry:block",
           "target": "components/blocks/agent-ui/research-workbench/research-manuscript-detail.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-research-market",
+      "type": "registry:block",
+      "title": "block-research-market",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "alert",
+        "badge",
+        "button",
+        "checkbox",
+        "dialog",
+        "dropdown-menu",
+        "empty",
+        "input",
+        "label",
+        "research-market-model",
+        "select",
+        "skeleton",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/research-workbench/research-market.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/research-workbench/research-market.tsx"
         }
       ]
     },
