@@ -357,10 +357,8 @@ export interface OidcAccountState {
   error?: OidcAccountError
   /** Present only while pending, so the UI can reopen the same authorization request. */
   authorizationUrl?: string | null
-  /** Host capability: registration is only promised in copy/CTA when explicitly enabled. */
+  /** Host capability: controls the login/register copy and the 「注册科研账号」 entry. */
   registrationEnabled?: boolean
-  /** Host-configured public registration page; rendered only when it is a non-empty http(s) URL. */
-  registrationUrl?: string
   /** Host capability: reserved phone verification entry; hidden unless explicitly enabled. */
   phoneVerificationEnabled?: boolean
   accountConsoleUrl?: string
@@ -371,6 +369,8 @@ export interface OidcAccountState {
 
 export interface OidcAccountCardActions {
   onOidcLogin?: () => Promise<void>
+  /** Starts the host-side OIDC registration flow (PKCE through the system browser). */
+  onOidcRegister?: () => Promise<void>
   onOidcCancel?: () => Promise<void>
   onLogout?: () => Promise<void>
   /** Re-reads the host OIDC account snapshot without changing credentials or billing state. */
@@ -436,7 +436,7 @@ export function OidcAccountCard({
   continueLabel = "继续",
   className,
 }: OidcAccountCardProps) {
-  const [busy, setBusy] = React.useState<"login" | "cancel" | "logout" | "refresh" | null>(null)
+  const [busy, setBusy] = React.useState<"login" | "register" | "cancel" | "logout" | "refresh" | null>(null)
   const [actionError, setActionError] = React.useState<string | null>(null)
   const [confirmLogout, setConfirmLogout] = React.useState(false)
   const logoutTitleId = React.useId()
@@ -446,8 +446,6 @@ export function OidcAccountCard({
   const compact = variant === "compact"
   const registrationEnabled = oidc?.registrationEnabled === true
   const effectiveLoginLabel = loginLabel ?? (registrationEnabled ? "登录 / 注册科研账号" : "登录科研账号")
-  const registeredUrl = oidc?.registrationUrl?.trim() ?? ""
-  const canRegister = /^https?:\/\//i.test(registeredUrl)
   const phoneVerificationEnabled = oidc?.phoneVerificationEnabled === true
   const cancelled = phase === "error" && oidc?.error?.cancelled === true
 
@@ -474,7 +472,10 @@ export function OidcAccountCard({
     return () => window.removeEventListener("keydown", onKeyDown, { capture: true })
   }, [confirmLogout, busy])
 
-  const run = async (kind: "login" | "cancel" | "logout" | "refresh", action?: () => Promise<void>) => {
+  const run = async (
+    kind: "login" | "register" | "cancel" | "logout" | "refresh",
+    action?: () => Promise<void>
+  ) => {
     if (!action || busy) return
     setBusy(kind)
     setActionError(null)
@@ -486,11 +487,13 @@ export function OidcAccountCard({
       setActionError(
         kind === "login"
           ? "登录未完成，请稍后重试。"
-          : kind === "cancel"
-            ? "取消登录失败，请稍后重试。"
-            : kind === "refresh"
-              ? "刷新失败，请稍后重试。"
-              : "退出未完成，请稍后重试。"
+          : kind === "register"
+            ? "注册未完成，请稍后重试。"
+            : kind === "cancel"
+              ? "取消登录失败，请稍后重试。"
+              : kind === "refresh"
+                ? "刷新失败，请稍后重试。"
+                : "退出未完成，请稍后重试。"
       )
     } finally {
       setBusy(null)
@@ -532,17 +535,22 @@ export function OidcAccountCard({
     </p>
   ) : null
 
-  const registerButton = canRegister ? (
+  const registerButton = registrationEnabled ? (
     <Button
       type="button"
       variant="outline"
       size="sm"
-      disabled={busy !== null}
+      disabled={busy !== null || !actions?.onOidcRegister}
       data-slot="oidc-register-button"
-      onClick={() => openExternal(registeredUrl)}
+      aria-busy={busy === "register" ? true : undefined}
+      onClick={() => void run("register", actions?.onOidcRegister)}
     >
-      <ExternalLinkIcon className="size-3.5" aria-hidden />
-      注册科研账号
+      {busy === "register" ? (
+        <LoaderCircleIcon className="size-3.5 animate-spin motion-reduce:animate-none" aria-hidden />
+      ) : (
+        <ExternalLinkIcon className="size-3.5" aria-hidden />
+      )}
+      {busy === "register" ? "正在打开浏览器…" : "注册科研账号"}
     </Button>
   ) : null
 

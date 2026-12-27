@@ -113,11 +113,11 @@ test('four account-card states keep their existing copy, slots and registrationE
   assert.equal(
     document.querySelector('[data-slot="oidc-login-button"]').textContent.trim(),
     '登录 / 注册科研账号',
-    'registrationEnabled only changes the existing login label; it does not invent a registration URL'
+    'registrationEnabled keeps the existing login label behavior'
   )
-  assert.equal(document.querySelector('[data-slot="oidc-register-button"]'), null)
+  assert.ok(document.querySelector('[data-slot="oidc-register-button"]'), 'registrationEnabled shows the registration entry')
 
-  await render({ oidc: { phase: 'pending', authorizationUrl: 'https://accounts.example.com/auth' } })
+  await render({ oidc: { phase: 'pending', authorizationUrl: 'https://accounts.example.com/auth', registrationEnabled: true, phoneVerificationEnabled: true } })
   card = document.querySelector('[data-slot="oidc-account-card"]')
   assert.equal(card.getAttribute('data-phase'), 'pending')
   assert.ok(document.querySelector('[data-slot="oidc-cancel-button"]'))
@@ -126,7 +126,7 @@ test('four account-card states keep their existing copy, slots and registrationE
   assert.equal(document.querySelector('[data-slot="oidc-refresh-button"]'), null)
 
   await render({
-    oidc: BASE_AUTH,
+    oidc: { ...BASE_AUTH, registrationEnabled: true, phoneVerificationEnabled: true },
     actions: { onLogout: async () => {} },
   })
   card = document.querySelector('[data-slot="oidc-account-card"]')
@@ -148,50 +148,88 @@ test('four account-card states keep their existing copy, slots and registrationE
   assert.match(document.querySelector('[data-slot="oidc-error-message"]').textContent, /科研账号服务暂时不可用/)
 })
 
-test('registration entry renders only for non-empty http(s) URLs and opens the trimmed URL with noopener/noreferrer', async (t) => {
-  const { document, openCalls, render } = await renderCard(t, { oidc: { phase: 'unauthenticated' } })
-  const invalid = [undefined, '', '   ', '#', 'javascript:alert(1)', 'mailto:a@example.com', 'ftp://example.com/register', '/register', 'register', 'https://']
-  // "https://" matches the http(s) prefix guard; it still must never open a non-absolute registration page.
-  for (const registrationUrl of invalid.filter(url => url !== 'https://')) {
-    await render({ oidc: { phase: 'unauthenticated', ...(registrationUrl === undefined ? {} : { registrationUrl }) } })
-    assert.equal(
-      document.querySelector('[data-slot="oidc-register-button"]'),
-      null,
-      `registration entry must stay hidden for ${JSON.stringify(registrationUrl)}`
-    )
-  }
+test('registration entry follows registrationEnabled and invokes the host onOidcRegister action without window.open', async (t) => {
+  let calls = 0
+  const register = async () => { calls += 1 }
+  const { document, openCalls, render } = await renderCard(t, { oidc: { phase: 'unauthenticated' }, actions: { onOidcRegister: register } })
 
-  await render({ oidc: { phase: 'unauthenticated', registrationUrl: '  https://accounts.werdenai.com/registrations  ' } })
-  const button = document.querySelector('[data-slot="oidc-register-button"]')
-  assert.ok(button, 'valid https registration URL renders the entry')
-  assert.equal(button.tagName, 'BUTTON', 'registration entry is a button, not an href="#" link')
-  assert.equal(button.getAttribute('href'), null)
-  assert.match(button.textContent, /注册科研账号/)
-  await act(async () => button.click())
-  assert.deepEqual(openCalls, [['https://accounts.werdenai.com/registrations', '_blank', 'noopener,noreferrer']])
-
-  // http(s) is accepted in cancelled and error states too.
-  for (const oidc of [
-    { phase: 'error', error: { code: 'OIDC_CANCELLED', cancelled: true }, registrationUrl: 'http://localhost:8080/register' },
-    { phase: 'error', error: { code: 'OIDC_TIMEOUT' }, registrationUrl: 'https://accounts.werdenai.com/registrations' },
+  // registrationEnabled absent/false hides the entry in all three states.
+  for (const state of [
+    { phase: 'unauthenticated' },
+    { phase: 'error', error: { code: 'OIDC_CANCELLED', cancelled: true } },
+    { phase: 'error', error: { code: 'OIDC_TIMEOUT' } },
   ]) {
-    await render({ oidc })
-    const entry = document.querySelector('[data-slot="oidc-register-button"]')
-    assert.ok(entry, `registration entry renders in ${oidc.error.cancelled ? 'cancelled' : 'error'} state`)
-    await act(async () => entry.click())
+    for (const registrationEnabled of [undefined, false]) {
+      await render({ oidc: { ...state, ...(registrationEnabled === undefined ? {} : { registrationEnabled }) }, actions: { onOidcRegister: register } })
+      assert.equal(
+        document.querySelector('[data-slot="oidc-register-button"]'),
+        null,
+        `registration entry hidden for registrationEnabled=${String(registrationEnabled)} in ${state.phase}${state.error?.cancelled ? '/cancelled' : ''}`
+      )
+    }
   }
-  assert.deepEqual(openCalls.slice(1), [
-    ['http://localhost:8080/register', '_blank', 'noopener,noreferrer'],
-    ['https://accounts.werdenai.com/registrations', '_blank', 'noopener,noreferrer'],
-  ])
 
-  // Pending and authenticated states never show the registration entry.
-  const hiddenOidc = [
-    { phase: 'pending', authorizationUrl: 'https://accounts.example.com/auth', registrationUrl: 'https://accounts.werdenai.com/registrations' },
-    { phase: 'authenticated', user: AUTHENTICATED_USER, registrationUrl: 'https://accounts.werdenai.com/registrations' },
+  // enabled + host action: shown in unauthenticated / cancelled / error, clicks the host action, never window.open.
+  const enabledStates = [
+    { phase: 'unauthenticated', registrationEnabled: true },
+    { phase: 'error', error: { code: 'OIDC_CANCELLED', cancelled: true }, registrationEnabled: true },
+    { phase: 'error', error: { code: 'OIDC_TIMEOUT' }, registrationEnabled: true },
   ]
-  for (const oidc of hiddenOidc) {
-    await render({ oidc })
+  for (const oidc of enabledStates) {
+    await render({ oidc, actions: { onOidcRegister: register } })
+    const button = document.querySelector('[data-slot="oidc-register-button"]')
+    assert.ok(button, `registration entry renders in ${oidc.phase}${oidc.error?.cancelled ? '/cancelled' : ''}`)
+    assert.equal(button.tagName, 'BUTTON')
+    assert.equal(button.getAttribute('href'), null)
+    assert.equal(button.disabled, false)
+    assert.match(button.textContent, /注册科研账号/)
+    const before = calls
+    await act(async () => button.click())
+    await flush()
+    assert.equal(calls, before + 1, 'clicking the registration entry invokes the host onOidcRegister action')
+  }
+  assert.equal(openCalls.length, 0, 'registration flow must not call window.open directly')
+
+  // missing onOidcRegister: entry is rendered but disabled and does nothing.
+  await render({ oidc: { phase: 'unauthenticated', registrationEnabled: true }, actions: {} })
+  const disabledButton = document.querySelector('[data-slot="oidc-register-button"]')
+  assert.ok(disabledButton)
+  assert.equal(disabledButton.disabled, true, 'registration entry is disabled without onOidcRegister')
+  const beforeDisabledClick = calls
+  await act(async () => disabledButton.click())
+  assert.equal(calls, beforeDisabledClick)
+
+  // rejected host action: unauthenticated shows the action error; error state shows the failure message.
+  await render({
+    oidc: { phase: 'unauthenticated', registrationEnabled: true },
+    actions: { onOidcRegister: () => Promise.reject(new Error('register failed')) },
+  })
+  await act(async () => document.querySelector('[data-slot="oidc-register-button"]').click())
+  await flush()
+  assert.match(
+    document.querySelector('[data-slot="oidc-action-error"]').textContent,
+    /注册未完成，请稍后重试。/
+  )
+  assert.equal(openCalls.length, 0)
+
+  await render({
+    oidc: { phase: 'error', error: { code: 'OIDC_TIMEOUT' }, registrationEnabled: true },
+    actions: { onOidcRegister: () => Promise.reject(new Error('register failed')) },
+  })
+  await act(async () => document.querySelector('[data-slot="oidc-register-button"]').click())
+  await flush()
+  assert.match(
+    document.querySelector('[data-slot="oidc-error-message"]').textContent,
+    /注册未完成，请稍后重试。/
+  )
+  assert.equal(openCalls.length, 0)
+
+  // pending / authenticated states never show the registration entry.
+  for (const oidc of [
+    { phase: 'pending', authorizationUrl: 'https://accounts.example.com/auth', registrationEnabled: true },
+    { phase: 'authenticated', user: AUTHENTICATED_USER, registrationEnabled: true },
+  ]) {
+    await render({ oidc, actions: { onOidcRegister: register } })
     assert.equal(document.querySelector('[data-slot="oidc-register-button"]'), null, `no registration entry in ${oidc.phase}`)
   }
 })
@@ -284,26 +322,47 @@ test('authenticated refresh button calls onRefresh, disables without it, and sho
   assert.equal(document.querySelector('[data-slot="oidc-error-refresh-button"]').disabled, true)
 })
 
-test('account dialog forwards onRefresh and settings/first-run forward onRefresh to OidcAccountCard', async (t) => {
-  const { root, document } = mount(t)
+test('account dialog forwards onOidcRegister and onRefresh; settings and first-run forward both actions', async (t) => {
+  const { root, document, openCalls } = mount(t)
   const { ResearchAccountDialog } = require('../registry/blocks/agent-ui/research-workbench/research-account-dialog.tsx')
-  let calls = 0
+  let registerCalls = 0
+  let refreshCalls = 0
+  await act(async () => root.render(React.createElement(ResearchAccountDialog, {
+    open: true,
+    mode: 'auth',
+    account: { status: 'unauthenticated', apiConfigured: true, oidc: { phase: 'unauthenticated', registrationEnabled: true } },
+    actions: { onOidcRegister: async () => { registerCalls += 1 } },
+    onOpenChange() {},
+  })))
+  const registerButton = document.querySelector('[data-slot="oidc-register-button"]')
+  assert.ok(registerButton, 'account dialog renders the registration entry')
+  assert.equal(registerButton.disabled, false)
+  await act(async () => registerButton.click())
+  await flush()
+  assert.equal(registerCalls, 1, 'account dialog forwards actions.onOidcRegister')
+  assert.equal(openCalls.length, 0, 'registration stays a host action, not a direct window.open')
+
   await act(async () => root.render(React.createElement(ResearchAccountDialog, {
     open: true,
     mode: 'auth',
     account: { status: 'authenticated', apiConfigured: true, oidc: BASE_AUTH },
-    actions: { onRefresh: async () => { calls += 1 } },
+    actions: { onRefresh: async () => { refreshCalls += 1 } },
     onOpenChange() {},
   })))
-  const button = document.querySelector('[data-slot="oidc-refresh-button"]')
-  assert.ok(button, 'account dialog renders the OidcAccountCard refresh button')
-  assert.equal(button.disabled, false)
-  await act(async () => button.click())
+  const refreshButton = document.querySelector('[data-slot="oidc-refresh-button"]')
+  assert.ok(refreshButton, 'account dialog renders the OidcAccountCard refresh button')
+  assert.equal(refreshButton.disabled, false)
+  await act(async () => refreshButton.click())
   await flush()
-  assert.equal(calls, 1, 'account dialog forwards actions.onRefresh')
+  assert.equal(refreshCalls, 1, 'account dialog forwards actions.onRefresh')
 
   for (const rel of ['research-settings.tsx', 'research-first-run-flow.tsx']) {
     const source = readFileSync(new URL('../registry/blocks/agent-ui/research-workbench/' + rel, import.meta.url), 'utf8')
+    assert.match(
+      source,
+      /\.\.\.\(accountActions\?\.onOidcRegister \? \{ onOidcRegister: accountActions\.onOidcRegister \} : \{\}\)/,
+      `${rel} must forward accountActions.onOidcRegister`
+    )
     assert.match(
       source,
       /\.\.\.\(accountActions\?\.onRefresh \? \{ onRefresh: accountActions\.onRefresh \} : \{\}\)/,

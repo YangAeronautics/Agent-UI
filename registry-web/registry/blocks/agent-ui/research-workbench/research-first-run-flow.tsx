@@ -1651,6 +1651,7 @@ export function ResearchFirstRunModal({
                               {...(oidc ? { oidc } : {})}
                               actions={{
                                 ...(accountActions?.onOidcLogin ? { onOidcLogin: accountActions.onOidcLogin } : {}),
+                                ...(accountActions?.onOidcRegister ? { onOidcRegister: accountActions.onOidcRegister } : {}),
                                 ...(accountActions?.onOidcCancel ? { onOidcCancel: accountActions.onOidcCancel } : {}),
                                 ...(accountActions?.onLogout ? { onLogout: accountActions.onLogout } : {}),
                                 ...(accountActions?.onRefresh ? { onRefresh: accountActions.onRefresh } : {}),
