@@ -993,6 +993,19 @@
       ]
     },
     {
+      "name": "research-announcement",
+      "type": "registry:lib",
+      "title": "research-announcement",
+      "dependencies": [],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "registry/lib/research-announcement.ts",
+          "type": "registry:lib"
+        }
+      ]
+    },
+    {
       "name": "scroll-direction",
       "type": "registry:lib",
       "title": "scroll-direction",
@@ -4361,6 +4374,28 @@
       ]
     },
     {
+      "name": "block-announcement-center",
+      "type": "registry:block",
+      "title": "公告中心",
+      "description": "顶栏公告铃铛与公告面板：官方公告、版本更新、链接，未读提示、已读记录、空态/加载/失败态与外链打开。",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "button",
+        "popover",
+        "research-announcement",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/announcement-center/announcement-center.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/announcement-center/announcement-center.tsx"
+        }
+      ]
+    },
+    {
       "name": "block-auth-card",
       "type": "registry:block",
       "title": "block-auth-card",
@@ -5012,11 +5047,8 @@
         "lucide-react"
       ],
       "registryDependencies": [
-        "badge",
-        "block-research-types",
-        "button",
-        "input",
-        "utils"
+        "block-auth-card",
+        "block-research-types"
       ],
       "files": [
         {
@@ -5234,7 +5266,6 @@
       "registryDependencies": [
         "badge",
         "block-auth-card",
-        "block-research-account-dialog",
         "block-research-first-run-data",
         "block-research-topbar",
         "block-research-types",
@@ -5548,6 +5579,7 @@
       "registryDependencies": [
         "alert",
         "badge",
+        "block-auth-card",
         "block-model-settings",
         "block-research-ledger",
         "block-research-ledger-model",
@@ -5689,6 +5721,7 @@
         "lucide-react"
       ],
       "registryDependencies": [
+        "block-announcement-center",
         "block-research-types",
         "tooltip",
         "utils"
@@ -5708,7 +5741,8 @@
       "dependencies": [],
       "registryDependencies": [
         "block-document-source",
-        "block-library-contract"
+        "block-library-contract",
+        "research-announcement"
       ],
       "files": [
         {

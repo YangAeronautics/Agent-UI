@@ -158,7 +158,7 @@ function ResearchSkillHub({
                 {(
                   [
                     { id: "catalog", label: "能力目录" },
-                    { id: "import", label: "外部收编" },
+                    { id: "import", label: "能力市场" },
                   ] as const
                 ).map((opt) => (
                   <button
@@ -198,12 +198,12 @@ function ResearchSkillHub({
 
       {view === "catalog" ? (
         <>
-          {/* 对齐 Accordee AppLibrary h-11 工具条：左为带计数分类 ToolbarTabs，右为紧凑搜索框 */}
-          <div className="flex h-11 shrink-0 items-center justify-between gap-3 border-b border-border/60 px-3">
+          {/* 对齐 Accordee AppLibrary 工具条：左为自动换行带计数分类 Tabs（避免窄屏裁切），右为紧凑搜索框 */}
+          <div className="flex min-h-11 shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-border/60 px-3 py-1.5">
             <div
               role="tablist"
               aria-label="能力分类"
-              className="flex min-w-0 items-center gap-1 overflow-x-auto"
+              className="flex min-w-0 flex-wrap items-center gap-1"
             >
               {CATEGORIES.map((item) => {
                 const selected = category === item
@@ -344,8 +344,8 @@ function ResearchSkillHub({
             {catalogImport ?? (
               <Empty>
                 <EmptyHeader>
-                  <EmptyTitle>未挂载外部能力收编面板</EmptyTitle>
-                  <EmptyDescription>可在数据仓配置开源技能仓库快照以启用安全导入。</EmptyDescription>
+                  <EmptyTitle>未挂载科研能力市场面板</EmptyTitle>
+                  <EmptyDescription>可在数据仓配置能力市场仓库以浏览、导入数据库、技能与智能体包。</EmptyDescription>
                 </EmptyHeader>
               </Empty>
             )}

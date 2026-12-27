@@ -89,7 +89,7 @@ test('compact single-row user bar opens upward popover menu and can open setting
   assert.deepEqual(opened, ['workflow'])
 
   const navItems = [...sidebar.querySelectorAll('[data-slot="research-sidebar-item"]')]
-  assert.equal(navItems.length, 4)
+  assert.equal(navItems.length, 5)
   for (const item of navItems) {
     assert.ok(item.querySelector(':scope > svg'), 'nav icon renders directly without a gray wrapper box')
   }
