@@ -1653,6 +1653,7 @@ export function ResearchFirstRunModal({
                                 ...(accountActions?.onOidcLogin ? { onOidcLogin: accountActions.onOidcLogin } : {}),
                                 ...(accountActions?.onOidcCancel ? { onOidcCancel: accountActions.onOidcCancel } : {}),
                                 ...(accountActions?.onLogout ? { onLogout: accountActions.onLogout } : {}),
+                                ...(accountActions?.onRefresh ? { onRefresh: accountActions.onRefresh } : {}),
                               }}
                               variant="compact"
                               headingLevel={3}

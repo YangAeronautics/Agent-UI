@@ -90,6 +90,10 @@ export interface ResearchOidcState {
   authorizationUrl?: string | null
   /** Host capability: public registration is only promised when this is explicitly true. Defaults to false. */
   registrationEnabled?: boolean
+  /** Host-configured public registration page; the account card renders its entry only for non-empty http(s) URLs. */
+  registrationUrl?: string
+  /** Host capability for the reserved phone verification entry; hidden unless explicitly true. */
+  phoneVerificationEnabled?: boolean
   accountConsoleUrl?: string
   issuer?: string
   startedAt?: string | null

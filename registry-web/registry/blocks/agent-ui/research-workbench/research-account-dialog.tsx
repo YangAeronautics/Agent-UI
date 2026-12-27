@@ -70,6 +70,7 @@ function ResearchAccountDialog({
           },
         }
       : {}),
+    ...(actions?.onRefresh ? { onRefresh: actions.onRefresh } : {}),
   }
 
   return (
