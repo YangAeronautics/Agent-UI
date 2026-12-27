@@ -89,10 +89,83 @@ test('compact single-row user bar opens upward popover menu and can open setting
   assert.deepEqual(opened, ['workflow'])
 
   const navItems = [...sidebar.querySelectorAll('[data-slot="research-sidebar-item"]')]
-  assert.equal(navItems.length, 5)
+  assert.equal(navItems.length, 6)
+  assert.deepEqual(
+    navItems.map(item => item.getAttribute('data-screen')),
+    ['home', 'capabilities', 'library', 'skills', 'workshop', 'forum']
+  )
+  assert.equal(navItems[5].getAttribute('aria-label'), '论坛')
+  assert.equal(navItems[5].getAttribute('title'), '论坛')
   for (const item of navItems) {
     assert.ok(item.querySelector(':scope > svg'), 'nav icon renders directly without a gray wrapper box')
   }
+})
+
+test('forum is the sixth global entry, activates like other screens, and stays reachable in the collapsed host rail', async (t) => {
+  const { root, document } = mount(t)
+  const { ResearchSidebar } = require('../registry/blocks/agent-ui/research-workbench/research-sidebar.tsx')
+  const changes = []
+  await act(async () => root.render(React.createElement(ResearchSidebar, {
+    collapsed: false, screen: 'forum', userName: 'Researcher', topics: [],
+    onScreenChange: screen => changes.push(screen), onExit() {},
+  })))
+  const items = [...document.querySelectorAll('[data-slot="research-sidebar-item"]')]
+  assert.equal(items.length, 6)
+  const forum = items[5]
+  assert.equal(forum.getAttribute('data-screen'), 'forum')
+  assert.equal(forum.getAttribute('data-active'), 'true')
+  assert.equal(forum.getAttribute('aria-current'), 'page')
+  assert.equal(items.filter(item => item.getAttribute('aria-current') === 'page').length, 1)
+  await act(async () => items[4].click())
+  assert.deepEqual(changes, ['workshop'])
+
+  await act(async () => root.render(React.createElement(ResearchSidebar, {
+    collapsed: true, hostSplit: true, screen: 'forum', userName: 'Researcher', topics: [],
+    onScreenChange: screen => changes.push(screen), onExit() {},
+  })))
+  const railItems = [...document.querySelectorAll('[data-slot="research-sidebar-item"]')]
+  assert.equal(railItems.length, 6)
+  assert.equal(railItems[5].getAttribute('data-screen'), 'forum')
+  assert.equal(railItems[5].getAttribute('title'), '论坛')
+  assert.equal(railItems[5].getAttribute('data-active'), 'true')
+  const railList = document.querySelector('[data-slot="research-sidebar"] > ul')
+  assert.ok(Boolean(railList), 'collapsed host rail renders its navigation list')
+  assert.ok(railList.classList.contains('overflow-y-auto'), 'collapsed rail list scrolls in short windows')
+})
+
+test('ResearchWorkbench renders forumView in the forum stage and falls back to the placeholder', async (t) => {
+  const { root, document } = mount(t)
+  const { ResearchWorkbench } = require('../registry/blocks/agent-ui/research-workbench/research-workbench.tsx')
+  const baseProps = {
+    userName: '陈予安',
+    composer: React.createElement('div', null, 'composer'),
+  }
+  await act(async () => root.render(React.createElement(ResearchWorkbench, {
+    ...baseProps,
+    screen: 'forum',
+    forumView: React.createElement('div', { 'data-testid': 'forum-shell-probe' }, '论坛壳内容'),
+  })))
+  const view = document.querySelector('[data-slot="research-forum-view"]')
+  assert.ok(Boolean(view), 'forum screen renders the forum stage')
+  assert.equal(view.tagName, 'SECTION')
+  assert.equal(view.getAttribute('aria-label'), '社区论坛')
+  assert.ok(view.classList.contains('h-full'))
+  assert.ok(view.classList.contains('min-h-0'))
+  assert.ok(view.classList.contains('min-w-0'))
+  assert.ok(view.classList.contains('overflow-hidden'), 'forum stage never scrolls; the shell owns scrolling')
+  assert.ok(!view.classList.contains('overflow-auto'), 'forum stage must not add its own scrolling')
+  assert.ok(!view.classList.contains('p-5'), 'forum stage must not add outer padding')
+  assert.ok(Boolean(view.querySelector('[data-testid="forum-shell-probe"]')))
+  assert.doesNotMatch(view.textContent, /社区论坛尚未挂载/)
+
+  await act(async () => root.render(React.createElement(ResearchWorkbench, {
+    ...baseProps,
+    screen: 'forum',
+  })))
+  const fallback = document.querySelector('[data-slot="research-forum-view"]')
+  assert.ok(Boolean(fallback))
+  assert.match(fallback.textContent, /社区论坛尚未挂载/)
+  assert.equal(fallback.querySelector('[data-testid="forum-shell-probe"]'), null)
 })
 
 test('SessionList renders AgentMark logos for agent brands and client fallbacks', async (t) => {

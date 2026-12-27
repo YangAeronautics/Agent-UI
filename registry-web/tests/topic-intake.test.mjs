@@ -40,9 +40,9 @@ const { agentBrandTone } = require('../registry/lib/agent-brands.ts')
 const render = (component, props) => renderToStaticMarkup(React.createElement(component, props))
 const sidebar = { collapsed: false, screen: 'canvas', topics: [], userName: '研究者', showHeaderToggle: true }
 
-test('without topic actions the original four entries remain and collapsed hides sidebar completely', () => {
+test('without topic actions the six global entries remain and collapsed hides sidebar completely', () => {
   const html = render(ResearchSidebar, sidebar)
-  assert.deepEqual([...html.matchAll(/data-screen="(.*?)"/g)].map(m => m[1]), ['home', 'capabilities', 'library', 'skills', 'workshop'])
+  assert.deepEqual([...html.matchAll(/data-screen="(.*?)"/g)].map(m => m[1]), ['home', 'capabilities', 'library', 'skills', 'workshop', 'forum'])
   assert.doesNotMatch(html, /research-sidebar-topic|会话库/)
   assert.match(html, /aria-label="对话" aria-current="page"/)
   const hidden = render(ResearchSidebar, { ...sidebar, collapsed: true })
@@ -54,7 +54,7 @@ test('topic library follows agents, is not a global screen and owns the only act
     topicSessionLibrary: { active: true, onOpen() {} } })
   assert.match(html, /research-sidebar-topics/)
   assert.match(html, /data-screen="capabilities".*aria-label="会话库" aria-current="page".*research-sidebar-topic-session-library.*data-screen="library"/s)
-  assert.equal(html.match(/research-sidebar-item/g).length, 5)
+  assert.equal(html.match(/research-sidebar-item/g).length, 6)
   assert.equal(html.match(/aria-current="page"/g).length, 1)
   assert.equal(render(ResearchSidebar, { ...sidebar, collapsed: true, onOpenTopics() {}, topicSessionLibrary: { active: true, onOpen() {} } }), '')
   const inactive = render(ResearchSidebar, { ...sidebar, topicSessionLibrary: { active: false, label: '只读历史', onOpen() {} } })
