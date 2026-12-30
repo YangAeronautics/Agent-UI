@@ -33,6 +33,10 @@ registerHooks({
 const { AgentChatThread } = require('../registry/blocks/agent-ui/agent-chat-thread.tsx')
 const render = (props) => renderToStaticMarkup(React.createElement(AgentChatThread, props))
 const message = (id, role, parts) => ({ id, role, parts })
+const contextInjection = (summary, extra = {}) => ({
+  type: 'context-injection', source: 'project', form: 'snapshot', summary, details: [`details:${summary}`], ...extra,
+})
+const toolCall = (id, toolName, status = 'completed') => ({ id, type: 'tool-call', toolName, status })
 
 function installDom(t) {
   const dom = new JSDOM('<!doctype html><html><body><div id="root"></div></body></html>', { pretendToBeVisual: true })
@@ -86,6 +90,196 @@ test('assistant renders interleaved text and process parts in their original ord
   assert.ok(positions.every((position) => position >= 0))
   assert.deepEqual(positions, [...positions].sort((a, b) => a - b))
   assert.equal((html.match(/data-slot="fx-agent-task-list"/g) ?? []).length, 2)
+})
+
+test('context injection parts join the adjacent process group before, between and after tool rows', async (t) => {
+  const { dom, root } = installDom(t)
+  await act(async () => root.render(React.createElement(AgentChatThread, {
+    detail: 'standard',
+    messages: [message('turn', 'assistant', [
+      { type: 'text', text: 'lead paragraph' },
+      contextInjection('inject-before'),
+      toolCall('tool-read', 'read'),
+      contextInjection('inject-middle'),
+      toolCall('tool-write', 'write'),
+      contextInjection('inject-after'),
+    ])],
+  })))
+  const doc = dom.window.document
+  const lists = doc.querySelectorAll('[data-slot="fx-agent-task-list"]')
+  assert.equal(lists.length, 1)
+  const list = lists[0]
+  const rows = [...list.querySelectorAll('[data-slot="context-injection"], [data-slot="tool-call-card"]')]
+  const identify = (row) => row.getAttribute('data-slot') === 'context-injection'
+    ? ['inject-before', 'inject-middle', 'inject-after'].find((summary) => row.textContent.includes(summary))
+    : `tool:${row.getAttribute('data-tool')}`
+  assert.deepEqual(rows.map(identify), [
+    'inject-before', 'tool:read', 'inject-middle', 'tool:write', 'inject-after',
+  ])
+  assert.equal(doc.querySelectorAll('[data-slot="context-injection"]').length, 3)
+  const header = list.querySelector('button[aria-expanded]')
+  assert.match(header.textContent, /读取文件/)
+  assert.match(header.textContent, /编辑文件/)
+  assert.doesNotMatch(header.textContent, /^过程/)
+  assert.equal(list.textContent.includes('lead paragraph'), false)
+})
+
+test('context injection step ids stay global, stable and unique across process groups', () => {
+  const parts = [
+    contextInjection('first'), toolCall('t1', 'read'), { type: 'text', text: 'separator' },
+    contextInjection('second'), toolCall('t2', 'write'), contextInjection('third'),
+  ]
+  const ids = []
+  function walk(element) {
+    if (!React.isValidElement(element)) return
+    const name = element.type?.name
+    if (name === 'AssistantTurn') {
+      walk(element.type(element.props))
+      return
+    }
+    if (name === 'ProcessGroup') {
+      const group = element.type(element.props)
+      for (const task of group.props?.tasks ?? []) ids.push(task.steps.map((step) => step.id))
+      return
+    }
+    React.Children.forEach(element.props?.children, walk)
+  }
+  function Probe() {
+    walk(AgentChatThread({ messages: [message('turn', 'assistant', parts)], detail: 'verbose' }))
+    return null
+  }
+  renderToStaticMarkup(React.createElement(Probe))
+  assert.deepEqual(ids, [
+    ['context-injection-0', 't1'],
+    ['context-injection-3', 't2', 'context-injection-5'],
+  ])
+  assert.equal(new Set(ids.flat()).size, ids.flat().length)
+})
+
+test('context injection without a neighbouring process part stays a standalone row in place', async (t) => {
+  const { dom, root } = installDom(t)
+  const renderParts = async (parts) => {
+    await act(async () => root.render(React.createElement(AgentChatThread, {
+      detail: 'verbose', messages: [message('turn', 'assistant', parts)],
+    })))
+    return dom.window.document.body.innerHTML
+  }
+  const textOnly = await renderParts([
+    { type: 'text', text: 'before text' },
+    contextInjection('lonely-note'),
+    { type: 'text', text: 'after text' },
+  ])
+  assert.doesNotMatch(textOnly, /data-slot="fx-agent-task-list"/)
+  assert.equal(dom.window.document.querySelectorAll('[data-slot="context-injection"]').length, 1)
+  const order = ['before text', 'lonely-note', 'after text'].map((marker) => textOnly.indexOf(marker))
+  assert.ok(order.every((position) => position >= 0))
+  assert.deepEqual(order, [...order].sort((a, b) => a - b))
+
+  const consecutive = await renderParts([
+    contextInjection('first-note'),
+    contextInjection('second-note'),
+  ])
+  assert.doesNotMatch(consecutive, /data-slot="fx-agent-task-list"/)
+  assert.equal(dom.window.document.querySelectorAll('[data-slot="context-injection"]').length, 2)
+  assert.ok(consecutive.indexOf('first-note') < consecutive.indexOf('second-note'))
+})
+
+test('a task-list-only process group keeps context injections inside the group', async (t) => {
+  const { dom, root } = installDom(t)
+  await act(async () => root.render(React.createElement(AgentChatThread, {
+    detail: 'verbose',
+    messages: [message('turn', 'assistant', [
+      { type: 'task-list', id: 'plan', tasks: [{ title: '计划步骤', steps: [{ label: 'step one' }] }], run: false, revealed: 2 },
+      contextInjection('plan-note'),
+    ])],
+  })))
+  const doc = dom.window.document
+  const lists = doc.querySelectorAll('[data-slot="fx-agent-task-list"]')
+  assert.equal(lists.length, 1)
+  assert.equal(lists[0].querySelectorAll('[data-slot="context-injection"]').length, 1)
+  assert.match(lists[0].querySelector('button[aria-expanded]').textContent, /计划/)
+  assert.equal(doc.querySelectorAll('[data-slot="context-injection"]').length, 1)
+})
+
+test('a reasoning-only process group absorbs adjacent context injections without changing its title', async (t) => {
+  const { dom, root } = installDom(t)
+  await act(async () => root.render(React.createElement(AgentChatThread, {
+    detail: 'verbose',
+    messages: [message('turn', 'assistant', [
+      { type: 'reasoning', id: 'reason-1', text: 'weigh options', status: 'done' },
+      contextInjection('chain-note'),
+      { type: 'reasoning', id: 'reason-2', text: 'pick one', status: 'done' },
+    ])],
+  })))
+  const doc = dom.window.document
+  const lists = doc.querySelectorAll('[data-slot="fx-agent-task-list"]')
+  assert.equal(lists.length, 1)
+  assert.equal(lists[0].querySelectorAll('[data-slot="context-injection"]').length, 1)
+  const header = lists[0].querySelector('button[aria-expanded]')
+  assert.match(header.textContent, /思考/)
+  assert.doesNotMatch(header.textContent, /过程/)
+  assert.equal(doc.querySelectorAll('[data-slot="context-injection"]').length, 1)
+})
+
+test('context injection rows follow process group collapse and expand in order', async (t) => {
+  const { dom, root } = installDom(t)
+  const msg = (streaming) => ({
+    ...message('turn', 'assistant', [
+      contextInjection('fold-before'),
+      toolCall('tool-read', 'read', streaming ? 'running' : 'completed'),
+    ]),
+    streaming,
+  })
+  const renderMsg = async (streaming) => {
+    await act(async () => root.render(React.createElement(AgentChatThread, {
+      messages: [msg(streaming)], detail: 'standard',
+    })))
+  }
+  await renderMsg(true)
+  const doc = dom.window.document
+  const groupButton = () => doc.querySelector('[data-slot="fx-agent-task-list"] button[aria-expanded]')
+  assert.equal(groupButton().getAttribute('aria-expanded'), 'true')
+  const preference = doc.querySelector('[data-slot="process-auto-collapse"]')
+  await act(async () => preference.click())
+  await renderMsg(false)
+  assert.equal(groupButton().getAttribute('aria-expanded'), 'false')
+  assert.equal(doc.querySelectorAll('[data-slot="context-injection"]').length, 1)
+  assert.equal(doc.querySelector('[data-slot="fx-agent-task-list"]').querySelectorAll('[data-slot="context-injection"]').length, 1)
+
+  await act(async () => groupButton().click())
+  assert.equal(groupButton().getAttribute('aria-expanded'), 'true')
+  const rows = [...doc.querySelector('[data-slot="fx-agent-task-list"]')
+    .querySelectorAll('[data-slot="context-injection"], [data-slot="tool-call-card"]')]
+  assert.deepEqual(rows.map((row) => row.getAttribute('data-slot')), ['context-injection', 'tool-call-card'])
+
+  await act(async () => groupButton().click())
+  assert.equal(groupButton().getAttribute('aria-expanded'), 'false')
+  assert.equal(doc.querySelectorAll('[data-slot="context-injection"]').length, 1)
+})
+
+test('sourced-only user messages keep their waking trigger apart from assistant process groups', async (t) => {
+  const { dom, root } = installDom(t)
+  await act(async () => root.render(React.createElement(AgentChatThread, {
+    detail: 'verbose',
+    messages: [
+      message('u-wake', 'user', [contextInjection('wake-summary', {
+        waking: true, kind: 'agent-message', details: ['wake-note'], time: '11:33',
+      })]),
+      message('a-turn', 'assistant', [
+        contextInjection('assistant-note'),
+        toolCall('tool-read', 'read'),
+      ]),
+    ],
+  })))
+  const doc = dom.window.document
+  const triggers = doc.querySelectorAll('[data-slot="turn-trigger"]')
+  assert.equal(triggers.length, 1)
+  assert.match(triggers[0].textContent, /收到任务消息/)
+  const lists = doc.querySelectorAll('[data-slot="fx-agent-task-list"]')
+  assert.equal(lists.length, 1)
+  assert.equal(lists[0].querySelectorAll('[data-slot="context-injection"]').length, 1)
+  assert.match(lists[0].textContent, /assistant-note/)
+  assert.equal(lists[0].querySelectorAll('[data-slot="turn-trigger"]').length, 0)
 })
 
 test('running icon wins while streaming; terminal failure and completion show final icons', async (t) => {
